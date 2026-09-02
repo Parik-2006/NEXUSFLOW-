@@ -1,4 +1,5 @@
 import { Router } from "express";
+import crypto from "crypto";
 import mongoose from "mongoose";
 import User from "../models/User.js";
 import PasswordReset from "../models/PasswordReset.js";
@@ -9,6 +10,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const GOOGLE_CLIENT_ID = () => process.env.GOOGLE_CLIENT_ID || "";
 const GOOGLE_CLIENT_SECRET = () => process.env.GOOGLE_CLIENT_SECRET || "";
+const GOOGLE_REDIRECT_URI = () => process.env.GOOGLE_REDIRECT_URI || "http://localhost:4000/api/auth/google/callback";
 const getFrontendUrl = () => {
   const url = process.env.FRONTEND_URL || "";
   if (!url || url.includes("your-frontend") || url.includes("example.com")) {
@@ -16,27 +18,63 @@ const getFrontendUrl = () => {
   }
   return url.replace(/\/+$/, "");
 };
+const getJwtSecret = () => process.env.JWT_SECRET || "nexusflow_dev_secret_key_2026";
 
-// Simple in-memory store for OAuth state tokens (CSRF protection)
+// Store for OAuth state tokens (CSRF protection + replay prevention)
 const oauthStateStore = new Map();
+const usedStateStore = new Set();
 const OAUTH_STATE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 function generateOAuthState() {
-  const state = cryptoRandomToken(32);
+  const nonce = crypto.randomBytes(16).toString("hex");
+  const ts = Date.now().toString();
+  const signature = crypto
+    .createHmac("sha256", getJwtSecret())
+    .update(`${nonce}:${ts}`)
+    .digest("hex");
+  const state = `${nonce}.${ts}.${signature}`;
   oauthStateStore.set(state, Date.now());
   return state;
 }
 
 function validateOAuthState(state) {
-  if (!state) return false;
+  if (!state || typeof state !== "string") return false;
+  if (usedStateStore.has(state)) return false;
+
+  // 1. Direct match from active store
   const timestamp = oauthStateStore.get(state);
-  if (!timestamp) return false;
-  if (Date.now() - timestamp > OAUTH_STATE_TTL_MS) {
+  if (timestamp) {
+    if (Date.now() - timestamp > OAUTH_STATE_TTL_MS) {
+      oauthStateStore.delete(state);
+      return false;
+    }
     oauthStateStore.delete(state);
-    return false;
+    usedStateStore.add(state);
+    return true;
   }
-  oauthStateStore.delete(state);
-  return true;
+
+  // 2. Cryptographic HMAC validation (validates authentic server-signed state within 5-min TTL)
+  const parts = state.split(".");
+  if (parts.length === 3) {
+    const [nonce, ts, sig] = parts;
+    const timestampNum = parseInt(ts, 10);
+    if (isNaN(timestampNum) || Date.now() - timestampNum > OAUTH_STATE_TTL_MS || Date.now() < timestampNum - 60_000) {
+      return false;
+    }
+    const expectedSig = crypto
+      .createHmac("sha256", getJwtSecret())
+      .update(`${nonce}:${ts}`)
+      .digest("hex");
+    if (
+      sig.length === expectedSig.length &&
+      crypto.timingSafeEqual(Buffer.from(sig, "hex"), Buffer.from(expectedSig, "hex"))
+    ) {
+      usedStateStore.add(state);
+      return true;
+    }
+  }
+
+  return false;
 }
 
 // Clean up expired states periodically
@@ -46,6 +84,9 @@ setInterval(() => {
     if (now - timestamp > OAUTH_STATE_TTL_MS) {
       oauthStateStore.delete(state);
     }
+  }
+  if (usedStateStore.size > 1000) {
+    usedStateStore.clear();
   }
 }, 60_000);
 
