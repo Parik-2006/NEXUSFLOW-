@@ -17,6 +17,11 @@ try {
 // Phase 4 (D-14): never queue queries indefinitely while disconnected —
 // database-dependent requests fail fast (and the HTTP guard answers 503).
 mongoose.set("bufferCommands", false);
+// Phase 5 (Task 13): MONGO_AUTO_INDEX=false stops Mongoose from building
+// indexes at startup so production index changes go through
+// scripts/migrations/phase5IndexMigration.js. Default (unset) keeps the
+// historical behaviour (Mongoose creates missing indexes; it never drops any).
+if (String(process.env.MONGO_AUTO_INDEX || "").toLowerCase() === "false") mongoose.set("autoIndex", false);
 
 const { markSocketClusterPending, attachSocketAdapter } = await import("./utils/socketCluster.js");
 markSocketClusterPending();

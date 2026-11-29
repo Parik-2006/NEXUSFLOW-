@@ -77,14 +77,12 @@ const SprintSchema = new mongoose.Schema(
     projectId: {
       type:     mongoose.Schema.Types.ObjectId,
       ref:      "Project",
-      required: true,
-      index:    true,
+      required: true, // Phase 5: index via { projectId, sprintNumber } / { projectId, status }
     },
     teamId: {
       type:     mongoose.Schema.Types.ObjectId,
       ref:      "Team",
-      required: true,
-      index:    true,
+      required: true, // Phase 5: index via { teamId, status }
     },
 
     // ── Sprint Identity ────────────────────────────────────────────────

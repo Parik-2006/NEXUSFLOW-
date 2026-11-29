@@ -6,7 +6,7 @@ const NotificationSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
-      index: true,
+      // Phase 5: covered by { userId: 1, createdAt: -1 } below (left prefix).
     },
     type: {
       type: String,
@@ -45,5 +45,8 @@ const NotificationSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Phase 5 (Task 13): GET /api/notifications filters by userId and sorts by createdAt desc.
+NotificationSchema.index({ userId: 1, createdAt: -1 });
 
 export default mongoose.model("Notification", NotificationSchema);

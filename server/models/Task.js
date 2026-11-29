@@ -18,7 +18,7 @@ const SkillWeightsSchema = new mongoose.Schema(
 
 const TaskSchema = new mongoose.Schema(
   {
-    teamId:    { type: mongoose.Schema.Types.ObjectId, ref: "Team", required: true, index: true },
+    teamId:    { type: mongoose.Schema.Types.ObjectId, ref: "Team", required: true }, // Phase 5: { teamId, ... } compounds cover teamId-only queries
 
     // ── NEXUSFLOW 2.0: Project association (optional, migration-safe) ─────────
     // WHY OPTIONAL: Existing tasks were created before the Project model existed.
@@ -32,7 +32,7 @@ const TaskSchema = new mongoose.Schema(
     //
     // The existing `teamId` field remains the primary task grouping key.
     // `projectId` adds a FINER level of scoping (multiple projects per team).
-    projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project", default: null, index: true },
+    projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project", default: null }, // Phase 5: covered by { projectId, ... } compounds
     project:   { type: mongoose.Schema.Types.ObjectId, ref: "Project", default: null, index: true },
     title:     { type: String, required: true },
     description: { type: String, default: "" },   // Boyer-Moore search field
@@ -102,7 +102,7 @@ const TaskSchema = new mongoose.Schema(
     // Legacy tasks with no sprintId continue working exactly as before.
 
     // Which Sprint this task belongs to (null = not in any sprint / backlog item)
-    sprintId: { type: mongoose.Schema.Types.ObjectId, ref: "Sprint", default: null, index: true },
+    sprintId: { type: mongoose.Schema.Types.ObjectId, ref: "Sprint", default: null }, // Phase 5: covered by { sprintId: 1, status: 1 }
 
     // Parent story for story→subtask traceability
     parentStoryId: { type: mongoose.Schema.Types.ObjectId, ref: "Task", default: null },
@@ -212,7 +212,7 @@ const TaskSchema = new mongoose.Schema(
 );
 
 // Compound indexes (existing — teamId-scoped, unchanged)
-TaskSchema.index({ teamId: 1, priorityScore: -1 }); // greedy sort by team
+// Phase 5: { teamId: 1, priorityScore: -1 } removed — left prefix of { teamId, priorityScore, createdAt } below.
 TaskSchema.index({ teamId: 1, topoOrder: 1 });       // topo sort by team
 TaskSchema.index({ teamId: 1, kanbanStatus: 1 });
 TaskSchema.index({ projectId: 1, kanbanStatus: 1 });
@@ -223,7 +223,7 @@ TaskSchema.index({ projectId: 1, workflowColumn: 1 });
 // will query by projectId + sort by priorityScore or topoOrder.
 // Without these indexes, those queries would do full collection scans.
 // Tasks with projectId=null simply do not appear in projectId-scoped queries.
-TaskSchema.index({ projectId: 1, priorityScore: -1 }); // greedy sort by project
+// Phase 5: { projectId: 1, priorityScore: -1 } removed — left prefix of { projectId, priorityScore, createdAt } below.
 TaskSchema.index({ projectId: 1, topoOrder: 1 });       // topo sort by project
 
 // ── pre('save'): versioning & recompute priorityScore ─────────────────────────

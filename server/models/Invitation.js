@@ -20,7 +20,7 @@ const InvitationSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
-      index: true,
+      // Phase 5: covered by { invitedUserId: 1, status: 1, createdAt: -1 } (left prefix).
     },
     invitedEmail: {
       type: String,
@@ -44,5 +44,8 @@ const InvitationSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Phase 5 (Task 13): GET /api/invitations = pending invitations of one user, newest first.
+InvitationSchema.index({ invitedUserId: 1, status: 1, createdAt: -1 });
 
 export default mongoose.model("Invitation", InvitationSchema);
