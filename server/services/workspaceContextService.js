@@ -368,7 +368,7 @@ Please provide a grounded, actionable response with citations to relevant reposi
       // hash of the exact assembled context (any data / revision change =>
       // new key). Authorization is re-checked by the route on every request.
       cache: {
-        input: String(query).trim().toLowerCase().replace(/s+/g, " ").slice(0, 2000),
+        input: String(query).trim().toLowerCase().replace(/\s+/g, " ").slice(0, 2000), // Phase 5: was /s+/ (collapsed the letter "s")
         contextRevision: crypto.createHash("sha256").update(contextData.assembledContext).digest("hex"),
         templateVersion: 1,
       },
