@@ -84,7 +84,8 @@ export function sanitizedErrorHandler(err, req, res, next) {
   const dbDown = /buffering timed out|MongoNotConnectedError|MongoServerSelectionError|topology was destroyed/i.test(`${err?.name} ${err?.message}`);
   logger.error("http:unhandled_error", { requestId: req.requestId, category: dbDown ? "database_unavailable" : "internal", name: err?.name });
   if (dbDown) return res.status(503).json({ error: "Service temporarily unavailable. Please retry shortly.", code: "DATABASE_UNAVAILABLE", requestId: req.requestId });
-  res.status(status).json({ error: status >= 500 ? "Internal server error." : (err?.expose ? err.message : "Request failed."), code: status >= 500 ? "INTERNAL_ERROR" : "REQUEST_FAILED", requestId: req.requestId });
+  const appCode = err?.expose && typeof err.code === "string" && /^[A-Z_]+$/.test(err.code) ? err.code : null; // Phase 5 AppError
+  res.status(status).json({ error: status >= 500 ? "Internal server error." : (err?.expose ? err.message : "Request failed."), code: status >= 500 ? "INTERNAL_ERROR" : (appCode || "REQUEST_FAILED"), requestId: req.requestId, ...(err?.expose && err.details && status < 500 ? { details: err.details } : {}) });
 }
 
 /**

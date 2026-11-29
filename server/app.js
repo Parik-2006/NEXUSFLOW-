@@ -26,7 +26,8 @@ import { registerTaskHandlers } from "./socket/taskHandlers.js";
 import { registerAiOrchestrator } from "./socket/aiOrchestrator.js";
 import { registerProjectSyncHandlers } from "./socket/projectSyncHandlers.js"; // NEXUSFLOW 3.0 — Phase 10
 import { registerChatHandlers } from "./socket/chatHandlers.js";
-import { isSocketClusterPending } from "./utils/socketCluster.js";               // NEXUSFLOW 3.0 — Chat
+import { isSocketClusterPending } from "./utils/socketCluster.js";
+import { safeErrorResponses, jsonBodyParser, rejectUnsafeInput, findUnsafeInput } from "./utils/httpSafety.js";               // NEXUSFLOW 3.0 — Chat
 import User from "./models/User.js";
 import Team from "./models/Team.js";
 import { sign, verify, verifySession, requireAuth, formatUser } from "./auth.js";
@@ -62,7 +63,12 @@ app.use(cors({ origin: [FRONTEND_URL, "http://localhost:8081", "http://localhost
 app.use(requestContextMiddleware);
 app.use(healthRouter);
 app.use((req, res, next) => (req.path === "/" ? next() : dbAvailabilityGuard(req, res, next)));
-app.use(express.json({ limit: "15mb" })); // Support avatar uploads
+// Phase 5 (Task 12, D-34): safe error bodies, endpoint-aware body limits
+// (2 MB default, 8 MB for attachments/imports/workspace creation; avatars are
+// downscaled to <=256 px client-side) and rejection of operator/pollution keys.
+app.use(safeErrorResponses);
+app.use(jsonBodyParser);
+app.use(rejectUnsafeInput);
 
 // Forward root requests to the Frontend application (handles OAuth redirects & direct visits)
 app.get("/", (req, res) => {
@@ -284,6 +290,14 @@ io.on("connection", (socket) => {
   socket.use((packet, next) => {
     if (packet.length < 2 || typeof packet[1] === "function") packet.splice(1, 0, {});
     else if (packet[1] === null || typeof packet[1] !== "object" || Array.isArray(packet[1])) packet[1] = {};
+    // Phase 5 (Task 12): same structural rules as REST bodies — no "$" operator
+    // keys, prototype-pollution keys or pathological nesting reach a handler.
+    const unsafe = findUnsafeInput(packet[1]);
+    if (unsafe) {
+      const ack = packet.find((p, i) => i > 0 && typeof p === "function");
+      ack?.({ ok: false, error: "Invalid payload.", code: "VALIDATION_FAILED" });
+      return; // dropped (no handler runs)
+    }
     next();
   });
 
