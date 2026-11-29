@@ -748,7 +748,7 @@ const s = StyleSheet.create({
   },
   factorLbl: {
     fontSize: 10,
-    color: "#6b7280",
+    color: "#5F6570", // Phase 5: AA contrast (was #6b7280)
     fontWeight: "600",
   },
   factorVal: {
@@ -789,7 +789,7 @@ const s = StyleSheet.create({
   inputSubLabel: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#6b7280",
+    color: "#5F6570", // Phase 5: AA contrast (was #6b7280)
   },
   textInput: {
     backgroundColor: "#f5f5f4",
@@ -836,7 +836,7 @@ const s = StyleSheet.create({
   },
   candMeta: {
     fontSize: 11,
-    color: "#6b7280",
+    color: "#5F6570", // Phase 5: AA contrast (was #6b7280)
     marginTop: 2,
   },
   candReason: {

@@ -18,7 +18,7 @@ export const colors = {
 
   // Accent (sage) — used for AI / success-adjacent highlights
   accent:       "#7D8F69",
-  accentDark:   "#67784F",
+  accentDark:   "#5A6A44", // Phase 5: AA on accentSoft (was #67784F, 4.2:1)
   accentSoft:   "#EEF1E8",
   accentBorder: "#D2DAC4",
 
@@ -31,9 +31,9 @@ export const colors = {
 
   // Text
   text:        "#1F2937",
-  textMuted:   "#6B7280",
-  textSecondary:"#6B7280", // alias for textMuted
-  textFaint:   "#9CA3AF",
+  textMuted:   "#5F6570", // Phase 5: WCAG AA (>=5:1 on every surface; was #6B7280)
+  textSecondary:"#5F6570", // alias for textMuted
+  textFaint:   "#646A75", // Phase 5: WCAG AA (>=4.7:1; was #9CA3AF at 2.2-2.5:1)
   textInverse: "#FFFFFF",
 
   // Lines
@@ -214,7 +214,8 @@ export const glass = Platform.select({
 });
 
 // Deterministic avatar color from a name/id — warm, muted set (no neon).
-const AVATAR_COLORS = ["#2F4F4F", "#7D8F69", "#C18A3E", "#5C8A5A", "#5B7C8C", "#8A7BA8", "#5F9090", "#B07A8C"];
+// Phase 5 (WCAG AA): same hues, darkened just enough for white initials (>=4.6:1).
+const AVATAR_COLORS = ["#2F4F4F", "#697858", "#976C30", "#557F53", "#577786", "#796C94", "#527C7C", "#946676"];
 export const avatarColor = (seed: string) => {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
@@ -227,3 +228,28 @@ export const initials = (name: string) =>
     .slice(0, 2)
     .map((s) => s[0]?.toUpperCase() ?? "")
     .join("") || "?";
+
+/** Relative luminance (WCAG 2.x). */
+function luminance(hex: string): number {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+export function contrastRatio(a: string, b: string): number {
+  const x = luminance(a), y = luminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+/**
+ * Phase 5 (WCAG AA): an accent colour darkened in the same hue until it reaches
+ * the minimum contrast against the background. Use ONLY where an accent is rendered as text;
+ * fills, icons and badges keep the original palette.
+ */
+export function readableText(hex: string, bg: string = colors.surface, min = 4.5): string {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex) || !/^#[0-9a-fA-F]{6}$/.test(bg)) return hex;
+  let f = 1;
+  let out = hex;
+  while (contrastRatio(out, bg) < min && f > 0.2) {
+    f -= 0.02;
+    out = "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * f).toString(16).padStart(2, "0")).join("");
+  }
+  return out;
+}

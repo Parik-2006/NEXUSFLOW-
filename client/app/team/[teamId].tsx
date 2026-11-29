@@ -53,7 +53,7 @@ import ClassicMembersPanel from "@/components/workspace/ClassicMembersPanel";
 import { normalizeMethodologyId } from "@/utils/methodologyConfig";
 
 import MethodologyWipBanner from "@/components/MethodologyWipBanner";
-import { colors, spacing, radius, font } from "@/theme";
+import { colors, spacing, radius, font, initials } from "@/theme";
 
 type TabKey =
   | "overview"
@@ -97,7 +97,7 @@ const SCRUM_PRIMARY_TABS: { key: TabKey; label: string; icon: keyof typeof Ionic
 ];
 
 const KANBAN_PRIMARY_TABS: { key: TabKey; label: string; icon: keyof typeof Ionicons.glyphMap; color: string }[] = [
-  { key: "overview",  label: "Overview",       icon: "water",               color: "#0D9488" },
+  { key: "overview",  label: "Overview",       icon: "water",               color: "#0F766E" },
   { key: "tasks",     label: "Board",          icon: "albums",              color: colors.primary },
   { key: "plan",      label: "Backlog",        icon: "file-tray-full",      color: "#4F46E5" },
   { key: "timeline",  label: "Flow",           icon: "analytics",           color: colors.topo },
@@ -209,7 +209,7 @@ export default function Workspace() {
     : isScrum
     ? "#4F46E5"
     : isKanban
-    ? "#0D9488"
+    ? "#0F766E"
     : isClassic
     ? colors.knapsack
     : colors.warning;
@@ -306,7 +306,7 @@ export default function Workspace() {
             hitSlop={8}
             style={s.profileBtn}
             accessibilityRole="button"
-            accessibilityLabel="User Profile"
+            accessibilityLabel={`${initials(user?.name ?? "User")} – open profile`} // WCAG 2.5.3: label contains the visible initials
           >
             <Avatar name={user?.name ?? "User"} size={34} image={user?.avatar || null} />
           </Pressable>

@@ -203,7 +203,7 @@ export default function WaterfallGuideModal({
 
                   {/* What comes next */}
                   <View style={s.nextActionCard}>
-                    <Ionicons name="compass-outline" size={16} color="#0d9488" />
+                    <Ionicons name="compass-outline" size={16} color="#0F766E" />
                     <View style={{ flex: 1 }}>
                       <Text style={s.nextActionLabel}>What Comes Next</Text>
                       <Text style={s.nextActionTxt}>{activeTabGuide.whatComesNext}</Text>
@@ -276,7 +276,7 @@ export default function WaterfallGuideModal({
                       <View style={s.tagWrap}>
                         {p.deliverables.map((d, i) => (
                           <View key={i} style={s.deliverableTag}>
-                            <Ionicons name="checkmark-circle" size={12} color="#0d9488" />
+                            <Ionicons name="checkmark-circle" size={12} color="#0F766E" />
                             <Text style={s.deliverableTagTxt}>{d}</Text>
                           </View>
                         ))}
@@ -320,7 +320,7 @@ export default function WaterfallGuideModal({
                   ))}
                 </View>
                 <View style={s.educationalNote}>
-                  <Ionicons name="information-circle-outline" size={18} color="#0d9488" />
+                  <Ionicons name="information-circle-outline" size={18} color="#0F766E" />
                   <Text style={s.educationalNoteTxt}>
                     <Text style={{ fontWeight: "700" }}>Note:</Text> You can navigate to any tab at
                     any time to inspect information. However, task progression remains strictly
@@ -389,7 +389,7 @@ const s = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: radius.md,
-    backgroundColor: "#0d9488",
+    backgroundColor: "#0F766E",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -454,8 +454,8 @@ const s = StyleSheet.create({
     borderColor: "#E5DECE",
   },
   tabPillActive: {
-    backgroundColor: "#0d9488",
-    borderColor: "#0d9488",
+    backgroundColor: "#0F766E",
+    borderColor: "#0F766E",
   },
   tabPillText: {
     fontSize: 12,
@@ -510,7 +510,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#0d9488",
+    backgroundColor: "#0F766E",
     paddingVertical: 7,
     paddingHorizontal: 14,
     borderRadius: radius.sm,
@@ -567,7 +567,7 @@ const s = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: "#0d9488",
+    backgroundColor: "#0F766E",
     justifyContent: "center",
     alignItems: "center",
     marginTop: 1,
@@ -596,7 +596,7 @@ const s = StyleSheet.create({
   nextActionLabel: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#0d9488",
+    color: "#0F766E",
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
@@ -703,7 +703,7 @@ const s = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#0d9488",
+    backgroundColor: "#0F766E",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -780,7 +780,7 @@ const s = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: "#0d9488",
+    backgroundColor: "#0F766E",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -803,7 +803,7 @@ const s = StyleSheet.create({
   seqLabel: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#0d9488",
+    color: "#0F766E",
   },
   seqDesc: {
     fontSize: 12,
@@ -852,7 +852,7 @@ const s = StyleSheet.create({
     fontWeight: "700",
   },
   doneBtn: {
-    backgroundColor: "#0d9488",
+    backgroundColor: "#0F766E",
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: radius.sm,

@@ -96,7 +96,7 @@ const SCRUM_STEPS = [
     tabTarget: "retro",
     sectionTarget: "review",
     icon: "eye-outline" as const,
-    color: "#0D9488",
+    color: "#0F766E",
   },
   {
     step: 8,

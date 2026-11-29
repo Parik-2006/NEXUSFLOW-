@@ -677,12 +677,12 @@ export default function CreateTeamModal({ visible, onClose, onCreate }: {
             {/* Kanban Concept Explanation (Prompt 2) */}
             {methodology === "KANBAN" && (
               <View style={[s.wipCallout, { backgroundColor: "#f0fdfa", borderColor: "#99f6e4" }]}>
-                <Ionicons name="water-outline" size={16} color="#0d9488" />
+                <Ionicons name="water-outline" size={16} color="#0F766E" />
                 <View style={{ flex: 1 }}>
                   <Text style={[s.wipCalloutTitle, { color: "#0f766e" }]}>
                     Kanban Continuous-Flow Environment (Active)
                   </Text>
-                  <Text style={[s.wipCalloutTxt, { color: "#0d9488" }]}>
+                  <Text style={[s.wipCalloutTxt, { color: "#0F766E" }]}>
                     Kanban optimizes value delivery through continuous pull, column WIP limits, Definition of Ready/Done, and empirical flow metrics. Work is pulled as capacity permits without mandatory fixed-duration sprints.
                   </Text>
                 </View>

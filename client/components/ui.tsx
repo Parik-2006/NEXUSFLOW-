@@ -4,6 +4,7 @@
  * Skeleton, FAB, SearchBar, SectionHeader, ProgressBar, Field, Stepper, Chip.
  */
 import React from "react";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import {
   View, Text, Pressable, TextInput, StyleSheet, ActivityIndicator,
   ViewStyle, TextStyle, Animated, Easing, Platform, Image,
@@ -41,6 +42,9 @@ export function Button({
     <Pressable
       onPress={onPress}
       disabled={isOff}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: Boolean(isOff), busy: Boolean(loading) }}
       style={({ pressed }) => [
         s.btn, isSmall && s.btnSmall, { backgroundColor: v.bg, borderColor: v.border },
         isOff && { opacity: 0.5 }, pressed && { opacity: 0.85 }, style,
@@ -188,7 +192,9 @@ export function EmptyState({ icon, title, message, actionLabel, onAction, action
 // ── Skeleton ───────────────────────────────────────────────────────────────────
 export function Skeleton({ height = 16, width = "100%", style }: { height?: number; width?: any; style?: ViewStyle }) {
   const op = React.useRef(new Animated.Value(0.4)).current;
+  const reduced = useReducedMotion();
   React.useEffect(() => {
+    if (reduced) { op.setValue(0.7); return undefined; } // Phase 5: static placeholder under reduced motion
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(op, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: false }),
@@ -197,7 +203,7 @@ export function Skeleton({ height = 16, width = "100%", style }: { height?: numb
     );
     loop.start();
     return () => loop.stop();
-  }, [op]);
+  }, [op, reduced]);
   return <Animated.View style={[{ height, width, borderRadius: radius.sm, backgroundColor: colors.surfaceAlt, opacity: op }, style]} />;
 }
 export function SkeletonCard() {
@@ -308,7 +314,12 @@ export function Field({
           ]}
         />
         {passwordToggle ? (
-          <Pressable onPress={() => setReveal((r) => !r)} hitSlop={8}>
+          <Pressable
+            onPress={() => setReveal((r) => !r)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={reveal ? "Hide password" : "Show password"}
+          >
             <Ionicons name={reveal ? "eye-off-outline" : "eye-outline"} size={18} color={colors.textFaint} />
           </Pressable>
         ) : null}

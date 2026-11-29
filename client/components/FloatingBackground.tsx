@@ -9,12 +9,15 @@
 import React, { useEffect, useRef } from "react";
 import { View, Animated, Easing, StyleSheet, Platform } from "react-native";
 import { colors } from "@/theme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 function Blob({ color, size, left, top, dur, dx, dy }: {
   color: string; size: number; left: string; top: string; dur: number; dx: number; dy: number;
 }) {
   const t = useRef(new Animated.Value(0)).current;
+  const reduced = useReducedMotion();
   useEffect(() => {
+    if (reduced) { t.setValue(0); return undefined; } // Phase 5: honour reduced-motion
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(t, { toValue: 1, duration: dur, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
@@ -23,7 +26,7 @@ function Blob({ color, size, left, top, dur, dx, dy }: {
     );
     loop.start();
     return () => loop.stop();
-  }, [t, dur]);
+  }, [t, dur, reduced]);
   const translateX = t.interpolate({ inputRange: [0, 1], outputRange: [0, dx] });
   const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [0, dy] });
   const scale = t.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] });

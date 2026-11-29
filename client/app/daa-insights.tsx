@@ -11,7 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card, Badge } from "@/components/ui";
-import { colors, spacing, radius, font, layout } from "@/theme";
+import { colors, spacing, radius, font, layout, readableText } from "@/theme";
 import benchmarkData from "@/constants/daaBenchmarks.json";
 
 type Viz = "bars" | "graph" | "grid" | "search";
@@ -148,7 +148,7 @@ function AlgoCard({ a }: { a: Algo }) {
         <View style={[s.vizWrap, { backgroundColor: a.color + "14" }]}><Viz kind={a.viz} color={a.color} /></View>
         <View style={{ flex: 1 }}>
           <Text style={font.h3}>{a.name}</Text>
-          <Text style={[s.tag, { color: a.color }]}>{a.tag}</Text>
+          <Text style={[s.tag, { color: readableText(a.color) }]}>{a.tag}</Text>
         </View>
         <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.textFaint} />
       </Pressable>

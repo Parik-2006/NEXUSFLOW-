@@ -809,7 +809,7 @@ const s = StyleSheet.create({
   },
   matrixDepCount: {
     fontSize: 10,
-    color: "#6b7280",
+    color: "#5F6570", // Phase 5: AA contrast (was #6b7280)
   },
   matrixMemberRow: {
     flexDirection: "row",

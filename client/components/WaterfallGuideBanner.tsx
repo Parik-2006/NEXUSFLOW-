@@ -29,7 +29,7 @@ export default function WaterfallGuideBanner({ onNavigateTab, style }: Props) {
     return (
       <View style={[s.minimizedRow, style]}>
         <Pressable onPress={() => setModalVisible(true)} style={s.reopenBtn}>
-          <Ionicons name="compass-outline" size={13} color="#0d9488" />
+          <Ionicons name="compass-outline" size={13} color="#0F766E" />
           <Text style={s.reopenTxt}>Waterfall Guide</Text>
         </Pressable>
         <WaterfallGuideModal
@@ -45,7 +45,7 @@ export default function WaterfallGuideBanner({ onNavigateTab, style }: Props) {
     <View style={[s.banner, style]}>
       <View style={s.bannerLeft}>
         <View style={s.iconWrap}>
-          <Ionicons name="compass" size={16} color="#0d9488" />
+          <Ionicons name="compass" size={16} color="#0F766E" />
         </View>
         <View style={s.textCol}>
           <Text style={s.title}>New to Waterfall?</Text>
@@ -132,7 +132,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#0d9488",
+    backgroundColor: "#0F766E",
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: radius.sm,
@@ -163,7 +163,7 @@ const s = StyleSheet.create({
   },
   reopenTxt: {
     fontSize: 11,
-    color: "#0d9488",
+    color: "#0F766E",
     fontWeight: "600",
   },
 });
