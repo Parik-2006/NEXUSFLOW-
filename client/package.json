@@ -42,5 +42,10 @@
   "devDependencies": {
     "@babel/plugin-transform-class-static-block": "^7.29.7",
     "babel-preset-expo": "~57.0.17"
+  },
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.1"
+    }
   }
 }
