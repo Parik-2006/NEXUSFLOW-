@@ -1,7 +1,13 @@
 /**
  * server/utils/rateLimiter.js
- * NEXUSFLOW Phase 2 (Task 2) — bounded, instance-local sliding-window limiter.
- * $0 cost: no Redis. Limits are per server instance (documented limitation).
+ * NEXUSFLOW Phase 2 (Task 2) / Phase 5 (Task 4) — authentication rate limits.
+ *
+ * Phase 5: limits are SHARED across backend instances through MongoDB
+ * (services/coordination/sharedState.js): one atomic conditional update per
+ * decision, database clock, hashed keys, TTL-reclaimed storage. Set
+ * COORDINATION_STORE=memory for a single-instance deployment (the original
+ * instance-local limiter below). If the shared store is unreachable the
+ * limited endpoint answers 503 — it never falls back to "unlimited".
  *
  * - Fixed memory ceiling (maxEntries) with oldest-first eviction, plus a
  *   periodic sweep (unref'd so it never keeps the process alive).
@@ -10,6 +16,8 @@
  *   configured in app.js) or from a caller-supplied key function (e.g. a
  *   normalized account email). Raw credentials are never stored or logged.
  */
+
+import { coordinationMode, consumeWindow, resetWindow, clearCoordinationState, CoordinationUnavailableError } from "../services/coordination/sharedState.js";
 
 const allLimiters = new Set();
 
@@ -84,24 +92,61 @@ export function sendRateLimited(res, retryMs, message = "Too many attempts. Plea
  * Express middleware counting EVERY request per key.
  * keyFn(req) → string | null (null = skip this limiter).
  */
+export function sendCoordinationUnavailable(res) {
+  res.set("Retry-After", "5");
+  return res.status(503).json({ error: "Service temporarily unavailable. Please try again shortly.", code: "SERVICE_UNAVAILABLE", retryAfterSeconds: 5 });
+}
+
+/**
+ * Shared / local window limiter with one async API.
+ *   consume(key) → { allowed, retryAfterMs }   (atomic check-and-record)
+ *   reset(key)
+ * Throws CoordinationUnavailableError when the shared store is unreachable.
+ */
+export class WindowLimit {
+  constructor({ windowMs, max, maxEntries }) {
+    this.windowMs = windowMs;
+    this.max = max;
+    this.local = new SlidingWindowLimiter({ windowMs, max, maxEntries });
+  }
+  async consume(key) {
+    if (coordinationMode() === "memory") {
+      const wait = this.local.check(key); // check+hit is atomic within one event-loop turn
+      if (wait > 0) return { allowed: false, retryAfterMs: wait };
+      this.local.hit(key);
+      return { allowed: true, retryAfterMs: 0 };
+    }
+    return consumeWindow(key, { windowMs: this.windowMs, max: this.max });
+  }
+  async reset(key) {
+    if (coordinationMode() === "memory") return this.local.reset(key);
+    return resetWindow(key);
+  }
+}
+
 export function createRateLimiter({ windowMs = 60_000, max = 20, keyPrefix = "rl", keyFn, message } = {}) {
-  const limiter = new SlidingWindowLimiter({ windowMs, max });
-  const middleware = function rateLimiterMiddleware(req, res, next) {
+  const limit = new WindowLimit({ windowMs, max });
+  const middleware = async function rateLimiterMiddleware(req, res, next) {
     const raw = keyFn ? keyFn(req) : req.user?.id || req.ip || "anon";
     if (raw === null || raw === undefined || raw === "") return next();
-    const key = `${keyPrefix}:${raw}`;
-    const wait = limiter.check(key);
-    if (wait > 0) return sendRateLimited(res, wait, message);
-    limiter.hit(key);
+    try {
+      const r = await limit.consume(`${keyPrefix}:${raw}`);
+      if (!r.allowed) return sendRateLimited(res, r.retryAfterMs, message);
+    } catch (err) {
+      if (err instanceof CoordinationUnavailableError) return sendCoordinationUnavailable(res);
+      return next(err);
+    }
     next();
   };
-  middleware.limiter = limiter;
+  middleware.limiter = limit.local;
+  middleware.limit = limit;
   return middleware;
 }
 
-/** Test helper: forget all limiter state. */
-export function resetAllRateLimiters() {
+/** Test helper: forget all limiter state (local maps and the shared store). */
+export async function resetAllRateLimiters() {
   for (const l of allLimiters) l.clear();
+  await clearCoordinationState();
 }
 
 const MIN = 60_000;
@@ -139,10 +184,11 @@ export const authLimits = {
 
 /**
  * Failed-login limiter per account (normalized email): 5 failures / 15 min.
- * Only failures count; a successful login clears the counter. Lockout is
- * temporary (window-based), so an attacker cannot lock a user out forever.
+ * A slot is RESERVED atomically before the password is verified (so N parallel
+ * guesses on N instances cannot all pass a check), and the counter is cleared
+ * on success. Lockout is temporary (window-based).
  */
-export const loginFailures = new SlidingWindowLimiter({
+export const loginFailures = new WindowLimit({
   windowMs: 15 * MIN,
   max: intFromEnv("RATE_LIMIT_LOGIN_FAILURES_MAX", 5),
 });

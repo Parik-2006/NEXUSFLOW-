@@ -41,7 +41,7 @@ before(async () => {
   W = await createSecurityWorld();
 });
 after(async () => { R?.stopAiBackground(); await env?.stop(); });
-beforeEach(() => { providerCalls = 0; providerReply = () => "ok"; R.resetAiRoutingState(); });
+beforeEach(async () => { providerCalls = 0; providerReply = () => "ok"; await R.resetAiRoutingState(); });
 
 describe("Task 12 — liveness and readiness", () => {
   test("live is always 200; ready is 503 until startup completes; responses are sanitised", async () => {
@@ -213,7 +213,7 @@ describe("Task 8 — scoped cache with authorization re-checks", () => {
     const q = { query: "What is the architecture?" };
     const a = await req("POST", `/api/projects/${W.A.projectId}/context/query`, { token: W.ownerA.token, body: q });
     assert.equal(a.status, 200, JSON.stringify(a.body));
-    assert.equal(a.body.source, "provider");
+    assert.equal(a.body.source, "provider", JSON.stringify(a.body).slice(0, 400));
     const b = await req("POST", `/api/projects/${W.A.projectId}/context/query`, { token: W.memberA.token, body: q });
     assert.equal(b.body.cache, "hit");
     assert.equal(providerCalls, 1);

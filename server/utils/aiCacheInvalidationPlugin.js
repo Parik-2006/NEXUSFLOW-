@@ -20,9 +20,9 @@ async function invalidate(teamIds) {
   const ids = [...new Set(teamIds.filter(Boolean).map(String))];
   if (!ids.length) return;
   try {
-    const { aiCache } = await import("../services/omniRoute.js");
-    for (const id of ids) aiCache.invalidateWorkspace(id);
-  } catch { /* cache is best-effort; never block a write */ }
+    const { invalidateAiWorkspace } = await import("../services/omniRoute.js");
+    for (const id of ids) await invalidateAiWorkspace(id);
+  } catch { /* the cache key also embeds the workspace epoch + context revision; never block a write */ }
 }
 
 export function aiCacheInvalidationPlugin(schema, { modelName }) {

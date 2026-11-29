@@ -4,6 +4,9 @@
  * structured output and context guard. ALL provider calls are mocked
  * (aiDeps.fetch); no network, no real keys.
  */
+// Phase 5: these fake-clock unit tests exercise the single-instance (memory)
+// coordination mode; the shared MongoDB mode is covered by tests/distributed/.
+process.env.COORDINATION_STORE = "memory";
 import { test, describe, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 
@@ -40,7 +43,7 @@ function mockFetch(behaviour) {
 }
 const waitAbort = (signal) => new Promise((_, rej) => signal.addEventListener("abort", () => rej(signal.reason ?? new DOMException("aborted", "AbortError")), { once: true }));
 
-beforeEach(() => { calls = []; R.resetAiRoutingState({ env: { AI_REQUEST_DEADLINE_MS: "25000" } }); R.aiDeps.now = () => Date.now(); });
+beforeEach(async () => { calls = []; R.aiDeps.now = () => Date.now(); await R.resetAiRoutingState({ env: { AI_REQUEST_DEADLINE_MS: "25000" } }); });
 after(() => { R.aiDeps.fetch = realFetch; R.stopAiBackground(); });
 
 describe("Task 1 — verified registry", () => {

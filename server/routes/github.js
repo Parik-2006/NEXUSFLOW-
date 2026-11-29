@@ -553,8 +553,8 @@ router.delete("/projects/:projectId/github", requireAuth, async (req, res) => {
   );
   // Cached AI answers that used this repository's context are invalidated.
   try {
-    const { aiCache } = await import("../services/omniRoute.js");
-    aiCache.invalidateWorkspace(String(project.teamId));
+    const { invalidateAiWorkspace } = await import("../services/omniRoute.js");
+    await invalidateAiWorkspace(String(project.teamId));
   } catch { /* cache is best-effort */ }
 
   // Mark repository index as stale/inactive

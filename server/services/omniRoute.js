@@ -30,11 +30,12 @@ import mongoose from "mongoose";
 import { routableModels, findModel, getRegistry, inventory, isRoutable } from "./ai/modelRegistry.js";
 import {
   assertZeroCostRoute, ZeroCostViolationError, ProviderError, classifyHttpError, classifyThrown,
-  CircuitBreakerRegistry, AiUsageLimiter, ScopedAiCache,
 } from "./ai/routingPrimitives.js";
 import { redactSecrets } from "./ai/contextGuard.js";
 import { logger } from "../utils/logger.js";
 import { currentAiScope } from "../utils/requestContext.js";
+import { AiCoordinator } from "./ai/aiCoordinator.js";
+import { CoordinationUnavailableError } from "./coordination/sharedState.js";
 
 export { ZeroCostViolationError };
 
@@ -70,24 +71,28 @@ export const aiDeps = {
   now: () => Date.now(),
 };
 
-export const breakers = new CircuitBreakerRegistry({ failureThreshold: CFG.breakerThreshold, cooldownMs: CFG.breakerCooldownMs, now: () => aiDeps.now() });
-export const usageLimiter = new AiUsageLimiter({ now: () => aiDeps.now() });
-export const aiCache = new ScopedAiCache({ maxEntries: CFG.cacheMaxEntries, ttlMs: CFG.cacheTtlMs, now: () => aiDeps.now() });
+// Phase 5: limits, breakers, cache and coalescing go through the coordinator
+// (shared MongoDB state by default; COORDINATION_STORE=memory = instance-local).
+export const aiCoordinator = new AiCoordinator({ now: () => aiDeps.now(), cfg: CFG });
+// Instance-local primitives (memory mode); kept as named exports for compatibility.
+export const breakers = aiCoordinator.local.breakers;
+export const usageLimiter = aiCoordinator.local.usage;
+export const aiCache = aiCoordinator.local.cache;
 
 const sweeper = setInterval(() => usageLimiter.sweep(), 60_000);
 sweeper.unref?.();
 
-/** Test / ops hook: reset all instance-local AI routing state. */
-export function resetAiRoutingState({ env } = {}) {
+/** Invalidate cached AI output for a workspace on every instance (epoch bump). */
+export async function invalidateAiWorkspace(teamId) {
+  await aiCoordinator.invalidateWorkspace(String(teamId));
+}
+
+/** Test / ops hook: reset AI routing state (local and shared). */
+export async function resetAiRoutingState({ env } = {}) {
   if (env) CFG = aiConfig(env);
-  breakers.reset();
-  breakers.failureThreshold = CFG.breakerThreshold;
-  breakers.cooldownMs = CFG.breakerCooldownMs;
-  usageLimiter.reset();
-  aiCache.clear();
-  aiCache.ttlMs = CFG.cacheTtlMs;
-  aiCache.maxEntries = CFG.cacheMaxEntries;
+  aiCoordinator.configure(CFG);
   usageRing.length = 0;
+  await aiCoordinator.reset();
 }
 export function stopAiBackground() { clearInterval(sweeper); }
 
@@ -266,13 +271,24 @@ export async function omniRouteGenerate(rawOpts = {}) {
   // 3. Per-user / per-workspace usage limits (no provider call when limited).
   const scope = opts.scope || {};
   let lease = null;
+  const coordinationDown = () => {
+    meta.status = "unavailable"; meta.errorCode = "AI_COORDINATION_UNAVAILABLE";
+    logger.warn("ai:coordination_unavailable", { requestId, operation });
+    return finish(unavailable("unavailable", "AI services are temporarily unavailable. Deterministic features remain available."));
+  };
   if (scope.userId || scope.teamId) {
-    const r = usageLimiter.tryAcquire({ userId: scope.userId && String(scope.userId), teamId: scope.teamId && String(scope.teamId), expensive: Boolean(opts.expensive) }, CFG.limits);
+    let r;
+    try {
+      r = await aiCoordinator.acquireUsage({ userId: scope.userId && String(scope.userId), teamId: scope.teamId && String(scope.teamId), expensive: Boolean(opts.expensive) });
+    } catch (err) {
+      if (err instanceof CoordinationUnavailableError) return coordinationDown();
+      throw err;
+    }
     if (!r.ok) {
       meta.status = "rate_limited"; meta.errorCode = r.code; meta.retryAfterMs = r.retryAfterMs;
       return finish(unavailable("rate_limited", r.code === "AI_CONCURRENCY_LIMIT" ? "Too many AI requests in progress. Please wait for the current one to finish." : "AI request limit reached. Please try again shortly.", { retryAfterMs: r.retryAfterMs }));
     }
-    lease = r.lease;
+    lease = r;
   }
 
   try {
@@ -280,25 +296,30 @@ export async function omniRouteGenerate(rawOpts = {}) {
     const cacheable = Boolean(opts.cache && CFG.cacheTtlMs > 0 && CFG.cacheMaxEntries > 0);
     let cacheKey = null;
     if (cacheable) {
-      cacheKey = aiCache.key({
+      cacheKey = await aiCoordinator.cacheKey({
         teamId: scope.teamId, projectId: scope.projectId, scopeUser: opts.cache.scopeUser ?? null, operation,
         templateVersion: opts.cache.templateVersion ?? 1, contextRevision: opts.cache.contextRevision ?? null,
         modelConfig: candidates.map((e) => e.model).join(","), input: opts.cache.input ?? norm,
       });
-      const hit = aiCache.get(cacheKey);
+      const hit = await aiCoordinator.cacheGet(cacheKey);
       if (hit) {
         meta.source = "cache"; meta.status = "ok"; meta.cache = "hit";
         return finish({ ...hit, cached: true });
       }
-      const { shared, result } = await aiCache.coalesce(cacheKey, () => runAttempts(candidates, norm, opts, meta, requestId, operation, json));
+      const deadlineAt = aiDeps.now() + bounded(opts.deadlineMs, CFG.deadlineMs, 1_000, 120_000);
+      const { shared, result } = await aiCoordinator.coalesce(cacheKey, { signal: opts.signal, deadlineAt, teamId: scope.teamId },
+        (sharedSignal) => runAttempts(candidates, norm, { ...opts, signal: sharedSignal }, meta, requestId, operation, json));
       meta.cache = shared ? "shared" : "miss";
-      if (result.content && !shared) aiCache.set(cacheKey, stripMeta(result), scope.teamId);
-      if (shared) { meta.source = result.content ? "provider" : meta.source; meta.status = result.content ? "ok" : result.status; }
+      if (result.status === "canceled") { meta.status = "canceled"; meta.errorCode = "AI_CANCELED"; }
+      if (shared) { meta.source = result.cached ? "cache" : result.content ? "provider" : meta.source; meta.status = result.content ? "ok" : result.status; }
       return finish(result);
     }
     return finish(await runAttempts(candidates, norm, opts, meta, requestId, operation, json));
+  } catch (err) {
+    if (err instanceof CoordinationUnavailableError) return coordinationDown();
+    throw err;
   } finally {
-    lease?.release();
+    await lease?.release?.();
   }
 }
 
@@ -324,13 +345,14 @@ async function runAttempts(candidates, norm, opts, meta, requestId, operation, j
     if (remaining < 250) { meta.status = "deadline"; meta.errorCode = "AI_DEADLINE"; break; }
 
     const pKey = `p:${entry.provider}`, mKey = `m:${entry.provider}:${entry.model}`;
-    const pGate = breakers.acquire(pKey);
+    const B = aiCoordinator;
+    const pGate = await B.breakerAcquire(pKey);
     if (!pGate.allowed) { skipProviders.add(entry.provider); errors.push({ provider: entry.provider, model: entry.model, kind: "CIRCUIT_OPEN" }); if (pGate.retryAt) meta.retryAfterMs = Math.max(0, pGate.retryAt - aiDeps.now()); continue; }
-    const mGate = breakers.acquire(mKey);
-    if (!mGate.allowed) { breakers.release(pKey); errors.push({ provider: entry.provider, model: entry.model, kind: "CIRCUIT_OPEN" }); continue; }
+    const mGate = await B.breakerAcquire(mKey);
+    if (!mGate.allowed) { await B.breakerRelease(pKey, pGate); errors.push({ provider: entry.provider, model: entry.model, kind: "CIRCUIT_OPEN" }); continue; }
 
     // Re-assert the policy immediately before the network call (fail-closed).
-    try { assertZeroCostRoute(entry.provider, entry.model, opts); } catch { breakers.release(pKey); breakers.release(mKey); continue; }
+    try { assertZeroCostRoute(entry.provider, entry.model, opts); } catch { await B.breakerRelease(pKey, pGate); await B.breakerRelease(mKey, mGate); continue; }
 
     meta.attempts += 1;
     const attemptCtl = new AbortController();
@@ -342,7 +364,7 @@ async function runAttempts(candidates, norm, opts, meta, requestId, operation, j
     try {
       const out = await callProvider(entry, { system: norm.system, messages: norm.messages, temperature, maxTokens: opts.maxTokens, json }, attemptCtl.signal);
       if (external?.aborted) throw new ProviderError("CANCELED", "Request canceled.", { scope: "request" }); // late response after cancel
-      breakers.success(pKey); breakers.success(mKey);
+      await B.breakerSuccess(pKey); await B.breakerSuccess(mKey);
       meta.source = "provider"; meta.status = "ok";
       recordUsage({ requestId, operation, provider: entry.provider, model: entry.model, outcome: "ok", durationMs: aiDeps.now() - t0, attempt: meta.attempts, tokens: out.usage, at: new Date(aiDeps.now()) });
       return {
@@ -354,10 +376,10 @@ async function runAttempts(candidates, norm, opts, meta, requestId, operation, j
       errors.push({ provider: entry.provider, model: entry.model, kind: err.kind });
       recordUsage({ requestId, operation, provider: entry.provider, model: entry.model, outcome: err.kind, durationMs: aiDeps.now() - t0, attempt: meta.attempts, at: new Date(aiDeps.now()) });
       logger.warn("ai:attempt_failed", { requestId, operation, provider: entry.provider, model: entry.model, kind: err.kind });
-      if (err.kind === "CANCELED") { breakers.release(pKey); breakers.release(mKey); meta.status = "canceled"; meta.errorCode = "AI_CANCELED"; break; }
-      if (err.kind === "DEADLINE") { breakers.release(pKey); breakers.release(mKey); meta.status = "deadline"; meta.errorCode = "AI_DEADLINE"; break; }
-      if (err.scope === "provider") { breakers.failure(pKey, err); breakers.release(mKey); skipProviders.add(entry.provider); }
-      else { breakers.failure(mKey, err); breakers.release(pKey); }
+      if (err.kind === "CANCELED") { await B.breakerRelease(pKey, pGate); await B.breakerRelease(mKey, mGate); meta.status = "canceled"; meta.errorCode = "AI_CANCELED"; break; }
+      if (err.kind === "DEADLINE") { await B.breakerRelease(pKey, pGate); await B.breakerRelease(mKey, mGate); meta.status = "deadline"; meta.errorCode = "AI_DEADLINE"; break; }
+      if (err.scope === "provider") { await B.breakerFailure(pKey, err); await B.breakerRelease(mKey, mGate); skipProviders.add(entry.provider); }
+      else { await B.breakerFailure(mKey, err); await B.breakerRelease(pKey, pGate); }
       if (err.retryAfterMs) meta.retryAfterMs = err.retryAfterMs;
       if (err.scope === "request") { meta.status = "invalid_request"; meta.errorCode = "AI_INVALID_REQUEST"; break; }
       meta.errorCode = `AI_${err.kind}`;
@@ -381,10 +403,15 @@ async function runAttempts(candidates, norm, opts, meta, requestId, operation, j
 }
 
 /** Sanitised diagnostics: registry + breaker states (no keys, no prompts). */
-export function aiDiagnostics() {
+export async function breakerSnapshot() {
+  const keys = getRegistry().flatMap((e) => [`p:${e.provider}`, `m:${e.provider}:${e.model}`]);
+  try { return await aiCoordinator.breakerSnapshot([...new Set(keys)]); } catch { return {}; }
+}
+export async function aiDiagnostics() {
   return {
+    coordination: aiCoordinator.mode,
     registry: inventory().map((m) => ({ ...m, providerConfigured: providerConfigured(m.provider) })),
-    breakers: breakers.snapshot(),
+    breakers: await breakerSnapshot(),
     config: { deadlineMs: CFG.deadlineMs, maxAttempts: CFG.maxAttempts, limits: CFG.limits },
   };
 }

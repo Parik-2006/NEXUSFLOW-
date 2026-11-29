@@ -25,14 +25,16 @@ import workstreams21to25Routes from "./routes/workstreams21to25.js"; // NEXUSFLO
 import { registerTaskHandlers } from "./socket/taskHandlers.js";
 import { registerAiOrchestrator } from "./socket/aiOrchestrator.js";
 import { registerProjectSyncHandlers } from "./socket/projectSyncHandlers.js"; // NEXUSFLOW 3.0 — Phase 10
-import { registerChatHandlers } from "./socket/chatHandlers.js";               // NEXUSFLOW 3.0 — Chat
+import { registerChatHandlers } from "./socket/chatHandlers.js";
+import { isSocketClusterPending } from "./utils/socketCluster.js";               // NEXUSFLOW 3.0 — Chat
 import User from "./models/User.js";
 import Team from "./models/Team.js";
 import { sign, verify, verifySession, requireAuth, formatUser } from "./auth.js";
 import { validatePassword } from "./utils/passwordPolicy.js";
 import { getAuthUserId } from "./utils/identity.js";
 import { logger } from "./utils/logger.js";            // NEXUSFLOW 3.0 — Phase 19
-import { authLimits, loginFailures, sendRateLimited } from "./utils/rateLimiter.js"; // Phase 2 auth rate limits
+import { authLimits, loginFailures, sendRateLimited, sendCoordinationUnavailable } from "./utils/rateLimiter.js";
+import { CoordinationUnavailableError } from "./services/coordination/sharedState.js"; // Phase 2 auth rate limits
 import { requestContextMiddleware } from "./utils/requestContext.js";
 import { healthRouter, dbAvailabilityGuard, sanitizedErrorHandler } from "./utils/appLifecycle.js";
 
@@ -136,17 +138,23 @@ const handleLogin = async (req, res) => {
     const normalizedEmail = String(email).trim().toLowerCase().slice(0, 254);
     // Per-account failed-attempt limit (temporary; counts failures only). The
     // key is the submitted email whether or not the account exists.
+    // Phase 5: reserve a failure slot atomically BEFORE verifying; success clears it.
     const failKey = `login-fail:${normalizedEmail}`;
-    const wait = loginFailures.check(failKey);
-    if (wait > 0) return sendRateLimited(res, wait);
+    let slot;
+    try {
+      slot = await loginFailures.consume(failKey);
+    } catch (err) {
+      if (err instanceof CoordinationUnavailableError) return sendCoordinationUnavailable(res);
+      throw err;
+    }
+    if (!slot.allowed) return sendRateLimited(res, slot.retryAfterMs);
 
     const user = await User.findOne({ email: normalizedEmail }).select("+password");
     const isMatch = user ? await user.comparePassword(String(password)) : false;
     if (!user || !isMatch) {
-      loginFailures.hit(failKey);
       return res.status(401).json({ error: "Invalid email or password." });
     }
-    loginFailures.reset(failKey);
+    await loginFailures.reset(failKey);
 
     const token = sign(user);
     res.json({
@@ -258,6 +266,9 @@ app.set("io", io);
 
 // Socket auth middleware: validate handshake token.
 io.use(async (socket, next) => {
+  // Phase 5: while the cluster adapter is being attached, refuse handshakes
+  // (the client reconnects) so no socket joins rooms on the wrong adapter.
+  if (isSocketClusterPending()) return next(new Error("SERVICE_STARTING"));
   // Same session check as REST: signature + current tokenVersion (Phase 2).
   const payload = await verifySession(socket.handshake.auth?.token);
   if (!payload) return next(new Error("unauthorized"));

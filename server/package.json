@@ -17,9 +17,11 @@
     "test:jest-compat": "node --test --test-force-exit --import ./tests/helpers/jestCompat.js \"__tests__/*.test.js\"",
     "test:legacy:isolated": "node tests/helpers/runLegacyIsolated.js 4",
     "test:legacy:live": "node tests/helpers/runLegacyIsolated.js 1 --with-server",
-    "bench": "node benchmarks/runBenchmarks.js"
+    "bench": "node benchmarks/runBenchmarks.js",
+    "test:distributed": "node --test --test-force-exit --test-concurrency=1 \"tests/distributed/*.test.js\""
   },
   "dependencies": {
+    "@socket.io/mongo-adapter": "^0.4.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",

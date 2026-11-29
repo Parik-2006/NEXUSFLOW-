@@ -18,6 +18,8 @@ try {
 // database-dependent requests fail fast (and the HTTP guard answers 503).
 mongoose.set("bufferCommands", false);
 
+const { markSocketClusterPending, attachSocketAdapter } = await import("./utils/socketCluster.js");
+markSocketClusterPending();
 const { server, io } = await import("./app.js");
 const { connectWithRetry, markStartupComplete, gracefulShutdown } = await import("./utils/appLifecycle.js");
 
@@ -62,6 +64,17 @@ if (!ok) {
   // Phase 2: opt-in expired-archive purge (LIFECYCLE_AUTO_PURGE=true).
   const { startPurgeScheduler } = await import("./services/lifecycleService.js");
   purgeTimer = startPurgeScheduler();
+}
+// Phase 5: cross-instance Socket.IO (opt-in, SOCKET_ADAPTER=mongo) and shared
+// coordination indexes (auth limits, AI quotas, breakers, cache).
+try {
+  await attachSocketAdapter(io);
+  const { coordinationMode, ensureCoordinationIndexes } = await import("./services/coordination/sharedState.js");
+  if (coordinationMode() === "mongo") await ensureCoordinationIndexes();
+} catch (err) {
+  logger.error("startup:coordination_failed", { category: err?.name || "Error" });
+  await gracefulShutdown({ server, io, timeoutMs: 3_000 });
+  process.exit(1);
 }
 markStartupComplete();
 logger.info("startup:ready", { port: Number(PORT) });

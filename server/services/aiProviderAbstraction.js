@@ -65,9 +65,9 @@ async function routedGenerate(provider, model, prompt, extra = {}) {
 }
 async function registryHealth(provider, model) {
   const { findModel, isRoutable } = await import("./ai/modelRegistry.js");
-  const { providerConfigured, breakers } = await import("./omniRoute.js");
+  const { providerConfigured, breakerSnapshot } = await import("./omniRoute.js");
   const e = findModel(provider, model);
-  const snap = breakers.snapshot();
+  const snap = await breakerSnapshot();
   return {
     status: !isRoutable(e) ? "DISABLED" : !providerConfigured(provider) ? "NOT_CONFIGURED" : (snap[`p:${provider}`]?.state ?? "HEALTHY"),
     provider, model, zeroCost: Boolean(e?.freeEligible), verified: e?.status ?? "UNKNOWN",
