@@ -1,0 +1,18 @@
+# gitleaks configuration (Phase 5, Task 14/15).
+# Default rules plus a NARROW allowlist of synthetic test fixtures that were
+# reviewed manually (2026-11-30). Allowlisted by exact secret value, not by
+# path, so a real credential added to the same files is still reported.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed synthetic test fixtures"
+regexTarget = "secret"
+regexes = [
+  # AES-256-GCM test key = base64 of bytes 0x01..0x20 (GitHub crypto suites)
+  '''^AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=$''',
+  # Fake GitHub token literal used to test owner-bound encryption
+  '''^ghp_userLevelAccess[A-Za-z0-9]*$''',
+  # Synthetic password used by the distributed password-reset test
+  '''^NewValid12345$''',
+]

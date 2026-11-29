@@ -134,7 +134,7 @@ for (const d of decls) if (/(^|[^\w.])router\./.test(d.text)) throw new Error(`d
 const imports = chunks.filter((c) => c.kind === "import");
 const rel = (s) => (s.startsWith(".") ? (s.startsWith("./") ? `../${s.slice(2)}` : `../${s}`) : s);
 // Dynamic import("../x") inside moved code must also go one directory deeper.
-const fixDynamic = (text) => text.replace(/import(s*(["'`])(.{1,2}/)/g, (m, q, p) => `import(${q}${p === "./" ? "../" : "../../"}`);
+const fixDynamic = (text) => text.replace(/import\(\s*(["'`])(\.{1,2}\/)/g, (m, q, p) => `import(${q}${p === "./" ? "../" : "../../"}`);
 for (const c of chunks) if (c.kind !== "import") c.text = fixDynamic(c.text);
 function importBlock(text, exclude = new Set()) {
   const out = [];

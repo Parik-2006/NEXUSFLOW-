@@ -1,0 +1,111 @@
+# NEXUSFLOW — continuous integration (Phase 5, Task 14)
+#
+# Safety: no repository secrets are used. Tests run against throw-away
+# in-memory MongoDB replica sets (mongodb-memory-server), mocked AI providers
+# and blocked outbound network; JWT secrets are generated per run. Nothing is
+# deployed from this workflow.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "24"
+  # Never contact real providers from CI.
+  GEMINI_API_KEY: ""
+  GROQ_API_KEY: ""
+  OPENROUTER_API_KEY: ""
+  MONGO_URI: ""
+
+jobs:
+  server:
+    name: Server — syntax, unit, security, integration, distributed, DAA logic
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Cache MongoDB test binaries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('server/package-lock.json') }}
+      - run: npm ci
+      - name: Syntax check (every server file)
+        run: npm run check:syntax
+      - name: Unit tests (DAA, AI routing, module resolution)
+        run: npm run test:unit
+      - name: Jest-compatible tests
+        run: npm run test:jest-compat
+      - name: Security regression suite
+        run: npm run test:security
+      - name: Integration tests (transactions, lifecycle, AI backend, index migration)
+        run: npm run test:integration
+      - name: Distributed tests (two app processes, shared state, Socket.IO adapter)
+        run: npm run test:distributed
+      - name: DAA logic suites and zero-cost policy
+        run: npm run test:logic && node scripts/testOmniRouteZeroCostPolicy.js
+      - name: Route inventory snapshot
+        run: npm run check:routes > route-inventory.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: route-inventory
+          path: server/route-inventory.json
+          retention-days: 7
+
+  client:
+    name: Client — Expo compatibility, TypeScript, tests, web export
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: client
+    env:
+      EXPO_PUBLIC_API_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - name: Expo dependency compatibility
+        run: npx expo install --check
+      - name: Expo Doctor
+        run: npx --yes expo-doctor@1.21.9
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Client tests
+        run: npm test
+      - name: Production web export
+        run: npx expo export --platform web
+      - name: Branding asset present in export
+        run: test -n "$(find dist -name 'nexusflow-logo*' -print -quit)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-export
+          path: client/dist
+          retention-days: 7

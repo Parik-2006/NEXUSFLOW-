@@ -326,11 +326,16 @@ async function main() {
     }
   });
 
+  /** Phase 5: facade + every domain module of a modularised router. */
+  const readRouterSource = (name) => [path.join(__dirname, `../routes/${name}.js`), ...fs.readdirSync(path.join(__dirname, `../routes/${name}`)).map((x) => path.join(__dirname, `../routes/${name}`, x))]
+    .map((p) => fs.readFileSync(p, "utf8")).join("\n");
+
   // ── TEST GROUP 2: BACKEND ROUTE GUARDS INSPECTION ─────────────
   console.log("\nGroup 2: Backend Routes Enforcement (projects.js & teams.js)");
 
   runTest("server/routes/projects.js enforces isMethodologyAllowedForNewProjects", () => {
-    const projectsRouteCode = fs.readFileSync(path.join(__dirname, "../routes/projects.js"), "utf8");
+    // Phase 5: routes/projects.js is a facade over routes/projects/*.js (code moved verbatim).
+    const projectsRouteCode = readRouterSource("projects");
     assert.ok(projectsRouteCode.includes("isMethodologyAllowedForNewProjects"));
     assert.ok(projectsRouteCode.includes("METHODOLOGY_UNAVAILABLE"));
     assert.ok(projectsRouteCode.includes("router.get(\"/methodologies\""));
@@ -341,7 +346,7 @@ async function main() {
   });
 
   runTest("server/routes/teams.js enforces isMethodologyAllowedForNewProjects", () => {
-    const teamsRouteCode = fs.readFileSync(path.join(__dirname, "../routes/teams.js"), "utf8");
+    const teamsRouteCode = readRouterSource("teams");
     assert.ok(teamsRouteCode.includes("isMethodologyAllowedForNewProjects"));
     assert.ok(teamsRouteCode.includes("METHODOLOGY_UNAVAILABLE"));
     assert.ok(teamsRouteCode.includes("router.post(\"/teams\""));

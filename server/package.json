@@ -6,7 +6,7 @@
     "dev": "node --watch index.js",
     "start": "node index.js",
     "seed:demo": "node scripts/seedDemo.js",
-    "test": "npm run test:phase1",
+    "test": "npm run test:all",
     "test:unit": "node --test --test-force-exit \"tests/unit/*.test.js\"",
     "test:security": "node --test --test-force-exit --test-concurrency=1 \"tests/security/*.test.js\"",
     "test:integration": "node --test --test-force-exit \"tests/integration/*.test.js\"",
@@ -18,7 +18,13 @@
     "test:legacy:isolated": "node tests/helpers/runLegacyIsolated.js 4",
     "test:legacy:live": "node tests/helpers/runLegacyIsolated.js 1 --with-server",
     "bench": "node benchmarks/runBenchmarks.js",
-    "test:distributed": "node --test --test-force-exit --test-concurrency=1 \"tests/distributed/*.test.js\""
+    "test:distributed": "node --test --test-force-exit --test-concurrency=1 \"tests/distributed/*.test.js\"",
+    "check:syntax": "node scripts/checkSyntax.js",
+    "check:routes": "node scripts/dumpRouteInventory.js",
+    "test:all": "npm run test:unit && npm run test:jest-compat && npm run test:security && npm run test:integration && npm run test:distributed && npm run test:logic",
+    "verify": "npm run check:syntax && npm run test:all",
+    "migrate:indexes": "node scripts/migrations/phase5IndexMigration.js",
+    "bench:queries": "node benchmarks/queryPerformance.js --out=benchmarks/results/phase5-query-performance.json"
   },
   "dependencies": {
     "@socket.io/mongo-adapter": "^0.4.0",
@@ -34,5 +40,8 @@
   "devDependencies": {
     "mongodb-memory-server": "^11.4.0",
     "socket.io-client": "^4.8.4"
+  },
+  "engines": {
+    "node": ">=20.19.4"
   }
 }

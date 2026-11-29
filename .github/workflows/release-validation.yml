@@ -1,0 +1,53 @@
+# NEXUSFLOW — release validation (Phase 5, Task 14). Manual only.
+#
+# Runs the slower legacy regression scripts and the synthetic benchmarks on
+# isolated in-memory databases with mocked/blank AI keys. It prepares evidence
+# for a release decision; it NEVER deploys and uses no secrets.
+name: Release validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  legacy-and-benchmarks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: server
+    env:
+      GEMINI_API_KEY: ""
+      GROQ_API_KEY: ""
+      OPENROUTER_API_KEY: ""
+      MONGO_URI: ""
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: Synthetic JWT secret for the legacy live-API harness (never a real secret)
+        run: echo "JWT_SECRET=$(openssl rand -hex 48)" > .env
+      - name: Legacy scripts — isolated database
+        run: node tests/helpers/runLegacyIsolated.js 4 | tee legacy-isolated.txt
+      - name: Legacy scripts — mocked AI provider (PASS here is NOT live connectivity)
+        run: node tests/helpers/runLegacyIsolated.js 1 testMasterCorrections.js testNexusflowAiHub.js --mock-ai | tee legacy-mock-ai.txt
+      - name: Legacy scripts — isolated running server
+        run: node tests/helpers/runLegacyIsolated.js 1 --with-server | tee legacy-with-server.txt
+      - name: Benchmarks (synthetic)
+        run: npm run bench && npm run bench:queries
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: release-validation
+          path: |
+            server/legacy-*.txt
+            server/benchmarks/results/
+          retention-days: 14
