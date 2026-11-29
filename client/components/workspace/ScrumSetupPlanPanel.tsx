@@ -50,6 +50,7 @@ import {
 } from "@/services/scrumApiService";
 import { API_BASE_URL } from "@/utils/api";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 interface ScrumSetupPlanPanelProps {
   teamId: string;
@@ -156,8 +157,8 @@ export default function ScrumSetupPlanPanel({
       if (!res.artifacts?.length && !res.suggestions?.length && !res.backlog?.length) {
         setActiveSubSection("artifacts");
       }
-    } catch (err: any) {
-      toast(err.message || "Failed to load Scrum plan", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to load Scrum plan", "error");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -268,8 +269,8 @@ export default function ScrumSetupPlanPanel({
         const err = await res.json().catch(() => ({}));
         toast(err.error || "Failed to save document", "error");
       }
-    } catch (err: any) {
-      toast(err.message || "Upload network failure", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Upload network failure", "error");
     } finally {
       setArtifactSaving(false);
     }
@@ -296,8 +297,8 @@ export default function ScrumSetupPlanPanel({
       } else {
         toast("Failed to delete document", "error");
       }
-    } catch (err: any) {
-      toast(err.message || "Network error deleting artifact", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Network error deleting artifact", "error");
     }
   };
 
@@ -309,8 +310,8 @@ export default function ScrumSetupPlanPanel({
       await approveArtifact(resolvedProjectId, artId, token);
       toast(`Artifact "${artName}" approved`, "success");
       await loadPlanData();
-    } catch (err: any) {
-      toast(err.message || "Failed to approve artifact", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to approve artifact", "error");
     } finally {
       setApprovingArtifactId(null);
     }
@@ -336,8 +337,8 @@ export default function ScrumSetupPlanPanel({
       await approveAllArtifacts(resolvedProjectId, token);
       toast(`All ${unapproved.length} artifacts approved`, "success");
       await loadPlanData();
-    } catch (err: any) {
-      toast(err.message || "Failed to approve all artifacts", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to approve all artifacts", "error");
     } finally {
       setApprovingAllArtifacts(false);
     }
@@ -366,8 +367,8 @@ export default function ScrumSetupPlanPanel({
       );
       toast(`Conflict "${conflict.title}" resolved`, "success");
       await loadPlanData();
-    } catch (err: any) {
-      toast(err.message || "Failed to resolve conflict", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to resolve conflict", "error");
     } finally {
       setResolvingConflictId(null);
     }
@@ -395,8 +396,8 @@ export default function ScrumSetupPlanPanel({
       setFinalizationResult(res);
       toast(res.message || "Scrum plan finalized successfully! Workspace operational features unlocked.", "success");
       await loadPlanData();
-    } catch (err: any) {
-      toast(err.message || "Plan finalization failed", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Plan finalization failed", "error");
     } finally {
       setFinalizingPlan(false);
     }
@@ -410,8 +411,8 @@ export default function ScrumSetupPlanPanel({
       toast("AI Project analysis complete!", "success");
       loadPlanData();
       setActiveSubSection("analysis");
-    } catch (err: any) {
-      toast(err.message || "AI Analysis failed", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "AI Analysis failed", "error");
     } finally {
       setAnalyzing(false);
     }
@@ -430,8 +431,8 @@ export default function ScrumSetupPlanPanel({
       toast(msg, res.newCount === 0 ? "info" : "success");
       await loadPlanData();
       setActiveSubSection("suggestions");
-    } catch (err: any) {
-      toast(err.message || "Story generation failed", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Story generation failed", "error");
     } finally {
       setGenerating(false);
     }
@@ -444,8 +445,8 @@ export default function ScrumSetupPlanPanel({
       const res = await approveStorySuggestion(teamId, suggestion.suggestionId, null, token);
       toast(res.message || `Story "${suggestion.title}" approved to Product Backlog`, "success");
       await loadPlanData();
-    } catch (err: any) {
-      toast(err.message || "Approval failed", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Approval failed", "error");
     } finally {
       setActionInProgress(null);
     }
@@ -466,8 +467,8 @@ export default function ScrumSetupPlanPanel({
         toast(`${res.failedCount} story suggestion(s) failed server validation.`, "info");
       }
       await loadPlanData();
-    } catch (err: any) {
-      toast(err.message || "Bulk story approval failed", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Bulk story approval failed", "error");
     } finally {
       setBulkApproving(false);
     }
@@ -488,8 +489,8 @@ export default function ScrumSetupPlanPanel({
       await rejectStorySuggestion(teamId, suggestion.suggestionId, "Rejected by PO in review", token);
       toast("Suggestion rejected", "info");
       await loadPlanData();
-    } catch (err: any) {
-      toast(err.message || "Rejection failed", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Rejection failed", "error");
     } finally {
       setActionInProgress(null);
     }
@@ -543,8 +544,8 @@ export default function ScrumSetupPlanPanel({
       }
       setEditingSuggestion(null);
       await loadPlanData();
-    } catch (err: any) {
-      toast(err.message || "Failed to update suggestion", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to update suggestion", "error");
     } finally {
       setActionInProgress(null);
     }
@@ -586,8 +587,8 @@ export default function ScrumSetupPlanPanel({
       setNewStoryBenefit("");
       setNewStoryCriteria("");
       loadPlanData();
-    } catch (err: any) {
-      toast(err.message || "Failed to create story", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to create story", "error");
     } finally {
       setCreateBusy(false);
     }
@@ -628,8 +629,8 @@ export default function ScrumSetupPlanPanel({
       if (onNavigateToTasks) {
         onNavigateToTasks();
       }
-    } catch (err: any) {
-      toast(err.message || "Failed to commit sprint", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to commit sprint", "error");
     } finally {
       setPlanningBusy(false);
     }

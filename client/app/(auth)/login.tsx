@@ -9,6 +9,7 @@ import { useToast } from "@/components/feedback";
 import { colors, spacing, radius, font, shadow, layout } from "@/theme";
 import { getItem } from "@/utils/storage";
 import { API_BASE_URL } from "@/utils/api";
+import { errorMessage } from "../../types/api";
 
 const API = API_BASE_URL;
 
@@ -72,8 +73,8 @@ export default function Login() {
     try {
       await signIn(email.trim(), password);
       toast("Welcome back!", "success");
-    } catch (e: any) {
-      const msg = e.message ?? "Sign in failed";
+    } catch (e) {
+      const msg = errorMessage(e, "") ?? "Sign in failed";
       setErrorMsg(msg);
       toast(msg, "error");
     } finally {
@@ -86,8 +87,8 @@ export default function Login() {
     setErrorMsg(null);
     try {
       await startGoogleSignIn("/");
-    } catch (e: any) {
-      const msg = e?.message ?? "Failed to start Google sign-in.";
+    } catch (e) {
+      const msg = errorMessage(e, "") ?? "Failed to start Google sign-in.";
       setErrorMsg(msg);
       toast(msg, "error");
       setBusy(false);

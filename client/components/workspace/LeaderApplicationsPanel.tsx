@@ -22,6 +22,7 @@ import { Avatar, Badge, Button, EmptyState } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { API_BASE_URL } from "@/utils/api";
 import { colors, radius, spacing, font } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 export interface ApplicationCandidate {
   _id: string;
@@ -90,8 +91,8 @@ export default function LeaderApplicationsPanel({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load applications.");
       setApplications(data.applications || []);
-    } catch (err: any) {
-      toast(err.message || "Failed to load applications.", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to load applications.", "error");
     } finally {
       setLoading(false);
     }
@@ -121,8 +122,8 @@ export default function LeaderApplicationsPanel({
       toast(`${app.applicantName} is now an active member!`, "success");
       onMemberAdded?.();
       fetchApplications();
-    } catch (err: any) {
-      toast(err.message || "Error accepting candidate.", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Error accepting candidate.", "error");
     } finally {
       setActionLoading(null);
     }
@@ -147,8 +148,8 @@ export default function LeaderApplicationsPanel({
       setRejectingApp(null);
       setRejectionReason("");
       fetchApplications();
-    } catch (err: any) {
-      toast(err.message || "Error rejecting application.", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Error rejecting application.", "error");
     } finally {
       setActionLoading(null);
     }

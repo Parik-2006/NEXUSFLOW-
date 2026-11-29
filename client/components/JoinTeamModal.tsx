@@ -18,6 +18,7 @@ import { ModalSheet, useToast } from "@/components/feedback";
 import { Avatar, EmptyState, Button } from "@/components/ui";
 import { colors, radius, spacing, font } from "@/theme";
 import type { PendingInvitation } from "@/hooks/useInvitations";
+import { errorMessage } from "../types/api";
 
 interface JoinTeamModalProps {
   visible: boolean;
@@ -53,8 +54,8 @@ export default function JoinTeamModal({
       onTeamsRefetch?.();
       // Close modal if no more pending invitations
       if (invitations.length <= 1) onClose();
-    } catch (e: any) {
-      toast(e.message || "Failed to accept invitation", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Failed to accept invitation", "error");
     } finally {
       setActionLoading(null);
     }
@@ -70,8 +71,8 @@ export default function JoinTeamModal({
       }
       toast("Invitation declined.", "info");
       if (invitations.length <= 1) onClose();
-    } catch (e: any) {
-      toast(e.message || "Failed to reject invitation", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Failed to reject invitation", "error");
     } finally {
       setActionLoading(null);
     }

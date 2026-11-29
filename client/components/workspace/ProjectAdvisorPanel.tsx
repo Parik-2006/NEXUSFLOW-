@@ -35,6 +35,7 @@ import { API_BASE_URL } from "@/utils/api";
 import DecisionPanel from "./DecisionPanel";
 import GuidancePanel from "./GuidancePanel";
 import SafeMarkdownMessage from "@/components/chat/SafeMarkdownMessage";
+import { errorMessage } from "../../types/api";
 
 const API = API_BASE_URL;
 
@@ -345,10 +346,10 @@ export default function ProjectAdvisorPanel({ teamId }: { teamId: string }) {
         `AI analysis complete! Extracted ${counts.newRecommendations || 0} recommendations, ${counts.newDecisions || 0} decisions, and ${counts.newArchitectureComponents || 0} architecture components.`
       );
       toast("Project AI Analysis complete!", "success");
-    } catch (err: any) {
+    } catch (err) {
       console.error("[ProjectAdvisorPanel] runAnalysis error:", err);
-      setAnalysisError(err.message || "AI analysis failed. Try again.");
-      toast(err.message || "AI analysis failed", "error");
+      setAnalysisError(errorMessage(err, "") || "AI analysis failed. Try again.");
+      toast(errorMessage(err, "") || "AI analysis failed", "error");
     } finally {
       setAnalyzing(false);
     }
@@ -373,8 +374,8 @@ export default function ProjectAdvisorPanel({ teamId }: { teamId: string }) {
         setAcademicPapers(data.papers);
         toast(`Discovered ${data.papers.length} real academic papers!`, "success");
       }
-    } catch (err: any) {
-      toast("Research discovery failed: " + err.message, "error");
+    } catch (err) {
+      toast("Research discovery failed: " + errorMessage(err, ""), "error");
     } finally {
       setDiscoveringResearch(false);
     }
@@ -400,8 +401,8 @@ export default function ProjectAdvisorPanel({ teamId }: { teamId: string }) {
         aiEnhanced: data.aiEnhanced,
       });
       setResourcesCount((data.datasets?.length || 0) + (data.models?.length || 0));
-    } catch (err: any) {
-      toast("Resource discovery failed: " + err.message, "error");
+    } catch (err) {
+      toast("Resource discovery failed: " + errorMessage(err, ""), "error");
     } finally {
       setDiscoveringResources(false);
     }
@@ -554,19 +555,19 @@ export default function ProjectAdvisorPanel({ teamId }: { teamId: string }) {
         setLastFailedMessage(null);
         setTimeout(() => chatScrollRef.current?.scrollToEnd({ animated: true }), 100);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("[ProjectAdvisorPanel] chat error:", err);
       let humanMsg = "Project Copilot encountered a server error. Please retry.";
-      if (err.message && err.message.includes("Failed to fetch")) {
+      if (errorMessage(err, "") && errorMessage(err, "").includes("Failed to fetch")) {
         humanMsg = "Unable to reach the NEXUSFLOW server. Please check that the backend is running.";
-      } else if (err.message && (err.message.includes("401") || err.message.includes("expired") || err.message.includes("unauthorized"))) {
+      } else if (errorMessage(err, "") && (errorMessage(err, "").includes("401") || errorMessage(err, "").includes("expired") || errorMessage(err, "").includes("unauthorized"))) {
         humanMsg = "Your session has expired. Please log in again.";
-      } else if (err.message && err.message.includes("403")) {
+      } else if (errorMessage(err, "") && errorMessage(err, "").includes("403")) {
         humanMsg = "You do not have authorization to access this project's Copilot.";
-      } else if (err.message && err.message.includes("rate limit")) {
+      } else if (errorMessage(err, "") && errorMessage(err, "").includes("rate limit")) {
         humanMsg = "Free AI providers are temporarily rate-limited. NEXUSFLOW is using its local fallback.";
-      } else if (err.message) {
-        humanMsg = err.message;
+      } else if (errorMessage(err, "")) {
+        humanMsg = errorMessage(err, "");
       }
       setChatError(humanMsg);
     } finally {
@@ -627,9 +628,9 @@ export default function ProjectAdvisorPanel({ teamId }: { teamId: string }) {
       setLastFailedMessage(null);
       setChatError(null);
       toast("Copilot conversation cleared. Starting fresh!", "info");
-    } catch (err: any) {
+    } catch (err) {
       console.error("[ProjectAdvisorPanel] handleClearChat error:", err);
-      toast(err.message || "Failed to clear chat", "error");
+      toast(errorMessage(err, "") || "Failed to clear chat", "error");
     } finally {
       setClearingChat(false);
     }

@@ -11,6 +11,7 @@ import { useConfirm, useToast } from "@/components/feedback";
 import { useAuth } from "@/context/AuthContext";
 import { API_BASE_URL } from "@/utils/api";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage } from "../types/api";
 
 type TrashItem = {
   type: "workspace" | "project";
@@ -41,9 +42,9 @@ export default function TrashPanel() {
       if (!res.ok) throw new Error(data.error || "Could not load recently deleted items.");
       setItems(data.items || []);
       setRecoveryDays(data.recoveryDays ?? null);
-    } catch (e: any) {
+    } catch (e) {
       setItems(null);
-      setError(e?.message || "Could not load recently deleted items.");
+      setError(errorMessage(e, "") || "Could not load recently deleted items.");
     }
   }, [token]);
 
@@ -59,8 +60,8 @@ export default function TrashPanel() {
       if (!res.ok) throw new Error(data.error || "Restore failed.");
       toast(`"${i.name}" restored`, "success");
       await load();
-    } catch (e: any) {
-      toast(e?.message || "Restore failed.", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Restore failed.", "error");
     } finally {
       setBusyId(null);
     }
@@ -86,8 +87,8 @@ export default function TrashPanel() {
       if (!res.ok) throw new Error(data.error || "Permanent delete failed.");
       toast(`"${i.name}" permanently deleted`, "info");
       await load();
-    } catch (e: any) {
-      toast(e?.message || "Permanent delete failed.", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Permanent delete failed.", "error");
     } finally {
       setBusyId(null);
     }

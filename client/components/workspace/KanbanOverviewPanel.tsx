@@ -23,6 +23,7 @@ import { Badge, SkeletonCard } from "@/components/ui";
 import KanbanDigitalTwinCanvas from "./KanbanDigitalTwinCanvas";
 import { fetchKanbanOverview } from "@/services/kanbanApiService";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 interface KanbanOverviewPanelProps {
   teamId: string;
@@ -40,8 +41,8 @@ export default function KanbanOverviewPanel({ teamId, onNavigate }: KanbanOvervi
     try {
       const res = await fetchKanbanOverview(teamId, token);
       setData(res.overview);
-    } catch (err: any) {
-      toast(err.message || "Failed to load Kanban overview", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to load Kanban overview", "error");
     } finally {
       setLoading(false);
       setRefreshing(false);

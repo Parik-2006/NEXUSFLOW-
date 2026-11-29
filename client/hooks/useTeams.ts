@@ -5,77 +5,10 @@ import { API_BASE_URL } from "@/utils/api";
 
 const API = API_BASE_URL;
 
-export type TeamMember = {
-  userId: string;
-  name?: string;
-  avatar?: string;
-  role?: string;
-  skills?: Record<string, number>;
-};
-
-export type TeamSettings = {
-  sprintCapacity?: number;
-  defaultReminder?: string;
-  aiPreferences?: string;
-  defaultPriority?: string;
-  themeColor?: string;
-};
-
-export type Team = {
-  _id: string;
-  name: string;
-  ownerId?: string;
-  logo?: string;
-  settings?: TeamSettings;
-  projectTitle?: string;
-  projectDescription?: string;
-  activeProjectId?: string;
-  deadline?: string;
-  methodology?: string;
-  taskCount: number;
-  doneCount: number;
-  members?: TeamMember[];
-  aiGeneratedTasks?: { title: string }[];
-  isDiscoverable?: boolean;
-  discoverySettings?: {
-    domain?: string;
-    methodology?: string;
-    projectStage?: string;
-    academicCategory?: string;
-    difficulty?: string;
-    deadline?: string;
-    expectations?: string;
-    generalInfo?: string;
-  };
-  openRoles?: {
-    _id: string;
-    roleName: string;
-    roleDescription?: string;
-    requiredSkills: string[];
-    preferredSkills?: string[];
-    minVerificationScore?: number;
-    expectations?: string;
-    availableSlots: number;
-    filledSlots: number;
-    status: string;
-  }[];
-};
-
-export type NewTeamInput = {
-  name: string;
-  logo?: string;
-  creatorImage?: string;
-  projectTitle?: string;
-  projectDescription?: string;
-  domain?: string;
-  methodology?: string;
-  deadline?: string;
-  clientRequirements?: string;
-  role?: string;
-  invitations?: { email: string; role?: string; skills?: any }[];
-  members?: { name: string; userId?: string; email?: string; role?: string; skills?: Record<string, number> }[];
-  tasks?: { title: string; description?: string; urgency?: number; impact?: number; businessValue?: number; estimatedHours?: number; priorityLabel?: string }[];
-};
+// Phase 5: canonical domain types live in types/domain.ts (re-exported for compatibility).
+import type { Team, NewTeamInput, TeamSettings } from "@/types/domain";
+import { errorMessage } from "../types/api";
+export type { Team, TeamMember, TeamSettings, NewTeamInput } from "@/types/domain";
 
 export function useTeams() {
   const { token } = useAuth();
@@ -92,8 +25,8 @@ export function useTeams() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setTeams(await res.json());
       setError(null);
-    } catch (e: any) {
-      setError(e);
+    } catch (e) {
+      setError(e instanceof Error ? e : new Error(errorMessage(e)));
     } finally {
       setLoading(false);
     }
@@ -113,8 +46,8 @@ export function useTeams() {
       if (!res.ok) return { error: data.error ?? "Failed to create team" };
       setTeams((prev) => [data, ...prev]);
       return { team: data };
-    } catch (e: any) {
-      return { error: e.message };
+    } catch (e) {
+      return { error: errorMessage(e, "") };
     }
   }, [token]);
 
@@ -130,8 +63,8 @@ export function useTeams() {
       if (!res.ok) { const d = await res.json().catch(() => ({})); return { error: d.error ?? "Failed to delete" }; }
       setTeams((prev) => prev.filter((t) => t._id !== teamId));
       return {};
-    } catch (e: any) {
-      return { error: e.message };
+    } catch (e) {
+      return { error: errorMessage(e, "") };
     }
   }, [token]);
 
@@ -147,8 +80,8 @@ export function useTeams() {
       if (!res.ok) return { error: data.error ?? "Failed to join" };
       setTeams((prev) => prev.map((t) => (t._id === teamId ? data : t)));
       return {};
-    } catch (e: any) {
-      return { error: e.message };
+    } catch (e) {
+      return { error: errorMessage(e, "") };
     }
   }, [token]);
 
@@ -260,7 +193,7 @@ export function useTeams() {
     socket.on("project:restored", onTaskUpdated);
     socket.on("team:deleted", onTeamDeleted);
     // Reconnection replay: when the socket comes back, refetch to catch missed deltas.
-    socket.on("reconnect", hydrate);
+    socket.io.on("reconnect", hydrate);
 
     return () => {
       if (pending) clearTimeout(pending);
@@ -271,7 +204,7 @@ export function useTeams() {
       socket.off("project:archived", onTaskUpdated);
       socket.off("project:restored", onTaskUpdated);
       socket.off("team:deleted", onTeamDeleted);
-      socket.off("reconnect", hydrate);
+      socket.io.off("reconnect", hydrate);
     };
   }, [token, hydrate]);
 

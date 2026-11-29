@@ -9,6 +9,7 @@ import { useToast } from "@/components/feedback";
 import { colors, spacing, radius, font, shadow } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import { passwordPolicyError } from "@/utils/passwordPolicy";
+import { errorMessage } from "../../types/api";
 
 type Phase = "checking" | "invalid" | "form" | "done";
 
@@ -69,8 +70,8 @@ export default function ResetPassword() {
       tokenRef.current = "";
       setPhase("done");
       toast("Password updated. Please sign in.", "success");
-    } catch (e: any) {
-      const msg = e?.message ?? "Failed to reset password.";
+    } catch (e) {
+      const msg = errorMessage(e, "") ?? "Failed to reset password.";
       setErrorMsg(msg);
       if (/invalid|expired/i.test(msg)) setPhase("invalid");
     } finally {

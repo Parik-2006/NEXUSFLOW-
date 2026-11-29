@@ -20,6 +20,7 @@ import { useToast } from "@/components/feedback";
 import { Badge, Button, SkeletonCard } from "@/components/ui";
 import { fetchKanbanPolicies, updateKanbanPolicies } from "@/services/kanbanApiService";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 interface KanbanPoliciesPanelProps {
   teamId: string;
@@ -46,8 +47,8 @@ export default function KanbanPoliciesPanel({ teamId }: KanbanPoliciesPanelProps
       setColumns(p.workflowColumns || []);
       setWipMode(p.wipPolicy?.mode || "advisory");
       setSleDays(String(p.serviceLevelExpectation?.targetDays || 4));
-    } catch (err: any) {
-      toast(err.message || "Failed to load policies", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to load policies", "error");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -90,8 +91,8 @@ export default function KanbanPoliciesPanel({ teamId }: KanbanPoliciesPanelProps
       );
       toast("Kanban policies updated successfully.", "success");
       loadPolicies();
-    } catch (err: any) {
-      toast(err.message || "Failed to save policies (Leader access required)", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to save policies (Leader access required)", "error");
     } finally {
       setSaving(false);
     }

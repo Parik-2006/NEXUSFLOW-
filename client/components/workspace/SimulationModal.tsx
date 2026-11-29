@@ -22,6 +22,7 @@ import {
   ActivityIndicator,
   TextInput,
 } from "react-native";
+import { errorMessage } from "../../types/api";
 
 interface SimulationModalProps {
   visible: boolean;
@@ -87,8 +88,8 @@ export default function SimulationModal({ visible, onClose, projectId, token, ap
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setResult(data);
-    } catch (e: any) {
-      setError(e.message || "Simulation failed");
+    } catch (e) {
+      setError(errorMessage(e, "") || "Simulation failed");
     } finally {
       setLoading(false);
     }

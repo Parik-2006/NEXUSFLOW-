@@ -14,6 +14,7 @@ import { useToast } from "@/components/feedback";
 import { useAuth } from "@/context/AuthContext";
 import { API_BASE_URL } from "@/utils/api";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage as messageOf } from "../types/api";
 
 export type SkillQuestion = {
   index: number;
@@ -92,9 +93,9 @@ export default function SkillVerificationModal({
       setQuestions(qs);
       setUserAnswers(new Array(5).fill(null));
       setStep("question");
-    } catch (err: any) {
-      setErrorMessage(err.message || "Failed to load quiz.");
-      toast(err.message || "Unable to start quiz right now", "error");
+    } catch (err) {
+      setErrorMessage(messageOf(err, "") || "Failed to load quiz.");
+      toast(messageOf(err, "") || "Unable to start quiz right now", "error");
     }
   };
 

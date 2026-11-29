@@ -36,6 +36,7 @@ import ScrumGuideBanner from "@/components/ScrumGuideBanner";
 import ScrumSetupPlanPanel from "./ScrumSetupPlanPanel";
 import { fetchScrumOverview } from "@/services/scrumApiService";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 interface ScrumOverviewPanelProps {
   teamId: string;
@@ -85,8 +86,8 @@ export default function ScrumOverviewPanel({
     try {
       const res = await fetchScrumOverview(teamId, token);
       setData(res);
-    } catch (err: any) {
-      toast(err.message || "Failed to load Scrum overview", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to load Scrum overview", "error");
     } finally {
       setLoading(false);
       setRefreshing(false);

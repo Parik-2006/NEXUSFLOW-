@@ -46,6 +46,7 @@ import { useAuth } from "@/context/AuthContext";
 import { colors, spacing, radius, font } from "@/theme";
 import { useToast } from "@/components/feedback";
 import { API_BASE_URL } from "@/utils/api";
+import { errorMessage, errorName } from "../../types/api";
 
 const API = API_BASE_URL;
 
@@ -419,11 +420,11 @@ export default function DecisionPanel({ teamId }: { teamId: string }) {
         return;
       }
       setResult(data.decision);
-    } catch (err: any) {
-      if (err.name === "TimeoutError" || err.name === "AbortError") {
+    } catch (err) {
+      if (errorName(err) === "TimeoutError" || errorName(err) === "AbortError") {
         setError("Request timed out. The server may be busy â€” please try again.");
       } else {
-        setError(err.message || "An unexpected error occurred.");
+        setError(errorMessage(err, "") || "An unexpected error occurred.");
       }
     } finally {
       setLoading(false);
@@ -483,8 +484,8 @@ export default function DecisionPanel({ teamId }: { teamId: string }) {
       } catch {}
       refreshFeedbackSummary();
       toast("Decision saved to Project Decisions", "success");
-    } catch (err: any) {
-      toast(err.message || "Save failed", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Save failed", "error");
     } finally {
       setSavingDecision(false);
     }
@@ -524,8 +525,8 @@ export default function DecisionPanel({ teamId }: { teamId: string }) {
           : "Feedback saved. Future AI explanations will adapt.",
         "info"
       );
-    } catch (err: any) {
-      toast(err.message || "Could not record feedback", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Could not record feedback", "error");
     } finally {
       setFeedbackSaving(false);
     }
@@ -1183,7 +1184,7 @@ function RankedTaskRow({ task }: { task: any }) {
       <View style={{ flex: 1 }}>
         <Text style={sSub.rankedTitle} numberOfLines={1}>{task.title}</Text>
         <Text style={sSub.rankedSub}>
-          Score {task.priorityScore}/100 · V2 Greedy {task.v2GreedyScore ?? "?"}/100 · U{task.urgency} I{task.impact} D{task.dependencyCount}
+          Score {task.priorityScore}/100 ï¿½ V2 Greedy {task.v2GreedyScore ?? "?"}/100 ï¿½ U{task.urgency} I{task.impact} D{task.dependencyCount}
         </Text>
       </View>
       <View style={[sSub.strengthPill2, { backgroundColor: colors.success + "18" }]}>
@@ -1211,7 +1212,7 @@ function SprintSelectionView({ sprint }: { sprint: any }) {
         <View key={t.taskId} style={sSub.sprintTaskRow}>
           <Ionicons name="checkmark-circle" size={14} color={colors.success} />
           <Text style={sSub.sprintTaskTxt} numberOfLines={1}>{t.title}</Text>
-          <Text style={sSub.sprintTaskMeta}>{t.effort}pts · V{t.value}</Text>
+          <Text style={sSub.sprintTaskMeta}>{t.effort}pts ï¿½ V{t.value}</Text>
         </View>
       ))}
       {sprint.rejected.length > 0 ? (
@@ -1324,14 +1325,14 @@ function TradeoffCard({ tradeoff }: { tradeoff: Tradeoff }) {
         <View style={sSub.tradeoffCol}>
           <Text style={[sSub.tradeoffHead, { color: colors.success }]}>? Advantages</Text>
           {tradeoff.pros?.map((p, i) => (
-            <Text key={i} style={sSub.tradeoffItem}>• {p}</Text>
+            <Text key={i} style={sSub.tradeoffItem}>ï¿½ {p}</Text>
           ))}
         </View>
         <View style={sSub.tradeoffDivider} />
         <View style={sSub.tradeoffCol}>
           <Text style={[sSub.tradeoffHead, { color: colors.danger }]}>? Trade-offs</Text>
           {tradeoff.cons?.map((c, i) => (
-            <Text key={i} style={sSub.tradeoffItem}>• {c}</Text>
+            <Text key={i} style={sSub.tradeoffItem}>ï¿½ {c}</Text>
           ))}
         </View>
       </View>

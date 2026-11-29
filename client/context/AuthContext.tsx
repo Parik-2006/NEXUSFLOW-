@@ -6,6 +6,10 @@ import { disconnectSocket } from "../services/socket";
 import * as Crypto from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
 import { parseNativeCallback, base64UrlFromBytes, base64ToBase64Url, NATIVE_CALLBACK_PATH } from "../utils/googleNativeAuth";
+import type { User } from "../types/domain";
+import { readJson, apiErrorMessage, parseUser, parseAuthSession, isRecord } from "../types/api";
+
+export type { User } from "../types/domain";
 
 const NATIVE_SCHEME = "nexusflow"; // app.json "scheme"; must match GOOGLE_NATIVE_REDIRECT_SCHEME
 
@@ -18,20 +22,6 @@ function base64Url(bytes: Uint8Array): string {
   bytes.forEach((b) => { bin += String.fromCharCode(b); });
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
-
-export type User = {
-  id: string;
-  _id?: string;
-  email: string;
-  name: string;
-  avatar?: string;
-  bio?: string;
-  role?: string;
-  experience?: string;
-  skills?: string[];
-  createdAt?: string;
-  updatedAt?: string;
-};
 
 export type AuthState = {
   token: string | null;
@@ -65,8 +55,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const res = await fetch(`${API}/api/me`, {
           headers: { Authorization: `Bearer ${savedToken}` },
         });
-        if (res.ok) {
-          const userData = await res.json();
+        const userData = res.ok ? parseUser(await readJson(res)) : null;
+        if (userData) {
           setToken(savedToken);
           setUser(userData);
         } else {
@@ -93,13 +83,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
     });
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error ?? "Login failed. Please check your credentials.");
-    }
-    await setItem(TOKEN_KEY, data.token);
-    setToken(data.token);
-    setUser(data.user);
+    const data = await readJson(res);
+    if (!res.ok) throw new Error(apiErrorMessage(data, "Login failed. Please check your credentials."));
+    const session = parseAuthSession(data);
+    if (!session) throw new Error("Unexpected response from the server. Please try again.");
+    await setItem(TOKEN_KEY, session.token);
+    setToken(session.token);
+    setUser(session.user);
   }, []);
 
   const signUp = useCallback(async (name: string, email: string, password: string, confirmPassword?: string) => {
@@ -113,13 +103,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         confirmPassword,
       }),
     });
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error ?? "Registration failed. Please check the form.");
-    }
-    await setItem(TOKEN_KEY, data.token);
-    setToken(data.token);
-    setUser(data.user);
+    const data = await readJson(res);
+    if (!res.ok) throw new Error(apiErrorMessage(data, "Registration failed. Please check the form."));
+    const session = parseAuthSession(data);
+    if (!session) throw new Error("Unexpected response from the server. Please try again.");
+    await setItem(TOKEN_KEY, session.token);
+    setToken(session.token);
+    setUser(session.user);
   }, []);
 
   const signOut = useCallback(async () => {
@@ -139,11 +129,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
       body: JSON.stringify(data),
     });
-    const result = await res.json();
-    if (!res.ok) {
-      throw new Error(result.error ?? "Failed to update profile");
-    }
-    const updated = result.user || result;
+    const result = await readJson(res);
+    if (!res.ok) throw new Error(apiErrorMessage(result, "Failed to update profile"));
+    const updated = parseUser(isRecord(result) && isRecord(result.user) ? result.user : result);
+    if (!updated) throw new Error("Unexpected response from the server.");
     setUser(updated);
     return updated;
   }, [token]);
@@ -154,10 +143,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch(`${API}/api/me`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) {
-        const userData = await res.json();
-        setUser(userData);
-      }
+      const userData = res.ok ? parseUser(await readJson(res)) : null;
+      if (userData) setUser(userData);
     } catch (e) {
       console.warn("[Auth] Failed to refresh profile:", e);
     }
@@ -188,12 +175,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await deleteItem(GOOGLE_VERIFIER_KEY);
       throw new Error(parsed.kind === "error" ? `Google sign-in failed (${parsed.error}).` : "Google sign-in returned an unexpected response.");
     }
-    const subtle = (globalThis as any).crypto?.subtle;
-    if (!subtle || typeof window === "undefined") {
+    const webCrypto: Crypto | undefined = globalThis.crypto;
+    const subtle = webCrypto?.subtle;
+    if (!webCrypto || !subtle || typeof window === "undefined") {
       throw new Error("Google sign-in is not supported in this browser.");
     }
     const bytes = new Uint8Array(32);
-    (globalThis as any).crypto.getRandomValues(bytes);
+    webCrypto.getRandomValues(bytes);
     const verifier = base64Url(bytes);
     const digest = new Uint8Array(await subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
     await setItem(GOOGLE_VERIFIER_KEY, verifier);
@@ -210,12 +198,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code, verifier }),
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error ?? "Google sign-in failed. Please try again.");
-    await setItem(TOKEN_KEY, data.token);
-    setToken(data.token);
-    setUser(data.user);
-    return data.redirectPath || "/";
+    const data = await readJson(res);
+    if (!res.ok) throw new Error(apiErrorMessage(data, "Google sign-in failed. Please try again."));
+    const session = parseAuthSession(data);
+    if (!session) throw new Error("Google sign-in failed. Please try again.");
+    await setItem(TOKEN_KEY, session.token);
+    setToken(session.token);
+    setUser(session.user);
+    return session.redirectPath || "/";
   }, []);
 
   const forgotPassword = useCallback(async (email: string) => {
@@ -224,10 +214,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: email.trim().toLowerCase() }),
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data.error ?? "Failed to send reset link.");
-    }
+    if (!res.ok) throw new Error(apiErrorMessage(await readJson(res), "Failed to send reset link."));
   }, []);
 
   const resetPassword = useCallback(async (token: string, password: string, confirmPassword: string) => {
@@ -236,10 +223,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token, password, confirmPassword }),
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data.error ?? "Failed to reset password.");
-    }
+    if (!res.ok) throw new Error(apiErrorMessage(await readJson(res), "Failed to reset password."));
     // Phase 2: a reset revokes every session; the user signs in again.
   }, []);
 

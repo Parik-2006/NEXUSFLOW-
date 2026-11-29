@@ -44,6 +44,7 @@ import {
   decomposeStory,
 } from "@/services/scrumApiService";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage, isRecord } from "../../types/api";
 
 const SCRUM_COLUMNS = [
   { id: "todo", label: "To Do", color: "#d97706", bg: "#fef3c7" },
@@ -230,8 +231,8 @@ export default function ScrumTasksPanel({ teamId, onNavigatePlan }: ScrumTasksPa
           setSelectedSprintId("backlog");
         }
       }
-    } catch (err: any) {
-      toast(err.message || "Failed to load Sprint tasks", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to load Sprint tasks", "error");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -335,8 +336,8 @@ export default function ScrumTasksPanel({ teamId, onNavigatePlan }: ScrumTasksPa
         }));
       }
       loadData();
-    } catch (err: any) {
-      toast(err.message || "Cannot transition task state", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Cannot transition task state", "error");
     }
   };
 
@@ -360,8 +361,8 @@ export default function ScrumTasksPanel({ teamId, onNavigatePlan }: ScrumTasksPa
         setSelectedSprintId("backlog");
       }
       await loadData();
-    } catch (err: any) {
-      toast(err.message || "Failed to delete sprint", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to delete sprint", "error");
     } finally {
       setDeletingSprint(false);
     }
@@ -381,8 +382,8 @@ export default function ScrumTasksPanel({ teamId, onNavigatePlan }: ScrumTasksPa
       await startSprint(currentSprint._id, token);
       toast(`Sprint ${currentSprint.number} started successfully`, "success");
       await loadData();
-    } catch (err: any) {
-      toast(err.message || "Failed to start sprint", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to start sprint", "error");
     } finally {
       setLifecycleLoading(false);
     }
@@ -449,9 +450,15 @@ export default function ScrumTasksPanel({ teamId, onNavigatePlan }: ScrumTasksPa
       await completeSprint(currentSprint._id, { carryOverAction: "BACKLOG" }, token);
       toast(`Sprint ${currentSprint.name} completed successfully! All tasks preserved.`, "success");
       await loadData();
-    } catch (err: any) {
-      if (err.code === "SPRINT_HAS_UNFINISHED_TASKS" || err.status === 409) {
-        const data = err.data || {};
+    } catch (err) {
+      const failure = isRecord(err) ? err : {};
+      if (failure.code === "SPRINT_HAS_UNFINISHED_TASKS" || failure.status === 409) {
+        // Shape documented by the server's 409 SPRINT_HAS_UNFINISHED_TASKS response.
+        const data = (isRecord(failure.data) ? failure.data : {}) as {
+          breakdown?: { todo: number; in_progress: number; in_review: number; blocked: number; done: number };
+          doneCount?: number;
+          incompleteTasks?: Array<{ id: string; title: string; status: string }>;
+        };
         setIncompleteWarningData({
           sprintName: currentSprint.name,
           breakdown: data.breakdown || {
@@ -465,7 +472,7 @@ export default function ScrumTasksPanel({ teamId, onNavigatePlan }: ScrumTasksPa
         });
         setIncompleteWarningModal(true);
       } else {
-        toast(err.message || "Failed to complete sprint", "error");
+        toast(errorMessage(err, "") || "Failed to complete sprint", "error");
       }
     } finally {
       setLifecycleLoading(false);
@@ -503,8 +510,8 @@ export default function ScrumTasksPanel({ teamId, onNavigatePlan }: ScrumTasksPa
       toast(`Successfully committed ${selectedBacklogStoryIds.length} stories to ${currentSprint.name}!`, "success");
       setManageBacklogModal(false);
       await loadData();
-    } catch (err: any) {
-      toast(err.message || "Failed to commit stories to sprint", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to commit stories to sprint", "error");
     } finally {
       setManageBacklogBusy(false);
     }
@@ -518,7 +525,7 @@ export default function ScrumTasksPanel({ teamId, onNavigatePlan }: ScrumTasksPa
     try {
       const data = await fetchSprintStandup(currentSprint._id, token);
       setStandupRecords(data.checkins || []);
-    } catch (err: any) {
+    } catch (err) {
       toast("Could not load standup history", "info");
     } finally {
       setStandupLoading(false);
@@ -550,8 +557,8 @@ export default function ScrumTasksPanel({ teamId, onNavigatePlan }: ScrumTasksPa
       setStandupYesterday("");
       setStandupToday("");
       setStandupBlockers("");
-    } catch (err: any) {
-      toast(err.message || "Failed to record check-in", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to record check-in", "error");
     } finally {
       setStandupSubmitting(false);
     }
@@ -587,8 +594,8 @@ export default function ScrumTasksPanel({ teamId, onNavigatePlan }: ScrumTasksPa
       setDecomposeModal(false);
       setTargetDecomposeTask(null);
       await loadData();
-    } catch (err: any) {
-      toast(err.message || "Failed to decompose story", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to decompose story", "error");
     } finally {
       setDecomposing(false);
     }
@@ -617,8 +624,8 @@ export default function ScrumTasksPanel({ teamId, onNavigatePlan }: ScrumTasksPa
       setNewTaskModal(false);
       setNewTaskTitle("");
       loadData();
-    } catch (err: any) {
-      toast(err.message || "Failed to add task", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to add task", "error");
     } finally {
       setCreating(false);
     }

@@ -41,6 +41,7 @@ import {
   fetchScrumBacklog,
 } from "@/services/scrumApiService";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 interface ScrumRetroPanelProps {
   teamId: string;
@@ -109,8 +110,8 @@ export default function ScrumRetroPanel({ teamId }: ScrumRetroPanelProps) {
         setRetroData(null);
         setActionItems([]);
       }
-    } catch (err: any) {
-      toast(err.message || "Failed to load Retrospective", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to load Retrospective", "error");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -139,9 +140,9 @@ export default function ScrumRetroPanel({ teamId }: ScrumRetroPanelProps) {
       const pool = backlogs || allBacklogTasks;
       const tasksForSprint = pool.filter((t: any) => t.sprintId === sprintId);
       setSprintTasks(tasksForSprint);
-    } catch (err: any) {
+    } catch (err) {
       if (activeSprintFetchRef.current === sprintId) {
-        toast(err.message || "Failed to load sprint retrospective", "error");
+        toast(errorMessage(err, "") || "Failed to load sprint retrospective", "error");
       }
     } finally {
       if (activeSprintFetchRef.current === sprintId) {
@@ -178,8 +179,8 @@ export default function ScrumRetroPanel({ teamId }: ScrumRetroPanelProps) {
       const items = res?.retrospective?.actionItems || [];
       setActionItems(items);
       toast("Fresh Sprint Retrospective analysis generated", "success");
-    } catch (err: any) {
-      toast(err.message || "Failed to generate retrospective", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to generate retrospective", "error");
     } finally {
       setGenerating(false);
     }
@@ -213,8 +214,8 @@ export default function ScrumRetroPanel({ teamId }: ScrumRetroPanelProps) {
       setNewActionTitle("");
       setNewActionDesc("");
       setNewActionDue("");
-    } catch (err: any) {
-      toast(err.message || "Failed to log action item", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to log action item", "error");
     } finally {
       setAddingAction(false);
     }
@@ -232,8 +233,8 @@ export default function ScrumRetroPanel({ teamId }: ScrumRetroPanelProps) {
       const updatedItems = res.actionItems || res.retrospective?.actionItems || [];
       setActionItems(updatedItems);
       toast(`Action marked as ${nextStatus}`, "success");
-    } catch (err: any) {
-      toast(err.message || "Failed to update action item", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to update action item", "error");
     }
   };
 
@@ -252,8 +253,8 @@ export default function ScrumRetroPanel({ teamId }: ScrumRetroPanelProps) {
       toast("Sprint Review notes recorded successfully", "success");
       setDemoNotes("");
       setStakeholderFeedback("");
-    } catch (err: any) {
-      toast(err.message || "Failed to record sprint review", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to record sprint review", "error");
     } finally {
       setSubmittingReview(false);
     }

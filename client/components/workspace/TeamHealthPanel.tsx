@@ -7,6 +7,7 @@ import { useToast } from "@/components/feedback";
 import { colors, spacing, radius, font } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import { getSocket } from "@/services/socket";
+import { errorMessage } from "../../types/api";
 
 const API = API_BASE_URL;
 
@@ -68,8 +69,8 @@ export default function TeamHealthPanel({
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || `Error ${res.status}: Failed to load health data`);
       }
-    } catch (e: any) {
-      setError(e.message || "Failed to load team health.");
+    } catch (e) {
+      setError(errorMessage(e, "") || "Failed to load team health.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -93,9 +94,9 @@ export default function TeamHealthPanel({
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || "Recalculation failed");
       }
-    } catch (e: any) {
-      toast(e.message || "Unable to recalculate team health", "error");
-      setError(e.message);
+    } catch (e) {
+      toast(errorMessage(e, "") || "Unable to recalculate team health", "error");
+      setError(errorMessage(e, ""));
     } finally {
       setRefreshing(false);
     }
@@ -120,11 +121,13 @@ export default function TeamHealthPanel({
     };
 
     socket.on("project:health:updated", handleHealthUpdate);
-    socket.on("reconnect", () => fetchHealth(true));
+    // Phase 5: the Manager emits "reconnect" (never the Socket); named handler so cleanup removes it.
+    const onReconnect = () => fetchHealth(true);
+    socket.io.on("reconnect", onReconnect);
 
     return () => {
       socket.off("project:health:updated", handleHealthUpdate);
-      socket.off("reconnect", () => {});
+      socket.io.off("reconnect", onReconnect);
     };
   }, [targetId, token, fetchHealth]);
 

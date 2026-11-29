@@ -35,6 +35,7 @@ import {
   fetchSprints,
 } from "@/services/scrumApiService";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 interface ScrumPlanPanelProps {
   teamId: string;
@@ -82,8 +83,8 @@ export default function ScrumPlanPanel({ teamId, projectId }: ScrumPlanPanelProp
       ]);
       setItems(backlogRes.items || []);
       setSprints(sprintRes.sprints || []);
-    } catch (err: any) {
-      toast(err.message || "Failed to load Product Backlog", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to load Product Backlog", "error");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -118,8 +119,8 @@ export default function ScrumPlanPanel({ teamId, projectId }: ScrumPlanPanelProp
         .filter((c: any) => c.recommended)
         .map((c: any) => c.taskId);
       setSelectedTaskIds(recIds);
-    } catch (err: any) {
-      toast(err.message || "DAA calculation failed", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "DAA calculation failed", "error");
     } finally {
       setPlanningBusy(false);
     }
@@ -147,8 +148,8 @@ export default function ScrumPlanPanel({ teamId, projectId }: ScrumPlanPanelProp
       setPlanningModal(false);
       setPlanningResult(null);
       loadData();
-    } catch (err: any) {
-      toast(err.message || "Failed to commit Sprint plan", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to commit Sprint plan", "error");
     } finally {
       setPlanningBusy(false);
     }
@@ -189,8 +190,8 @@ export default function ScrumPlanPanel({ teamId, projectId }: ScrumPlanPanelProp
       setNewBenefit("");
       setNewAcceptanceCriteria("");
       loadData();
-    } catch (err: any) {
-      toast(err.message || "Failed to create backlog item", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to create backlog item", "error");
     } finally {
       setCreateBusy(false);
     }
@@ -201,8 +202,8 @@ export default function ScrumPlanPanel({ teamId, projectId }: ScrumPlanPanelProp
       await deleteBacklogItem(taskId, token);
       toast("Item removed from Backlog", "success");
       setItems((prev) => prev.filter((i) => i._id !== taskId));
-    } catch (err: any) {
-      toast(err.message || "Failed to delete item", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to delete item", "error");
     }
   };
 

@@ -220,12 +220,12 @@ export function useChat(initialScope: string = "global"): UseChatResult {
 
     socket.on("chat:global:new", onGlobalMsg);
     socket.on("chat:team:new", onTeamMsg);
-    socket.on("reconnect", refresh);
+    socket.io.on("reconnect", refresh);
 
     return () => {
       socket.off("chat:global:new", onGlobalMsg);
       socket.off("chat:team:new", onTeamMsg);
-      socket.off("reconnect", refresh);
+      socket.io.off("reconnect", refresh);
     };
   }, [token, currentUserId, markAsRead, refresh]);
 

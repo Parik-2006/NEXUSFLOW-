@@ -14,6 +14,7 @@ import { getSocket } from "@/services/socket";
 import type { Team, TeamMember } from "@/hooks/useTeams";
 export type { Team, TeamMember } from "@/hooks/useTeams";
 import { API_BASE_URL } from "@/utils/api";
+import { errorMessage } from "../types/api";
 
 const API = API_BASE_URL;
 
@@ -177,7 +178,7 @@ export function useTeam(teamId: string | undefined) {
     socket.on("member:skills_updated", onSkillsUpdated);
     socket.on("team:updated", onTeamUpdated);
     socket.on("team:deleted", onTeamDeleted);
-    socket.on("reconnect", hydrate);
+    socket.io.on("reconnect", hydrate);
 
     return () => {
       socket.emit("room:leave", { teamId });
@@ -187,7 +188,7 @@ export function useTeam(teamId: string | undefined) {
       socket.off("member:skills_updated", onSkillsUpdated);
       socket.off("team:updated", onTeamUpdated);
       socket.off("team:deleted", onTeamDeleted);
-      socket.off("reconnect", hydrate);
+      socket.io.off("reconnect", hydrate);
     };
   }, [teamId, token, hydrate]);
 
@@ -216,8 +217,8 @@ export function useTeam(teamId: string | undefined) {
       const data = await res.json();
       if (!res.ok) return { error: data.error || "Failed to invite teammate" };
       return { message: data.message };
-    } catch (e: any) {
-      return { error: e.message || "Failed to send invitation" };
+    } catch (e) {
+      return { error: errorMessage(e, "") || "Failed to send invitation" };
     }
   }, [teamId, token]);
 
@@ -250,8 +251,8 @@ export function useTeam(teamId: string | undefined) {
       if (!res.ok) return { error: data.error || "Failed to leave team" };
       setTeam(null);
       return {};
-    } catch (e: any) {
-      return { error: e.message || "Failed to leave team" };
+    } catch (e) {
+      return { error: errorMessage(e, "") || "Failed to leave team" };
     }
   }, [teamId, token]);
 
@@ -269,8 +270,8 @@ export function useTeam(teamId: string | undefined) {
       if (!res.ok) return { error: data.error || "Failed to delete team" };
       setTeam(null);
       return {};
-    } catch (e: any) {
-      return { error: e.message || "Failed to delete team" };
+    } catch (e) {
+      return { error: errorMessage(e, "") || "Failed to delete team" };
     }
   }, [teamId, token]);
 

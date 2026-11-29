@@ -35,6 +35,7 @@ import {
   createKanbanTask,
 } from "@/services/kanbanApiService";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 interface KanbanBoardPanelProps {
   teamId: string;
@@ -69,8 +70,8 @@ export default function KanbanBoardPanel({ teamId }: KanbanBoardPanelProps) {
     try {
       const res = await fetchKanbanBoard(teamId, token);
       setBoardData(res.board);
-    } catch (err: any) {
-      toast(err.message || "Failed to load Kanban board", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to load Kanban board", "error");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -105,9 +106,9 @@ export default function KanbanBoardPanel({ teamId }: KanbanBoardPanelProps) {
         toast(`Item moved to ${targetColId.toUpperCase()}`, "success");
       }
       loadBoard();
-    } catch (err: any) {
+    } catch (err) {
       // If WIP limit error, offer override modal
-      if (err.message && err.message.includes("WIP limit exceeded")) {
+      if (errorMessage(err, "") && errorMessage(err, "").includes("WIP limit exceeded")) {
         const targetTask = boardData?.columns
           ?.flatMap((c: any) => c.tasks)
           ?.find((t: any) => t._id === taskId);
@@ -117,7 +118,7 @@ export default function KanbanBoardPanel({ teamId }: KanbanBoardPanelProps) {
           reason: "",
         });
       } else {
-        toast(err.message || "Pull rejected by policy.", "error");
+        toast(errorMessage(err, "") || "Pull rejected by policy.", "error");
       }
     }
   };
@@ -140,8 +141,8 @@ export default function KanbanBoardPanel({ teamId }: KanbanBoardPanelProps) {
       setBlockerModalTask(null);
       setBlockerTitle("");
       loadBoard();
-    } catch (err: any) {
-      toast(err.message || "Failed to record blocker", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to record blocker", "error");
     }
   };
 
@@ -166,8 +167,8 @@ export default function KanbanBoardPanel({ teamId }: KanbanBoardPanelProps) {
       setNewDesc("");
       setNewHours("");
       loadBoard();
-    } catch (err: any) {
-      toast(err.message || "Failed to create work item", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to create work item", "error");
     }
   };
 

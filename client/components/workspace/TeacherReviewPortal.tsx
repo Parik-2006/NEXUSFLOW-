@@ -21,6 +21,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from "react-native";
+import { errorMessage } from "../../types/api";
 
 interface TeacherReviewPortalProps {
   projectId: string;
@@ -76,8 +77,8 @@ export default function TeacherReviewPortal({
       if (!res.ok) throw new Error(`HTTP error ${res.status}`);
       const json = await res.json();
       setReviews(json.reviews || []);
-    } catch (err: any) {
-      setError(err.message || "Failed to load faculty reviews");
+    } catch (err) {
+      setError(errorMessage(err, "") || "Failed to load faculty reviews");
     } finally {
       setLoading(false);
     }
@@ -109,8 +110,8 @@ export default function TeacherReviewPortal({
         setIsPrivate(false);
         fetchReviews();
       }
-    } catch (err: any) {
-      setError(err.message || "Failed to create review");
+    } catch (err) {
+      setError(errorMessage(err, "") || "Failed to create review");
     }
   };
 
@@ -132,8 +133,8 @@ export default function TeacherReviewPortal({
         setReplyText("");
         fetchReviews();
       }
-    } catch (err: any) {
-      setError(err.message || "Failed to add comment");
+    } catch (err) {
+      setError(errorMessage(err, "") || "Failed to add comment");
     }
   };
 

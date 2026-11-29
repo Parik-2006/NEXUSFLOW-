@@ -28,6 +28,7 @@ import { Card, Button, Badge, EmptyState, ProgressBar } from "@/components/ui";
 import { colors, spacing, radius, font } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import { getSocket } from "@/services/socket";
+import { errorMessage } from "../../types/api";
 
 interface CapabilityOverview {
   totalMembers: number;
@@ -109,8 +110,8 @@ export default function CapabilityIntelligencePanel({ projectId }: { projectId: 
         const data = await res.json();
         setOverview(data);
       }
-    } catch (e: any) {
-      toast(e.message || "Failed to load capability overview", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Failed to load capability overview", "error");
     } finally {
       setLoading(false);
     }
@@ -127,8 +128,8 @@ export default function CapabilityIntelligencePanel({ projectId }: { projectId: 
         const data = await res.json();
         setPreview(data);
       }
-    } catch (e: any) {
-      toast(e.message || "Failed to preview dynamic assignment", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Failed to preview dynamic assignment", "error");
     } finally {
       setPreviewing(false);
     }
@@ -157,6 +158,7 @@ export default function CapabilityIntelligencePanel({ projectId }: { projectId: 
         socket.off("tasks:updated", handleRefresh);
       };
     }
+    return undefined;
   }, [fetchOverview, fetchPreview, token, projectId]);
 
   const handleAcceptAssignment = async (taskId: string, newAssigneeId: string) => {
@@ -178,8 +180,8 @@ export default function CapabilityIntelligencePanel({ projectId }: { projectId: 
       } else {
         toast(data.error || "Failed to accept assignment", "error");
       }
-    } catch (e: any) {
-      toast(e.message, "error");
+    } catch (e) {
+      toast(errorMessage(e, ""), "error");
     } finally {
       setAcceptingId(null);
     }

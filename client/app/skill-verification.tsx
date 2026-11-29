@@ -7,6 +7,7 @@ import { Button, Card, Badge } from "@/components/ui";
 import { useToast } from "@/components/feedback";
 import { API_BASE_URL } from "@/utils/api";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage } from "../types/api";
 
 const SKILLS = [
   "Frontend", "Backend", "Full Stack",
@@ -105,9 +106,9 @@ export default function SkillVerification() {
         current: 0,
         source: data.quiz?.source || "fallback",
       });
-    } catch (e: any) {
+    } catch (e) {
       setState({ kind: "idle" });
-      toast(e.message || "Failed to start quiz", "error");
+      toast(errorMessage(e, "") || "Failed to start quiz", "error");
     }
   };
 
@@ -165,9 +166,9 @@ export default function SkillVerification() {
         source: state.source,
       });
       refreshVerifications();
-    } catch (e: any) {
+    } catch (e) {
       setState({ kind: "idle" });
-      toast(e.message || "Failed to submit quiz", "error");
+      toast(errorMessage(e, "") || "Failed to submit quiz", "error");
     }
   };
 

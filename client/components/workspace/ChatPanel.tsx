@@ -23,6 +23,7 @@ import { useToast } from "@/components/feedback";
 import SafeMarkdownMessage from "@/components/chat/SafeMarkdownMessage";
 import { colors, spacing, radius, font } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
+import { errorMessage } from "../../types/api";
 
 const API = API_BASE_URL;
 
@@ -141,8 +142,8 @@ export default function ChatPanel({
     setText("");
     try {
       await sendMessage(msg);
-    } catch (e: any) {
-      toast(e.message || "Failed to send message", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Failed to send message", "error");
       setText(msg);
     }
   };

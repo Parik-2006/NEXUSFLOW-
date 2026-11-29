@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Field, Button } from "@/components/ui";
 import { useToast } from "@/components/feedback";
 import { colors, spacing, radius, font, shadow, layout } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 const HIGHLIGHTS = [
   { icon: "shield-checkmark-outline", text: "Production-grade authentication & strict team isolation" },
@@ -61,8 +62,8 @@ export default function Signup() {
     try {
       await signUp(name.trim(), email.trim(), password, confirmPassword);
       toast("Account created successfully! Welcome to NexusFlow.", "success");
-    } catch (e: any) {
-      const msg = e.message ?? "Registration failed";
+    } catch (e) {
+      const msg = errorMessage(e, "") ?? "Registration failed";
       setErrorMsg(msg);
       toast(msg, "error");
     } finally {

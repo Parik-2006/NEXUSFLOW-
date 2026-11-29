@@ -10,6 +10,7 @@ import { View, Text, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 import { colors, spacing } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 const CODE_RE = /^[A-Za-z0-9_-]{20,128}$/;
 
@@ -29,8 +30,8 @@ export default function GoogleNativeCallback() {
       try {
         const next = await completeGoogleSignIn(String(auth_code));
         if (!cancelled) router.replace(next && next.startsWith("/") ? (next as never) : "/");
-      } catch (e: any) {
-        if (!cancelled) setMessage(e?.message || "Google sign-in failed. Please try again.");
+      } catch (e) {
+        if (!cancelled) setMessage(errorMessage(e, "") || "Google sign-in failed. Please try again.");
       }
     })();
     return () => { cancelled = true; };

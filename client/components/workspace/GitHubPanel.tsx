@@ -17,6 +17,7 @@ import { Card, Button, Badge, SkeletonCard, EmptyState, Field } from "@/componen
 import { useToast } from "@/components/feedback";
 import { colors, spacing, radius, font } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
+import { errorMessage } from "../../types/api";
 
 const API = API_BASE_URL;
 
@@ -271,8 +272,8 @@ export default function GitHubPanel({
         const err = await res.json();
         toast(err.error || "GitHub OAuth initialization failed", "error");
       }
-    } catch (e: any) {
-      toast(e.message || "Failed to start GitHub authentication", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Failed to start GitHub authentication", "error");
     }
   };
 
@@ -309,8 +310,8 @@ export default function GitHubPanel({
         const err = await res.json();
         toast(err.error || "Failed to connect repository", "error");
       }
-    } catch (e: any) {
-      toast(e.message || "Connection failed", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Connection failed", "error");
     } finally {
       setConnecting(false);
     }
@@ -345,8 +346,8 @@ export default function GitHubPanel({
         toast(msg, err.code === "SYNC_IN_PROGRESS" ? "info" : "error");
         fetchStatusAndData();
       }
-    } catch (e: any) {
-      toast(e.message || "Sync operation failed", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Sync operation failed", "error");
     } finally {
       setSyncing(false);
     }
@@ -372,8 +373,8 @@ export default function GitHubPanel({
         const err = await res.json();
         toast(err.error || "Failed to disconnect repository", "error");
       }
-    } catch (e: any) {
-      toast(e.message || "Disconnection failed", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Disconnection failed", "error");
     } finally {
       setDisconnecting(false);
     }
@@ -423,8 +424,8 @@ export default function GitHubPanel({
         const err = await res.json();
         toast(err.error || "Workspace query failed", "error");
       }
-    } catch (e: any) {
-      toast(e.message || "Failed to query workspace intelligence", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Failed to query workspace intelligence", "error");
     } finally {
       setAiLoading(false);
     }

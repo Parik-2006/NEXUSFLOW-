@@ -7,6 +7,7 @@ import { useToast } from "@/components/feedback";
 import { colors, spacing, radius, font } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import { getSocket } from "@/services/socket";
+import { errorMessage } from "../../types/api";
 
 const API = API_BASE_URL;
 
@@ -87,8 +88,8 @@ export default function RetroPanel({
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || `Error ${res.status}: Failed to load retrospectives`);
       }
-    } catch (e: any) {
-      setError(e.message || "Failed to load retrospectives.");
+    } catch (e) {
+      setError(errorMessage(e, "") || "Failed to load retrospectives.");
     } finally {
       setLoading(false);
     }
@@ -121,9 +122,9 @@ export default function RetroPanel({
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || "Generation failed");
       }
-    } catch (e: any) {
-      toast(e.message || "Failed to generate retrospective", "error");
-      setError(e.message);
+    } catch (e) {
+      toast(errorMessage(e, "") || "Failed to generate retrospective", "error");
+      setError(errorMessage(e, ""));
     } finally {
       setGenerating(false);
     }
@@ -141,8 +142,8 @@ export default function RetroPanel({
         setRetros((prev) => prev.map((r) => (r._id === retroId ? data.retrospective : r)));
         toast("Retrospective acknowledged by team member", "success");
       }
-    } catch (e: any) {
-      toast(e.message || "Failed to acknowledge retrospective", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Failed to acknowledge retrospective", "error");
     }
   };
 
@@ -166,11 +167,13 @@ export default function RetroPanel({
     };
 
     socket.on("project:retrospective:updated", handleRetroUpdate);
-    socket.on("reconnect", () => fetchRetros(true));
+    // Phase 5: the Manager emits "reconnect" (never the Socket); named handler so cleanup removes it.
+    const onReconnect = () => fetchRetros(true);
+    socket.io.on("reconnect", onReconnect);
 
     return () => {
       socket.off("project:retrospective:updated", handleRetroUpdate);
-      socket.off("reconnect", () => {});
+      socket.io.off("reconnect", onReconnect);
     };
   }, [targetId, token, fetchRetros]);
 

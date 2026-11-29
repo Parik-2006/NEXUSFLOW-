@@ -19,6 +19,7 @@ import { EmptyState, Button } from "@/components/ui";
 import { colors, spacing, radius } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import type { PendingInvitation, UseInvitationsResult } from "@/hooks/useInvitations";
+import { errorMessage } from "../types/api";
 
 const SEV_META: Record<Severity, { color: string; bg: string }> = {
   critical: { color: colors.danger, bg: colors.dangerSoft },
@@ -102,8 +103,8 @@ export default function NotificationCenter({
       await loadServerNotifs();
       await refreshProfile();
       onTeamsRefetch?.();
-    } catch (err: any) {
-      toast(err.message || "Failed to accept invitation", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to accept invitation", "error");
     } finally {
       setActionLoading(null);
     }
@@ -117,8 +118,8 @@ export default function NotificationCenter({
       if (result.error) throw new Error(result.error);
       toast("Invitation declined.", "info");
       await loadServerNotifs();
-    } catch (err: any) {
-      toast(err.message || "Failed to reject invitation", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to reject invitation", "error");
     } finally {
       setActionLoading(null);
     }

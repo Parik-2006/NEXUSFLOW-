@@ -28,6 +28,7 @@ import { useAuth } from "@/context/AuthContext";
 import { API_BASE_URL } from "@/utils/api";
 import { colors, radius, spacing, font } from "@/theme";
 import TeamPublicProfileModal from "./TeamPublicProfileModal";
+import { errorMessage } from "../../types/api";
 
 export interface DiscoverableRole {
   _id: string;
@@ -116,9 +117,9 @@ export default function DiscoverTeamsModal({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load open teams.");
       setTeams(data.teams || []);
-    } catch (err: any) {
-      console.warn("[DiscoverTeamsModal] Error fetching teams:", err.message);
-      toast(err.message || "Failed to load discoverable teams", "error");
+    } catch (err) {
+      console.warn("[DiscoverTeamsModal] Error fetching teams:", errorMessage(err, ""));
+      toast(errorMessage(err, "") || "Failed to load discoverable teams", "error");
     } finally {
       setLoading(false);
       setRefreshing(false);

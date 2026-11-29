@@ -45,6 +45,7 @@ import { WhyButton, AlgoExplainSheet, type AlgoEntry } from "@/components/AlgoEx
 import { fetchScrumCapacity, acceptScrumAssignment } from "@/services/scrumApiService";
 import { API_BASE_URL } from "@/utils/api";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 const SKILLS = ["frontend", "backend", "devops", "design", "ml", "testing"] as const;
 const SHORT: Record<string, string> = {
@@ -219,8 +220,8 @@ export default function ScrumTeamPanel({ teamId }: { teamId: string }) {
       setIsDiscoverable(nextVal);
       toast(nextVal ? "Scrum workspace is now discoverable!" : "Scrum workspace is now private.", "success");
       refetch();
-    } catch (err: any) {
-      toast(err.message || "Failed to update discovery.", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to update discovery.", "error");
     } finally {
       setTogglingDiscoverable(false);
     }
@@ -276,8 +277,8 @@ export default function ScrumTeamPanel({ teamId }: { teamId: string }) {
       await acceptScrumAssignment(teamId, taskId, memberId, token);
       toast("Assignment accepted and synchronized with Scrum Insights!", "success");
       await Promise.all([refetch(), loadCapacity()]);
-    } catch (err: any) {
-      toast(err.message || "Failed to accept assignment", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to accept assignment", "error");
     } finally {
       setAcceptingTaskId(null);
     }

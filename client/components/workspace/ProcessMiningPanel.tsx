@@ -21,6 +21,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from "react-native";
+import { errorMessage } from "../../types/api";
 
 interface ProcessMiningPanelProps {
   projectId: string;
@@ -70,8 +71,8 @@ export default function ProcessMiningPanel({ projectId, token, apiBase }: Proces
       if (!res.ok) throw new Error(`HTTP error ${res.status}`);
       const json = await res.json();
       setData(json);
-    } catch (err: any) {
-      setError(err.message || "Failed to load process mining data");
+    } catch (err) {
+      setError(errorMessage(err, "") || "Failed to load process mining data");
     } finally {
       setLoading(false);
     }

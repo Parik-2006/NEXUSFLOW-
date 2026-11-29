@@ -10,9 +10,11 @@
  *   membership); listeners are removed on unmount.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ServerEventName } from "@/types/socket";
 import { useAuth } from "@/context/AuthContext";
 import { getSocket } from "@/services/socket";
 import { API_BASE_URL } from "@/utils/api";
+import { errorMessage } from "../types/api";
 
 export type DashboardSummary = {
   workspaceCount: number;
@@ -37,7 +39,7 @@ const REFRESH_EVENTS = [
   "sprint:started", "sprint:completed", "scrum:sprint_deleted", "scrum:plan:finalized",
   "waterfall:lifecycle:updated", "waterfall:plan:updated",
   "project:archived", "project:restored", "team:deleted", "team:restored", "invitation:updated",
-];
+] as const satisfies readonly ServerEventName[];
 
 export function useDashboardSummary(teamIds: string[]) {
   const { token } = useAuth();
@@ -57,10 +59,10 @@ export function useDashboardSummary(teamIds: string[]) {
       if (id !== requestId.current) return; // a newer request superseded this one
       if (!res.ok || !data) throw new Error(data?.error || "Dashboard statistics are unavailable.");
       setSummary(data);
-    } catch (e: any) {
+    } catch (e) {
       if (id !== requestId.current) return;
       setSummary(null);
-      setError(e?.message || "Dashboard statistics are unavailable.");
+      setError(errorMessage(e, "") || "Dashboard statistics are unavailable.");
     } finally {
       if (id === requestId.current) setLoading(false);
     }

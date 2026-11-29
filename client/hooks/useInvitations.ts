@@ -16,6 +16,7 @@ import { useAuth } from "@/context/AuthContext";
 import { API_BASE_URL } from "@/utils/api";
 
 import { getSocket } from "@/services/socket";
+import { errorMessage } from "../types/api";
 
 const API = API_BASE_URL;
 const POLL_INTERVAL_MS = 15_000;
@@ -86,13 +87,13 @@ export function useInvitations(): UseInvitationsResult {
 
     socket.on("invitation:received", onInvReceived);
     socket.on("invitation:updated", onInvUpdated);
-    socket.on("reconnect", refresh);
+    socket.io.on("reconnect", refresh);
 
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
       socket.off("invitation:received", onInvReceived);
       socket.off("invitation:updated", onInvUpdated);
-      socket.off("reconnect", refresh);
+      socket.io.off("reconnect", refresh);
     };
   }, [token, refresh]);
 
@@ -110,8 +111,8 @@ export function useInvitations(): UseInvitationsResult {
         // Optimistically remove from pending list
         setInvitations((prev) => prev.filter((inv) => inv._id !== invitationId));
         return { success: true, teamId: data.teamId, message: data.message };
-      } catch (e: any) {
-        return { error: e.message || "Failed to accept invitation" };
+      } catch (e) {
+        return { error: errorMessage(e, "") || "Failed to accept invitation" };
       }
     },
     [token]
@@ -131,8 +132,8 @@ export function useInvitations(): UseInvitationsResult {
         // Optimistically remove from pending list
         setInvitations((prev) => prev.filter((inv) => inv._id !== invitationId));
         return { success: true, message: data.message };
-      } catch (e: any) {
-        return { error: e.message || "Failed to reject invitation" };
+      } catch (e) {
+        return { error: errorMessage(e, "") || "Failed to reject invitation" };
       }
     },
     [token]

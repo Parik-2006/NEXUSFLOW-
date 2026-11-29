@@ -28,6 +28,7 @@ import { Card, Button, Badge, EmptyState } from "@/components/ui";
 import { colors, spacing, radius, font } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import { getSocket } from "@/services/socket";
+import { errorMessage } from "../../types/api";
 
 interface ProjectLesson {
   _id: string;
@@ -104,9 +105,9 @@ export default function ProjectLearningPanel({ projectId }: { projectId: string 
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || "Failed to load project lessons");
       }
-    } catch (e: any) {
-      setError(e.message || "Failed to load project lessons");
-      toast(e.message || "Failed to load project lessons", "error");
+    } catch (e) {
+      setError(errorMessage(e, "") || "Failed to load project lessons");
+      toast(errorMessage(e, "") || "Failed to load project lessons", "error");
     } finally {
       setLoading(false);
     }
@@ -129,6 +130,7 @@ export default function ProjectLearningPanel({ projectId }: { projectId: string 
         socket.off("lesson.archived", handleRefresh);
       };
     }
+    return undefined;
   }, [fetchLessons, token, projectId]);
 
   const handleGenerate = async () => {
@@ -147,8 +149,8 @@ export default function ProjectLearningPanel({ projectId }: { projectId: string 
       } else {
         toast(data.error || "Failed to extract lesson candidates", "error");
       }
-    } catch (e: any) {
-      toast(e.message || "Network error generating lessons", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Network error generating lessons", "error");
     } finally {
       setGenerating(false);
     }
@@ -172,8 +174,8 @@ export default function ProjectLearningPanel({ projectId }: { projectId: string 
       } else {
         toast(data.error || "Validation failed", "error");
       }
-    } catch (e: any) {
-      toast(e.message, "error");
+    } catch (e) {
+      toast(errorMessage(e, ""), "error");
     }
   };
 
@@ -194,8 +196,8 @@ export default function ProjectLearningPanel({ projectId }: { projectId: string 
       } else {
         toast(data.error || "Application failed", "error");
       }
-    } catch (e: any) {
-      toast(e.message, "error");
+    } catch (e) {
+      toast(errorMessage(e, ""), "error");
     }
   };
 
@@ -216,8 +218,8 @@ export default function ProjectLearningPanel({ projectId }: { projectId: string 
       } else {
         toast(data.error || "Failed to archive lesson", "error");
       }
-    } catch (e: any) {
-      toast(e.message, "error");
+    } catch (e) {
+      toast(errorMessage(e, ""), "error");
     }
   };
 

@@ -6,6 +6,7 @@ import { Button, Badge, Card } from "@/components/ui";
 import { colors, spacing, radius, font } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import { useAuth } from "@/context/AuthContext";
+import { errorMessage } from "../../types/api";
 
 export interface ChangeImpactResult {
   sourceChange: {
@@ -96,8 +97,8 @@ export default function ChangeImpactModal({
       }
       setResult(data.impact);
       toast("Change impact simulation completed", "success");
-    } catch (err: any) {
-      toast(err.message || "Simulation failed", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Simulation failed", "error");
     } finally {
       setAnalyzing(false);
     }

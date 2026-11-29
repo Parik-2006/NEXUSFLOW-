@@ -23,6 +23,7 @@ import LeaderApplicationsPanel from "@/components/workspace/LeaderApplicationsPa
 import { WhyButton, AlgoExplainSheet, type AlgoEntry } from "@/components/AlgoExplain";
 import { API_BASE_URL } from "@/utils/api";
 import { colors, spacing, radius, font, avatarColor } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 const SKILLS = ["frontend", "backend", "devops", "design", "ml", "testing"] as const;
 const SHORT: Record<string, string> = { frontend: "FE", backend: "BE", devops: "Ops", design: "UX", ml: "ML", testing: "QA" };
@@ -126,8 +127,8 @@ export default function AssignmentBoard({ teamId }: { teamId: string }) {
       setIsDiscoverable(nextVal);
       toast(nextVal ? "Workspace is now discoverable to students!" : "Workspace is now private.", "success");
       refetch();
-    } catch (err: any) {
-      toast(err.message || "Failed to update discovery.", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to update discovery.", "error");
     } finally {
       setTogglingDiscoverable(false);
     }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { API_BASE_URL } from "@/utils/api";
+import { errorMessage } from "../types/api";
 
 const API = API_BASE_URL;
 
@@ -52,8 +53,8 @@ export function useTaskAnalytics(teamId: string | undefined) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setAnalytics(await res.json());
       setError(null);
-    } catch (e: any) {
-      setError(e);
+    } catch (e) {
+      setError(e instanceof Error ? e : new Error(errorMessage(e)));
     } finally {
       setLoading(false);
     }

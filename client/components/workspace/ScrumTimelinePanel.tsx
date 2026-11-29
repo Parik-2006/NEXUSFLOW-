@@ -21,6 +21,7 @@ import { useToast } from "@/components/feedback";
 import { Card, SkeletonCard, ProgressBar, Badge } from "@/components/ui";
 import { fetchScrumTimeline } from "@/services/scrumApiService";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 interface ScrumTimelinePanelProps {
   teamId: string;
@@ -38,8 +39,8 @@ export default function ScrumTimelinePanel({ teamId }: ScrumTimelinePanelProps) 
     try {
       const res = await fetchScrumTimeline(teamId, token);
       setData(res);
-    } catch (err: any) {
-      toast(err.message || "Failed to load Scrum timeline", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to load Scrum timeline", "error");
     } finally {
       setLoading(false);
       setRefreshing(false);

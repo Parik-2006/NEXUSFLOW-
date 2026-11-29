@@ -7,6 +7,7 @@ import { Field, Button } from "@/components/ui";
 import NexusFlowLogo from "@/components/branding/NexusFlowLogo";
 import { useToast } from "@/components/feedback";
 import { colors, spacing, radius, font, shadow, layout } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 export default function ForgotPassword() {
   const router = useRouter();
@@ -30,8 +31,8 @@ export default function ForgotPassword() {
       await forgotPassword(email.trim());
       setSuccessMsg("If an account with that email exists, a reset link has been sent.");
       toast("Reset link sent", "success");
-    } catch (e: any) {
-      const msg = e.message ?? "Failed to send reset link.";
+    } catch (e) {
+      const msg = errorMessage(e, "") ?? "Failed to send reset link.";
       setErrorMsg(msg);
       toast(msg, "error");
     } finally {

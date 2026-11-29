@@ -6,6 +6,7 @@ import { Button, Badge, Card, ProgressBar } from "@/components/ui";
 import { colors, spacing, radius, font } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import { useAuth } from "@/context/AuthContext";
+import { errorMessage } from "../../types/api";
 
 export interface PhaseGateCheck {
   id: string;
@@ -109,8 +110,8 @@ export default function PhaseGateModal({
       toast(`Project advanced to ${data.toPhase} phase!`, "success");
       onPhaseAdvanced?.(data.toPhase);
       onClose();
-    } catch (err: any) {
-      toast(err.message || "Failed to advance phase", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to advance phase", "error");
     } finally {
       setAdvancing(false);
     }
@@ -141,8 +142,8 @@ export default function PhaseGateModal({
       toast("Leader override recorded in project audit log", "success");
       setShowOverrideInput(false);
       fetchGate();
-    } catch (err: any) {
-      toast(err.message || "Override failed", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Override failed", "error");
     } finally {
       setSubmittingOverride(false);
     }

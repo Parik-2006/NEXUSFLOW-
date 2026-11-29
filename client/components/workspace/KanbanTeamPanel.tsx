@@ -19,6 +19,7 @@ import { useToast } from "@/components/feedback";
 import { Avatar, ProgressBar, Badge, SkeletonCard } from "@/components/ui";
 import { fetchKanbanTeam } from "@/services/kanbanApiService";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 interface KanbanTeamPanelProps {
   teamId: string;
@@ -35,8 +36,8 @@ export default function KanbanTeamPanel({ teamId }: KanbanTeamPanelProps) {
     try {
       const res = await fetchKanbanTeam(teamId, token);
       setData(res);
-    } catch (err: any) {
-      toast(err.message || "Failed to load team data", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to load team data", "error");
     } finally {
       setLoading(false);
       setRefreshing(false);

@@ -21,6 +21,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from "react-native";
+import { errorMessage } from "../../types/api";
 
 interface FairContributionPanelProps {
   projectId: string;
@@ -90,8 +91,8 @@ export default function FairContributionPanel({
       } else {
         setData(json);
       }
-    } catch (err: any) {
-      setError(err.message || "Failed to load contribution analysis");
+    } catch (err) {
+      setError(errorMessage(err, "") || "Failed to load contribution analysis");
     } finally {
       setLoading(false);
     }
@@ -120,8 +121,8 @@ export default function FairContributionPanel({
         setShowDisputeForm(false);
         fetchContribution();
       }
-    } catch (err: any) {
-      setError(err.message || "Failed to submit dispute");
+    } catch (err) {
+      setError(errorMessage(err, "") || "Failed to submit dispute");
     }
   };
 

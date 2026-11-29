@@ -21,6 +21,7 @@ import {
   fetchKanbanContinuousDelivery,
 } from "@/services/kanbanApiService";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 interface KanbanInsightsPanelProps {
   teamId: string;
@@ -42,8 +43,8 @@ export default function KanbanInsightsPanel({ teamId }: KanbanInsightsPanelProps
       ]);
       setCiData(ciRes);
       setDeliveryData(delRes);
-    } catch (err: any) {
-      toast(err.message || "Failed to load insights", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to load insights", "error");
     } finally {
       setLoading(false);
       setRefreshing(false);

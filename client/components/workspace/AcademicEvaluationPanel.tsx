@@ -20,6 +20,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from "react-native";
+import { errorMessage } from "../../types/api";
 
 interface AcademicEvaluationPanelProps {
   projectId: string;
@@ -69,8 +70,8 @@ export default function AcademicEvaluationPanel({
       if (!res.ok) throw new Error(`HTTP error ${res.status}`);
       const json = await res.json();
       setData(json);
-    } catch (err: any) {
-      setError(err.message || "Failed to load academic evaluation");
+    } catch (err) {
+      setError(errorMessage(err, "") || "Failed to load academic evaluation");
     } finally {
       setLoading(false);
     }

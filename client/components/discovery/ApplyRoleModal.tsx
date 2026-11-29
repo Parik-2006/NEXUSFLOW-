@@ -30,6 +30,7 @@ import { API_BASE_URL } from "@/utils/api";
 import { colors, radius, spacing, font } from "@/theme";
 import SkillVerificationModal from "@/components/SkillVerificationModal";
 import type { DiscoverableTeam, DiscoverableRole } from "./DiscoverTeamsModal";
+import { errorMessage } from "../../types/api";
 
 interface ApplyRoleModalProps {
   visible: boolean;
@@ -76,8 +77,8 @@ export default function ApplyRoleModal({
             .map((v: any) => String(v.skill).toLowerCase().trim());
           setVerifiedBadges(verified);
         }
-      } catch (err: any) {
-        console.warn("[ApplyRoleModal] Error loading verifications:", err.message);
+      } catch (err) {
+        console.warn("[ApplyRoleModal] Error loading verifications:", errorMessage(err, ""));
       } finally {
         setLoadingBadges(false);
       }
@@ -169,8 +170,8 @@ export default function ApplyRoleModal({
       setSubmittedApp(data.application);
       toast("Application submitted for leader review!", "success");
       onSuccess?.();
-    } catch (err: any) {
-      toast(err.message || "Unable to submit application.", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Unable to submit application.", "error");
     } finally {
       setSubmitting(false);
     }

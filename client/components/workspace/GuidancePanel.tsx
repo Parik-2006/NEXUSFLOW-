@@ -32,6 +32,7 @@ import { useAuth } from "@/context/AuthContext";
 import { colors, spacing, radius, font } from "@/theme";
 import { useToast } from "@/components/feedback";
 import { API_BASE_URL } from "@/utils/api";
+import { errorMessage } from "../../types/api";
 
 const API = API_BASE_URL;
 
@@ -209,8 +210,8 @@ export default function GuidancePanel({ teamId }: { teamId: string }) {
       }
 
       setGuidance(data.guidance);
-    } catch (err: any) {
-      setError(err.message || "Unable to fetch project guidance.");
+    } catch (err) {
+      setError(errorMessage(err, "") || "Unable to fetch project guidance.");
     } finally {
       setLoading(false);
     }
@@ -248,8 +249,8 @@ export default function GuidancePanel({ teamId }: { teamId: string }) {
 
       if (!res.ok) throw new Error("Could not create next action task.");
       toast("Action task created in backlog!", "success");
-    } catch (err: any) {
-      toast(err.message || "Failed to create task", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to create task", "error");
     } finally {
       setCreatingTask(false);
     }

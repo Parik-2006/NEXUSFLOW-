@@ -21,6 +21,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from "react-native";
+import { errorMessage } from "../../types/api";
 
 interface DomainRule {
   id: string;
@@ -82,8 +83,8 @@ export default function DomainIntelligencePanel({
       if (!res.ok) throw new Error("Failed to load domain intelligence.");
       const json = await res.json();
       setData(json);
-    } catch (err: any) {
-      setError(err.message || "Error loading environment.");
+    } catch (err) {
+      setError(errorMessage(err, "") || "Error loading environment.");
     } finally {
       setLoading(false);
     }

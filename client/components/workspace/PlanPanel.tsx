@@ -31,6 +31,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useToast, useConfirm } from "@/components/feedback";
 import { getSocket } from "@/services/socket";
 import WaterfallGuideBanner from "@/components/WaterfallGuideBanner";
+import { errorMessage } from "../../types/api";
 
 interface PlanPanelProps {
   teamId: string;
@@ -288,8 +289,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
           setReadiness(data.readiness);
         }
       }
-    } catch (err: any) {
-      toast("Error loading project plan: " + err.message, "error");
+    } catch (err) {
+      toast("Error loading project plan: " + errorMessage(err, ""), "error");
     } finally {
       setLoading(false);
     }
@@ -365,8 +366,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         const err = await res.json().catch(() => ({}));
         toast(err.error || "Failed to save artifact", "error");
       }
-    } catch (err: any) {
-      toast(err.message || "Network error saving artifact", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Network error saving artifact", "error");
     } finally {
       setSavingArtifact(false);
     }
@@ -402,8 +403,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         const err = await res.json().catch(() => ({}));
         toast(err.error || "Failed to remove artifact", "error");
       }
-    } catch (err: any) {
-      toast(err.message || "Network error removing artifact", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Network error removing artifact", "error");
     } finally {
       setDeletingArtifactId(null);
     }
@@ -431,8 +432,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         const err = await res.json().catch(() => ({}));
         toast(err.error || "Failed to approve artifact", "error");
       }
-    } catch (err: any) {
-      toast(err.message || "Network error approving artifact", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Network error approving artifact", "error");
     } finally {
       setApprovingArtifactId(null);
     }
@@ -472,8 +473,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         const err = await res.json().catch(() => ({}));
         toast(err.error || "Failed to approve all artifacts", "error");
       }
-    } catch (err: any) {
-      toast(err.message || "Network error during bulk approval", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Network error during bulk approval", "error");
     } finally {
       setApprovingAll(false);
     }
@@ -522,8 +523,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         const err = await res.json().catch(() => ({}));
         toast(err.error || "Failed to update artifact", "error");
       }
-    } catch (err: any) {
-      toast(err.message || "Network error updating artifact", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Network error updating artifact", "error");
     } finally {
       setSavingArtifactEdit(false);
     }
@@ -560,8 +561,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         const err = await res.json();
         toast(err.error || "Extraction failed", "error");
       }
-    } catch (err: any) {
-      toast(err.message, "error");
+    } catch (err) {
+      toast(errorMessage(err, ""), "error");
     } finally {
       setExtracting(false);
     }
@@ -589,8 +590,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         const err = await res.json();
         toast(err.error || "Failed to update readiness", "error");
       }
-    } catch (err: any) {
-      toast(err.message, "error");
+    } catch (err) {
+      toast(errorMessage(err, ""), "error");
     }
   };
 
@@ -617,8 +618,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         const err = await res.json();
         toast(err.error || "Failed to resolve contradiction", "error");
       }
-    } catch (err: any) {
-      toast(err.message, "error");
+    } catch (err) {
+      toast(errorMessage(err, ""), "error");
     } finally {
       setResolvingConflictId(null);
     }
@@ -665,8 +666,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         const err = await res.json().catch(() => ({}));
         toast(err.error || "Failed to resolve contradiction", "error");
       }
-    } catch (err: any) {
-      toast(err.message || "Network error resolving conflict", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Network error resolving conflict", "error");
     } finally {
       setResolvingCustomConflict(false);
     }
@@ -697,8 +698,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         const err = await res.json().catch(() => ({}));
         toast(err.error || "Failed to finalize plan", "error");
       }
-    } catch (err: any) {
-      toast(err.message, "error");
+    } catch (err) {
+      toast(errorMessage(err, ""), "error");
     } finally {
       setFinalizing(false);
     }
@@ -769,8 +770,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         setShowScopeModal(false);
         toast(`Scope ${scopeCategory} saved.`, "success");
       }
-    } catch (err: any) {
-      toast(err.message, "error");
+    } catch (err) {
+      toast(errorMessage(err, ""), "error");
     }
   };
 
@@ -804,8 +805,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         setScope(data.scope);
         toast("Scope item removed.", "info");
       }
-    } catch (err: any) {
-      toast(err.message, "error");
+    } catch (err) {
+      toast(errorMessage(err, ""), "error");
     }
   };
 
@@ -827,8 +828,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         if (data.readiness) setReadiness(data.readiness);
         toast(`${reqItem.reqId} approved.`, "success");
       }
-    } catch (err: any) {
-      toast(err.message, "error");
+    } catch (err) {
+      toast(errorMessage(err, ""), "error");
     }
   };
 
@@ -869,8 +870,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         const err = await res.json();
         toast(err.error || "Failed to bulk approve requirements.", "error");
       }
-    } catch (err: any) {
-      toast(err.message, "error");
+    } catch (err) {
+      toast(errorMessage(err, ""), "error");
     } finally {
       setApprovingAllReqs(false);
     }
@@ -928,8 +929,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         const err = await res.json().catch(() => ({}));
         toast(err.error || "Failed to bulk convert requirements to tasks.", "error");
       }
-    } catch (err: any) {
-      toast(err.message || "Network error converting requirements.", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Network error converting requirements.", "error");
     } finally {
       setBulkConvertingReqs(false);
     }
@@ -955,8 +956,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         const err = await res.json();
         toast(err.error || "Failed to convert requirement", "error");
       }
-    } catch (err: any) {
-      toast(err.message, "error");
+    } catch (err) {
+      toast(errorMessage(err, ""), "error");
     }
   };
 
@@ -981,8 +982,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         if (data.readiness) setReadiness(data.readiness);
         toast("Requirement removed.", "info");
       }
-    } catch (err: any) {
-      toast(err.message, "error");
+    } catch (err) {
+      toast(errorMessage(err, ""), "error");
     }
   };
 
@@ -1072,8 +1073,8 @@ export default function PlanPanel({ teamId, projectId, onNavigateToTasks, isEmbe
         const err = await res.json();
         toast(err.error || "Save failed", "error");
       }
-    } catch (err: any) {
-      toast(err.message, "error");
+    } catch (err) {
+      toast(errorMessage(err, ""), "error");
     }
   };
 

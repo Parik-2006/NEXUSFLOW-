@@ -20,6 +20,7 @@ import { useToast } from "@/components/feedback";
 import { Badge, SkeletonCard } from "@/components/ui";
 import { fetchKanbanFlowMetrics } from "@/services/kanbanApiService";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 interface KanbanFlowPanelProps {
   teamId: string;
@@ -36,8 +37,8 @@ export default function KanbanFlowPanel({ teamId }: KanbanFlowPanelProps) {
     try {
       const res = await fetchKanbanFlowMetrics(teamId, token);
       setData(res);
-    } catch (err: any) {
-      toast(err.message || "Failed to load flow metrics", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to load flow metrics", "error");
     } finally {
       setLoading(false);
       setRefreshing(false);

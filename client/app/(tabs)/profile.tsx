@@ -12,6 +12,7 @@ import FloatingBackground from "@/components/FloatingBackground";
 import { ModalSheet, useConfirm, useToast } from "@/components/feedback";
 import { colors, spacing, radius, font, layout, glass, shadow } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
+import { errorMessage } from "../../types/api";
 
 const SKILL_OPTIONS = [
   "Frontend", "Backend", "Full Stack",
@@ -178,8 +179,8 @@ export default function Profile() {
       });
       setEditing(false);
       toast("Profile updated & synchronized across all workspaces!", "success");
-    } catch (e: any) {
-      toast(e.message || "Failed to update profile", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Failed to update profile", "error");
     } finally {
       setSaving(false);
     }

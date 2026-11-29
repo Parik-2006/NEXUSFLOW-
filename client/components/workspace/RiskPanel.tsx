@@ -7,6 +7,7 @@ import { useToast } from "@/components/feedback";
 import { colors, spacing, radius, font } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import { getSocket } from "@/services/socket";
+import { errorMessage } from "../../types/api";
 
 const API = API_BASE_URL;
 
@@ -87,8 +88,8 @@ export default function RiskPanel({
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || `Error ${res.status}: Failed to load risks`);
       }
-    } catch (e: any) {
-      setError(e.message || "Failed to load risk intelligence.");
+    } catch (e) {
+      setError(errorMessage(e, "") || "Failed to load risk intelligence.");
     } finally {
       setLoading(false);
     }
@@ -113,9 +114,9 @@ export default function RiskPanel({
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || "Risk scan failed");
       }
-    } catch (e: any) {
-      toast(e.message || "Risk scan failed. Try again.", "error");
-      setError(e.message);
+    } catch (e) {
+      toast(errorMessage(e, "") || "Risk scan failed. Try again.", "error");
+      setError(errorMessage(e, ""));
     } finally {
       setScanning(false);
     }
@@ -168,8 +169,8 @@ export default function RiskPanel({
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || "Failed to update status");
       }
-    } catch (e: any) {
-      toast(e.message || "Failed to update risk status", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Failed to update risk status", "error");
     } finally {
       setUpdatingRiskId(null);
     }
@@ -190,11 +191,13 @@ export default function RiskPanel({
     };
 
     socket.on("project:risk:updated", handleRiskUpdate);
-    socket.on("reconnect", () => fetchRisks(true));
+    // Phase 5: the Manager emits "reconnect" (never the Socket); named handler so cleanup removes it.
+    const onReconnect = () => fetchRisks(true);
+    socket.io.on("reconnect", onReconnect);
 
     return () => {
       socket.off("project:risk:updated", handleRiskUpdate);
-      socket.off("reconnect", () => {});
+      socket.io.off("reconnect", onReconnect);
     };
   }, [targetId, token, fetchRisks]);
 

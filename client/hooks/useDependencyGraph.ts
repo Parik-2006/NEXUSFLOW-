@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { getSocket } from "@/services/socket";
 import { API_BASE_URL } from "@/utils/api";
+import { errorMessage } from "../types/api";
 
 const API = API_BASE_URL;
 
@@ -67,8 +68,8 @@ export function useDependencyGraph(teamId: string | null) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: DependencyGraph = await res.json();
       setGraph(data);
-    } catch (e: any) {
-      setError(e.message ?? "Unknown error");
+    } catch (e) {
+      setError(errorMessage(e, "") ?? "Unknown error");
     } finally {
       setLoading(false);
     }
@@ -86,13 +87,13 @@ export function useDependencyGraph(teamId: string | null) {
       if (debounce.current) clearTimeout(debounce.current);
       debounce.current = setTimeout(() => fetch_(), 300);
     };
-    const events = ["task:created", "task:deleted", "task:updated", "task:execution-order", "task:priority_refreshed"];
+    const events = ["task:created", "task:deleted", "task:updated", "task:execution-order", "task:priority_refreshed"] as const;
     events.forEach((e) => socket.on(e, schedule));
-    socket.on("reconnect", schedule);
+    socket.io.on("reconnect", schedule);
     return () => {
       if (debounce.current) clearTimeout(debounce.current);
       events.forEach((e) => socket.off(e, schedule));
-      socket.off("reconnect", schedule);
+      socket.io.off("reconnect", schedule);
     };
   }, [teamId, token, fetch_]);
 

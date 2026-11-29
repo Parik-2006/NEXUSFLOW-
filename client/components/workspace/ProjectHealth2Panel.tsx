@@ -28,6 +28,7 @@ import { Card, Button, Badge, ProgressBar } from "@/components/ui";
 import { colors, spacing, radius, font } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import { getSocket } from "@/services/socket";
+import { errorMessage } from "../../types/api";
 
 interface HealthDimension {
   key: string;
@@ -80,8 +81,8 @@ export default function ProjectHealth2Panel({ projectId }: { projectId: string }
         const json = await res.json();
         setData(json);
       }
-    } catch (e: any) {
-      toast(e.message || "Failed to load project health", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Failed to load project health", "error");
     } finally {
       setLoading(false);
     }
@@ -102,6 +103,7 @@ export default function ProjectHealth2Panel({ projectId }: { projectId: string }
         socket.off("warning.resolved");
       };
     }
+    return undefined;
   }, [fetchHealth, token]);
 
   const handleAcknowledge = async (warningId: string) => {
@@ -114,8 +116,8 @@ export default function ProjectHealth2Panel({ projectId }: { projectId: string }
         toast("Warning acknowledged", "success");
         fetchHealth();
       }
-    } catch (e: any) {
-      toast(e.message, "error");
+    } catch (e) {
+      toast(errorMessage(e, ""), "error");
     }
   };
 
@@ -135,8 +137,8 @@ export default function ProjectHealth2Panel({ projectId }: { projectId: string }
         setResolveReason("");
         fetchHealth();
       }
-    } catch (e: any) {
-      toast(e.message, "error");
+    } catch (e) {
+      toast(errorMessage(e, ""), "error");
     }
   };
 

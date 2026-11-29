@@ -43,6 +43,7 @@ import {
   Platform,
   AccessibilityInfo,
 } from "react-native";
+import { errorMessage } from "../../types/api";
 
 interface DigitalTwinCoreProps {
   projectId: string;
@@ -147,8 +148,8 @@ export default function DigitalTwinCore({
         setTwinState(data);
         setError("");
       }
-    } catch (e: any) {
-      if (mountedRef.current) setError(e.message || "Failed to load Digital Twin");
+    } catch (e) {
+      if (mountedRef.current) setError(errorMessage(e, "") || "Failed to load Digital Twin");
     } finally {
       if (mountedRef.current) setLoading(false);
     }

@@ -32,6 +32,7 @@ import { Card, Button, Badge, ProgressBar } from "@/components/ui";
 import { colors, spacing, radius, font } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import { getSocket } from "@/services/socket";
+import { errorMessage } from "../../types/api";
 
 interface HealthDimension {
   key: string;
@@ -184,8 +185,8 @@ export default function UnifiedProjectHealthPanel({
             throw new Error(`Failed to load project health (status ${res.status})`);
           }
         }
-      } catch (e: any) {
-        setError(e.message || "Failed to load project health.");
+      } catch (e) {
+        setError(errorMessage(e, "") || "Failed to load project health.");
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -209,8 +210,8 @@ export default function UnifiedProjectHealthPanel({
       } else {
         throw new Error("Recalculation failed");
       }
-    } catch (e: any) {
-      toast(e.message || "Unable to recalculate health", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Unable to recalculate health", "error");
     } finally {
       setRefreshing(false);
     }
@@ -245,6 +246,7 @@ export default function UnifiedProjectHealthPanel({
         socket.off("task:deleted");
       };
     }
+    return undefined;
   }, [fetchHealth, token]);
 
   if (loading && !data) {

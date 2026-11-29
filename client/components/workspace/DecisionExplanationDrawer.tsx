@@ -31,6 +31,7 @@ import { useToast } from "@/components/feedback";
 import { Card, Button, Badge } from "@/components/ui";
 import { colors, spacing, radius, font } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
+import { errorMessage } from "../../types/api";
 
 interface DecisionExplanation {
   decisionId: string;
@@ -120,8 +121,8 @@ export default function DecisionExplanationDrawer({
         const json = await res.json();
         setData(json);
       }
-    } catch (e: any) {
-      toast(e.message || "Failed to load explanation", "error");
+    } catch (e) {
+      toast(errorMessage(e, "") || "Failed to load explanation", "error");
     } finally {
       setLoading(false);
     }
@@ -140,8 +141,8 @@ export default function DecisionExplanationDrawer({
         setData((prev) => (prev ? { ...prev, aiSummary: json.aiSummary } : null));
         toast("Executive AI summary generated", "success");
       }
-    } catch (e: any) {
-      toast(e.message, "error");
+    } catch (e) {
+      toast(errorMessage(e, ""), "error");
     } finally {
       setAiSummarizing(false);
     }
@@ -161,8 +162,8 @@ export default function DecisionExplanationDrawer({
       if (res.ok) {
         setCfResult(json.deltaExplanation || "Counterfactual recomputed.");
       }
-    } catch (e: any) {
-      toast(e.message, "error");
+    } catch (e) {
+      toast(errorMessage(e, ""), "error");
     }
   };
 

@@ -21,6 +21,7 @@ import { Button, Badge } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { API_BASE_URL } from "@/utils/api";
 import { colors, radius, spacing, font } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 interface OpenRoleItem {
   _id: string;
@@ -125,8 +126,8 @@ export default function OpenRolesManagerModal({
       setExpectations("");
       setShowAddForm(false);
       onRolesUpdated();
-    } catch (err: any) {
-      toast(err.message || "Failed to publish role.", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to publish role.", "error");
     } finally {
       setSaving(false);
     }
@@ -144,8 +145,8 @@ export default function OpenRolesManagerModal({
 
       toast("Open role removed.", "info");
       onRolesUpdated();
-    } catch (err: any) {
-      toast(err.message || "Could not delete role.", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Could not delete role.", "error");
     } finally {
       setDeletingId(null);
     }

@@ -26,6 +26,7 @@ import { useToast } from "@/components/feedback";
 import { Badge, Button, SkeletonCard } from "@/components/ui";
 import { fetchKanbanBacklog, replenishKanbanBacklog } from "@/services/kanbanApiService";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 interface KanbanBacklogPanelProps {
   teamId: string;
@@ -48,8 +49,8 @@ export default function KanbanBacklogPanel({ teamId, onNavigateBoard }: KanbanBa
       // Auto-select recommended candidates by default
       const recIds = (res.replenishment?.recommendedForReplenish || []).map((r: any) => r.taskId);
       setSelectedTaskIds(recIds);
-    } catch (err: any) {
-      toast(err.message || "Failed to load backlog", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to load backlog", "error");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -78,8 +79,8 @@ export default function KanbanBacklogPanel({ teamId, onNavigateBoard }: KanbanBa
       await replenishKanbanBacklog(teamId, selectedTaskIds, token);
       toast(`Replenished ${selectedTaskIds.length} item(s) into Ready queue`, "success");
       loadBacklog();
-    } catch (err: any) {
-      toast(err.message || "Replenishment failed", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Replenishment failed", "error");
     } finally {
       setReplenishing(false);
     }

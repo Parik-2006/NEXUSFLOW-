@@ -49,6 +49,7 @@ import {
   acceptScrumAssignment,
 } from "@/services/scrumApiService";
 import { colors, spacing, radius, font } from "@/theme";
+import { errorMessage } from "../../types/api";
 
 type ScrumInsightSubTab = "health" | "analytics" | "capability" | "risks" | "dag";
 
@@ -94,8 +95,8 @@ export default function ScrumInsightsPanel({ teamId }: { teamId: string }) {
     try {
       const data = await fetchScrumAnalytics(teamId, sprintId, token);
       setAnalyticsData(data);
-    } catch (err: any) {
-      toast(err.message || "Failed to load sprint analytics", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to load sprint analytics", "error");
     } finally {
       setLoadingAnalytics(false);
     }
@@ -139,8 +140,8 @@ export default function ScrumInsightsPanel({ teamId }: { teamId: string }) {
       setBulkSummary(res);
       toast(res.message || `Bulk assignment complete: ${res.assignedCount} stories assigned.`, "success");
       await loadData();
-    } catch (err: any) {
-      toast(err.message || "Failed to execute bulk assignment", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to execute bulk assignment", "error");
     } finally {
       setBulkAssigning(false);
     }
@@ -153,8 +154,8 @@ export default function ScrumInsightsPanel({ teamId }: { teamId: string }) {
       await acceptScrumAssignment(teamId, taskId, memberId, token);
       toast("Assignment accepted and persisted.", "success");
       await loadData();
-    } catch (err: any) {
-      toast(err.message || "Failed to persist assignment", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to persist assignment", "error");
     } finally {
       setAcceptingAssignId(null);
     }
@@ -166,8 +167,8 @@ export default function ScrumInsightsPanel({ teamId }: { teamId: string }) {
       const res = await refreshScrumHealth(teamId, token);
       setHealth(res);
       toast("Scrum project health recalculated from live persisted state", "success");
-    } catch (err: any) {
-      toast(err.message || "Failed to recalculate health", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to recalculate health", "error");
     } finally {
       setRecalculatingHealth(false);
     }
@@ -185,8 +186,8 @@ export default function ScrumInsightsPanel({ teamId }: { teamId: string }) {
       const count = res?.count ?? res?.risks?.length ?? 0;
       toast(`Scrum risk scan complete: ${count} trigger(s) evaluated`, count > 0 ? "info" : "success");
       await loadData();
-    } catch (err: any) {
-      toast(err.message || "Failed to scan risks", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to scan risks", "error");
     } finally {
       setScanningRisks(false);
     }
@@ -218,8 +219,8 @@ export default function ScrumInsightsPanel({ teamId }: { teamId: string }) {
         return prev.filter((r) => r._id !== riskId);
       });
       await loadData();
-    } catch (err: any) {
-      toast(err.message || "Failed to update risk status", "error");
+    } catch (err) {
+      toast(errorMessage(err, "") || "Failed to update risk status", "error");
     } finally {
       setUpdatingRiskId(null);
     }
@@ -248,8 +249,8 @@ export default function ScrumInsightsPanel({ teamId }: { teamId: string }) {
       setDepThen("");
       setShowAddDep(false);
       await loadData();
-    } catch (err: any) {
-      const msg = err.message || "";
+    } catch (err) {
+      const msg = errorMessage(err, "") || "";
       if (msg.includes("cycle") || msg.includes("Cycle")) {
         toast("Cycle detected — cannot create this dependency because it introduces a cycle.", "error");
       } else if (msg.includes("already exists") || msg.includes("duplicate")) {
@@ -257,7 +258,7 @@ export default function ScrumInsightsPanel({ teamId }: { teamId: string }) {
       } else if (msg.includes("itself")) {
         toast("Invalid dependency — a task cannot depend on itself.", "error");
       } else {
-        toast(err.message || "Failed to add dependency", "error");
+        toast(errorMessage(err, "") || "Failed to add dependency", "error");
       }
     } finally {
       setAddingDep(false);
@@ -292,7 +293,7 @@ export default function ScrumInsightsPanel({ teamId }: { teamId: string }) {
       if (hasRealData) {
         setDataMode("actual");
       }
-    } catch (err: any) {
+    } catch (err) {
       toast("Could not refresh some analytics", "info");
     } finally {
       setLoading(false);

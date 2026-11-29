@@ -19,6 +19,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from "react-native";
+import { errorMessage } from "../../types/api";
 
 interface ConformancePanelProps {
   projectId: string;
@@ -66,8 +67,8 @@ export default function ConformancePanel({ projectId, token, apiBase }: Conforma
       if (!res.ok) throw new Error(`HTTP error ${res.status}`);
       const json = await res.json();
       setData(json);
-    } catch (err: any) {
-      setError(err.message || "Failed to load conformance analysis");
+    } catch (err) {
+      setError(errorMessage(err, "") || "Failed to load conformance analysis");
     } finally {
       setLoading(false);
     }

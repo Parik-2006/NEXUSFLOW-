@@ -16,50 +16,9 @@ const API = API_BASE_URL;
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-export type Task = {
-  _id: string;
-  teamId: string;
-  title: string;
-  description?: string;
-  status: "todo" | "in_progress" | "done";
-  updatedAt?: string;
-  createdAt?: string;
-  // Greedy Scheduler
-  urgency?: number;
-  impact?: number;
-  dependencyCount?: number;
-  priorityScore?: number;
-  rank?: number;
-  // Merge Sort secondary keys
-  deadline?: string;
-  startDate?: string | null;
-  dueDate?: string | null;
-  progress?: number;
-  // Topological Sort / DAG
-  dependencies?: string[];
-  topoOrder?: number | null;
-  // Knapsack
-  estimatedHours?: number | null;
-  businessValue?: number | null;
-  // Branch & Bound
-  assignedTo?: string | null;
-  assignmentCost?: number | null;
-  // Provenance / display
-  source?: "ai" | "manual";
-  priorityLabel?: "critical" | "high" | "medium" | "low" | null;
-  category?: string;
-  phase?: string;
-  requirementId?: string;
-  requiredSkills?: string[];
-  reminderAt?: string | null;
-};
-
-export type TaskFields = Partial<
-  Pick<Task, "title" | "description" | "progress" | "deadline" | "startDate" | "dueDate"
-    | "priorityLabel" | "estimatedHours" | "businessValue" | "assignedTo" | "category" | "phase" | "requirementId" | "requiredSkills" | "reminderAt" | "status">
->;
-
-export type DependencyEdge = { from: string; to: string };
+// Phase 5: canonical domain types live in types/domain.ts (re-exported for compatibility).
+import type { Task, TaskFields, DependencyEdge } from "@/types/domain";
+export type { Task, TaskFields, DependencyEdge } from "@/types/domain";
 
 // ── Sorting (Phase 2: moved verbatim to utils/taskSort.ts, re-exported here) ──
 export { SortMode, mergeSort, comparePriority, compareDeadline, compareProgress } from "@/utils/taskSort";
@@ -70,7 +29,8 @@ import { SortMode, mergeSort, COMPARATOR } from "@/utils/taskSort";
  * If backend sends `id` without `_id` or `_id` as an object, normalizes to string.
  * Flags malformed items with a dev warning instead of crashing.
  */
-export function normalizeTaskRecord(raw: any, index: number, source: string = "api"): Task {
+export function normalizeTaskRecord(input: unknown, index: number, source: string = "api"): Task {
+  const raw = input as (Partial<Task> & { id?: unknown; _id?: unknown; [k: string]: unknown }) | null;
   if (!raw || typeof raw !== "object") {
     console.warn(`[useTeamTasks:${source}] Received non-object task at index ${index}:`, raw);
     return {
@@ -81,10 +41,8 @@ export function normalizeTaskRecord(raw: any, index: number, source: string = "a
     };
   }
 
-  const rawId = raw._id ?? raw.id;
-  const idStr = typeof rawId === "object" && rawId !== null
-    ? (rawId.toString ? rawId.toString() : String(rawId))
-    : (rawId ? String(rawId).trim() : "");
+  const rawId: unknown = raw._id ?? raw.id;
+  const idStr = rawId === null || rawId === undefined ? "" : String(rawId).trim();
 
   if (!idStr) {
     console.warn(`[useTeamTasks:${source}] Task missing usable _id/id at index ${index} (title: "${raw.title || "untitled"}"):`, raw);
@@ -93,13 +51,13 @@ export function normalizeTaskRecord(raw: any, index: number, source: string = "a
   const stableId = idStr || `task-fallback-${raw.teamId || "team"}-${index}-${(raw.title || "unnamed").replace(/\s+/g, "_")}`;
 
   return {
-    ...raw,
+    ...(raw as Task),
     _id: stableId,
-    id: raw.id || stableId,
+    id: typeof raw.id === "string" && raw.id ? raw.id : stableId,
   };
 }
 
-export function validateAndDeduplicateTasks(taskList: any[], source: string = "api"): Task[] {
+export function validateAndDeduplicateTasks(taskList: unknown, source: string = "api"): Task[] {
   if (!Array.isArray(taskList)) return [];
   const seenIds = new Set<string>();
   const normalized: Task[] = [];
@@ -226,7 +184,7 @@ export function useTeamTasks(teamId: string) {
     socket.on("assign:warning",          onAssignWarning);
     socket.on("tasks:updated",           hydrate);
     socket.on("waterfall:plan:finalized", hydrate);
-    socket.on("reconnect",               hydrate);
+    socket.io.on("reconnect",               hydrate);
 
     return () => {
       socket.emit("room:leave", { teamId });
@@ -239,7 +197,7 @@ export function useTeamTasks(teamId: string) {
       socket.off("assign:warning",          onAssignWarning);
       socket.off("tasks:updated",           hydrate);
       socket.off("waterfall:plan:finalized", hydrate);
-      socket.off("reconnect",               hydrate);
+      socket.io.off("reconnect",               hydrate);
     };
   }, [teamId, token, hydrate, applyTopo]);
 
