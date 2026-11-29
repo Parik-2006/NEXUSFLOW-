@@ -50,5 +50,5 @@ export default function FloatingBackground() {
 }
 
 const s = StyleSheet.create({
-  fill: { ...StyleSheet.absoluteFillObject, overflow: "hidden" },
+  fill: { ...StyleSheet.absoluteFill, overflow: "hidden" },
 });
