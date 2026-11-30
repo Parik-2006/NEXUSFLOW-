@@ -1,86 +1,132 @@
-# NexusFlow — Architecture
+# NEXUSFLOW — Architecture (current, Phase 5)
 
-## Overview
+> Authoritative architecture description for branch `branch5`. Historical
+> architecture plans (V2/V3/V4) remain in `MD FILES/` for reference only.
 
-NexusFlow is a monorepo with two deployables:
+## 1. System overview
 
-```
-P:\DAA OPTIONAL
-├── client/   Expo (SDK 51) + expo-router app — runs on web and native
-├── server/   Express + Socket.io + Mongoose (MongoDB) API, ES modules
-└── docs/      Product & engineering documentation
-```
-
-Launch both with `start.bat` (pins `PORT=4000` for the local server; the client
-points at the deployed backend via `EXPO_PUBLIC_API_URL`).
-
-## Client
-
-- **Framework:** React Native via Expo, rendered on web with `react-native-web`.
-- **Routing:** `expo-router` (file-based) under `client/app/`.
-  - `(auth)/login` — sign in
-  - `(tabs)/dashboard`, `(tabs)/profile` — main tabbed app
-  - `team/[teamId]` — the workspace (Overview/Tasks/Chat/Sprint/Graph/Members/
-    Analytics/AI Rec)
-  - `daa-insights` — demo/education reference (outside the normal flow)
-- **Design system (single source of truth):**
-  - `client/theme.ts` — colors, spacing, radius, typography, shadows, layout
-    widths. Premium warm/cream palette (primary `#2F4F4F`, accent `#7D8F69`,
-    canvas `#FAF8F4`).
-  - `client/components/ui.tsx` — Card, Button, Field, Badge, StatCard, Avatar,
-    EmptyState, Skeleton, FAB, SearchBar, ProgressBar, Chip, Stepper, etc.
-  - `client/components/feedback.tsx` — toasts, confirm dialog, ModalSheet.
-- **State & data:** React hooks per concern —
-  `useTeams`, `useTeam`, `useTeamTasks`, `useRecommendation`,
-  `useTaskAnalytics`, `useDependencyGraph`. `context/AuthContext.tsx` holds the
-  session; `services/socket.ts` manages the websocket.
-- **Storage shim:** `utils/storage.ts` — SecureStore on native, `localStorage`
-  on web (used for JWT and locally-saved profile data).
-
-## Server
-
-- **HTTP:** `server/index.js` — Express. Dev auth at `POST /api/login` issues a
-  JWT for any email; `requireAuth` guards the rest.
-- **REST:** `server/routes/teams.js` — teams, members, tasks, dependencies,
-  assignment and sprint optimisation endpoints.
-- **Realtime:** Socket.io — `socket/taskHandlers.js` (task create/update,
-  priority refresh, execution order, assignment) and `socket/aiOrchestrator.js`
-  (AI planning workflow). Rooms are per team (`room:join` / `room:leave`).
-- **Algorithms:** `server/algorithms/*` and `server/utils/sortAlgorithms.js`
-  (greedy scheduler, knapsack/task optimiser, graph traversal for DFS/BFS/topo,
-  branch & bound, merge/bubble sort comparison).
-- **Models:** `server/models/Team.js`, `server/models/Task.js` (Mongoose). The
-  server still boots without MongoDB so the app runs in dev.
-
-## Data flow
-
-```
-                 REST (hydrate)            Socket.io (live deltas)
-Client hooks  ───────────────►  Express  ◄───────────────────────  Client hooks
-   useTeam*                       routes        task:created/updated
-                                    │           task:execution-order
-                                    ▼           task:assigned
-                            Algorithms + Mongoose
-                                    │
-                                    ▼
-                                 MongoDB
+```mermaid
+flowchart LR
+  subgraph Client["Client — Expo SDK 57 · React 19.2 · React Native 0.86 · expo-router 57"]
+    UI[Screens<br/>app/ (file routes)] --> Hooks[hooks/ + context/AuthContext]
+    Hooks --> API[REST fetch<br/>utils/api.ts]
+    Hooks --> Sock[services/socket.ts<br/>typed events · room re-join]
+  end
+  API -->|HTTPS + JWT| LB[(Load balancer / Render)]
+  Sock -->|WebSocket + JWT| LB
+  LB --> A[Backend instance A]
+  LB --> B[Backend instance B]
+  subgraph Backend["Node.js · Express 4 · Socket.IO 4.8 (each instance)"]
+    MW[requestContext · health · DB guard ·<br/>safe errors · body limits · input checks] --> R[Routers<br/>auth · teams/ · projects/ · scrum/ · kanban · github · ai · chat …]
+    R --> AZ[Central authorization<br/>accessControlService · requireTeamAccess]
+    AZ --> SVC[Domain services]
+    SVC --> DAA[DAA engines<br/>algorithms/]
+    SVC --> OMNI[OmniRoute<br/>zero-cost AI routing]
+    SVC --> GH[GitHub service<br/>AES-256-GCM tokens]
+  end
+  A --- Mongo[(MongoDB replica set<br/>application data + coord_* + socket_io_events)]
+  B --- Mongo
+  OMNI -->|only verified free models| Prov[Gemini · Groq · OpenRouter :free]
+  GH --> GHAPI[GitHub REST API]
 ```
 
-1. A screen mounts → its hook hydrates over REST.
-2. User actions (create task, change status, add dependency, run optimiser) go
-   over the socket or REST.
-3. The server runs the relevant algorithm, persists, and **broadcasts** the delta
-   to everyone in the team room.
-4. Hooks apply deltas optimistically and reconcile on the socket `reconnect`
-   event, keeping every client — and the dashboard stats — consistent.
+Both instances are identical and stateless with respect to correctness: every
+piece of shared state lives in MongoDB (see §6). A deployment with a single
+instance is fully supported.
 
-## Environment notes (web)
+## 2. Frontend
 
-- `client/package.json` pins `expo-font`, `expo-constants`, `expo-linking` to SDK
-  51 via `overrides` — required so `@expo/vector-icons` / `expo-router` don't
-  crash web with `registerWebModule is not a function`. Do not remove.
-- Verify changes: `cd client && npx tsc --noEmit` and
-  `npx expo export --platform web` (exit 0 ⇒ all routes compile).
+| Area | Implementation |
+|---|---|
+| Routing | `client/app/` file routes: `(auth)/` login, signup, forgot/reset password; `(tabs)/` dashboard, profile; `team/[teamId]` workspace; `auth/callback` (OAuth one-time code); `daa-insights`, `docs`, `global-chat`, `skill-graph`, `skill-verification`; branded `+not-found` |
+| Auth state | `context/AuthContext.tsx`; JWT in SecureStore (native) / `localStorage` shim (web, `utils/storage.ts`); responses validated at runtime (`types/api.ts`: `parseAuthSession`, `parseUser`) |
+| Domain types | `types/domain.ts` (canonical User/Team/Task/Project/Sprint/…), `types/socket.ts` (typed Socket.IO contract) |
+| Real-time | `services/socket.ts`: one socket per identity (`forceNew`), ref-counted room registry re-joins rooms on every reconnect (server re-authorizes) |
+| Design system | `theme.ts` (cream/beige canvas, muted teal/pine accents; WCAG-AA text tokens), `components/ui.tsx`, `components/feedback.tsx` |
+| Workspaces | `components/workspace/*` per methodology (Classic, Waterfall, Scrum; Kanban/Hybrid feature-gated) |
+| Branding | `client/assets/branding/nexusflow-logo*.png`, `components/branding/NexusFlowLogo.tsx` |
 
-See also: [ProductVision.md](ProductVision.md) · [UserFlow.md](UserFlow.md) ·
-[DAAIntegration.md](DAAIntegration.md)
+## 3. Backend modules
+
+| Module | Responsibility |
+|---|---|
+| `index.js` | Startup: auth-config check (fail closed), bind early (health only), bounded MongoDB connect, Socket.IO cluster adapter, coordination indexes, readiness, graceful shutdown |
+| `app.js` | Express + Socket.IO wiring, middleware order, signup/login/profile, socket auth + payload checks |
+| `utils/appLifecycle.js` | `/health/live`, `/health/ready`, `/health`, DB-availability guard (503), sanitised final error handler |
+| `utils/httpSafety.js` | Body limits (2 MB / 8 MB), operator & prototype-pollution rejection, ObjectId param validation, safe 5xx/leak-proof error bodies, `AppError` codes |
+| `utils/rateLimiter.js` + `services/coordination/sharedState.js` | Shared authentication limits (MongoDB), memory fallback mode |
+| `middleware/authorization.js`, `services/accessControlService.js` | Team/project access, role permissions, socket room revocation |
+| `routes/teams/` | workspace, member, invitation, aiPlanning, planning (DAA), task, dependency modules (`routes/teams.js` is a facade) |
+| `routes/projects/` | project, memory, plan, artifact, phaseGate, requirement, decision, knowledge, aiAssistant, intelligence, health, risk, retrospective, academic modules |
+| `routes/scrum/` | setup, analytics, sprint, retrospective, backlog, planning, capacity, dependency, copilot modules |
+| `routes/{auth,github,ai,chat,kanban,hybrid,lifecycle,discovery,skills,…}.js` | Remaining domain routers |
+| `socket/` | task, project-sync, chat and AI orchestrator handlers |
+| `services/omniRoute.js` + `services/ai/*` | Model registry, zero-cost policy, error classification, breakers, limits, cache, structured output, context guard; `aiCoordinator.js` (shared/memory state) |
+| `algorithms/` | DAA engines (see `docs/DAAIntegration.md`) |
+| `models/` | 44 Mongoose models |
+
+Route registration order and middleware chains of the modularised routers are
+verified against the pre-refactor inventory with
+`scripts/dumpRouteInventory.js` + `scripts/compareRouteInventory.js`
+(582 routes, identical chains, no precedence change).
+
+## 4. Authentication and authorization
+
+- **JWT**: startup refuses weak/missing `JWT_SECRET`; tokens carry `tokenVersion`, bumped by password reset (all sessions and sockets revoked).
+- **Login**: shared per-IP and per-account failure limits; the account failure slot is reserved atomically before password verification.
+- **Google OAuth**: server-side state + PKCE-style verifier, verified identity claims, one-time exchange code (never a JWT in a URL); native callback bound to the configured scheme.
+- **Password reset**: hashed single-use tokens with TTL, rate-limited, SMTP delivery.
+- **Authorization**: immutable user ids; roles (owner/leader/manager/member/viewer) through `hasPermission`; `requireTeamAccess` guard on every `/teams/:teamId/*`; project → workspace resolution; archived-resource restrictions; socket room joins re-authorized; membership changes revoke rooms on every instance (Socket.IO adapter broadcasts `socketsLeave` / `disconnectSockets`).
+
+## 5. Data model and lifecycle
+
+- Team (workspace) → Project(s) → Tasks / Sprints / Requirements / Risks / Memory / Decisions …; every child carries `teamId` and/or `projectId`; queries are always scoped.
+- Archive → Trash (recoverable `LIFECYCLE_RECOVERY_DAYS`) → transactional purge (MongoDB transactions; replica set required).
+- Derived task-graph fields (`dependencyCount`, `dependentCount`, `priorityScore`) are recomputed atomically by `taskGraphService` after mutations.
+
+## 6. Distributed coordination (Phase 5)
+
+```mermaid
+sequenceDiagram
+  participant C as Caller (instance A or B)
+  participant M as MongoDB (coord_*)
+  C->>M: findOneAndUpdate(pipeline: drop expired, push if size < max) [$$NOW]
+  M-->>C: lastAllowed?  (atomic per key)
+  Note over C,M: same pattern for leases (owner token + expiry),<br/>breakers (conditional OPEN→HALF_OPEN, probe token),<br/>in-flight leases (take over only when expired)
+```
+
+| State | Collection | Semantics |
+|---|---|---|
+| Auth limits, AI quotas | `coord_windows` | sliding windows, hashed keys, ≤ max entries, refundable hits |
+| AI concurrency | `coord_leases` | owner-token slots with expiry; stale owners cannot release others |
+| Circuit breakers | `coord_breakers` | HEALTHY/DEGRADED/CIRCUIT_OPEN/RATE_LIMITED/DISABLED (expiring)/HALF_OPEN with a single probe token |
+| AI cache | `coord_ai_cache`, `coord_ai_epochs` | validated results only (≤ 64 KB, never prompts); keys include workspace epoch, project, scope user, operation, template, context revision, model config |
+| Deduplication | `coord_ai_inflight` | one provider call per key across instances; waiters poll within their deadline |
+| Socket.IO | `socket_io_events` | `@socket.io/mongo-adapter` (change streams, TTL) |
+
+Failure policy: if MongoDB is unreachable, auth endpoints answer **503** and AI
+answers **unavailable** — limits are never silently disabled and no provider
+call is made. `COORDINATION_STORE=memory` selects instance-local state for a
+single-instance deployment.
+
+## 7. AI pipeline (OmniRoute)
+
+Authorized route/socket → context build (untrusted content delimited, secrets
+redacted) → usage limits → scoped cache / cross-instance dedup → capability-aware
+candidates from the verified registry → **zero-cost assertion before every
+fetch** → breakers → bounded attempt (≤ 4 attempts, 25 s global deadline,
+cancellation) → strict structured-output validation → persist with truthful
+provenance (`provider` / `cache` / `deterministic` / `unavailable`).
+
+## 8. GitHub integration
+
+Owner-bound AES-256-GCM token envelopes (`nf1.a256gcm.<keyId>.<iv>.<ct>.<tag>`,
+AAD binds the owner), key rotation, dry-run legacy migration; only the requesting
+user's credential is used; incremental, bounded, secret-excluding repository
+indexing; Q&A grounded in the redacted index.
+
+## 9. Deployment topology
+
+See `MD FILES/NEXUSFLOW_DEPLOYMENT_AND_MIGRATION_GUIDE.md`. Frontend: static Expo
+web export (Vercel). Backend: Node service (Render) with `/health/ready` health
+check. Database: MongoDB Atlas replica set (transactions, change streams).

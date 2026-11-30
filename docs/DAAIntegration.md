@@ -1,73 +1,71 @@
-# NexusFlow — DAA Integration
+# NEXUSFLOW — DAA Technical Reference (current)
 
-Every algorithm in NexusFlow solves a concrete product problem and is reachable
-through a normal user action. None of them live on an academic-only screen; the
-only place they're *described* is the optional **DAA Insights** demo screen.
+All algorithms are deterministic, run server-side (`server/algorithms/`), and are
+covered by reference-correctness tests (`server/tests/unit/phase3.daa.test.js`,
+seeded randomized comparisons against exhaustive or reference solvers) and
+reproducible benchmarks (`npm run bench`). AI never replaces these engines; AI
+output can only become data through validated schemas.
 
-## At a glance
+## 1. Inventory and application integration
 
-| Algorithm | Product problem solved | Reached via | Time | Space |
-|---|---|---|---|---|
-| Greedy Scheduler | Task prioritization | Tasks tab — priority scores | O(n log n) | O(n) |
-| 0/1 Knapsack | Sprint planning | Sprint tab — optimizer | O(n·W) | O(n·W) |
-| Depth-First Search | Cycle detection | Adding a dependency / Graph | O(V+E) | O(V) |
-| Breadth-First Search | Dependency levels | Graph + AI readiness | O(V+E) | O(V) |
-| Topological Sort | Execution order | Graph — execution order | O(V+E) | O(V) |
-| Branch & Bound | Task assignment | Members tab — Run Assignment | O(n!) pruned | O(n²) |
-| Merge Sort | Task ordering | Tasks sort modes; analytics | O(n log n) | O(n) |
-| Boyer-Moore | Task search | Tasks/AI search boxes | O(n/m) avg | O(σ) |
+| Algorithm | File | Used by |
+|---|---|---|
+| Greedy priority | `greedyScheduler.js` | task create/update hooks → `taskGraphService` atomic recompute; Task Intelligence; Scrum/Kanban engines |
+| Task Intelligence (7-factor) | `taskPriorityEngine.js` | decision engine (`POST /teams/:id/decide`), requirement service |
+| Merge sort (stable) | `greedyScheduler.js`, `taskOptimiser.js`, `client/utils/taskSort.ts` | priority lists, sprint display, client task lists |
+| DFS / BFS / Kahn / execution waves / Tarjan SCC | `graphTraversal.js` | dependency graph & execution-order routes, socket topo order, Scrum dependency engine, task decomposer |
+| 0/1 Knapsack (exact, fractional effort) | `knapsack.js` | sprint-optimize (REST + socket), recommendations, decision/guidance engines |
+| Branch and Bound assignment | `branchAndBound.js` | `/teams/:id/assign`, socket auto-assign, decision engine |
+| Boyer–Moore–Horspool | `stringSearch.js`, `client/utils/boyerMoore.ts` | socket `task:search`, AI duplicate detection, decomposer, client search |
+| Evidence-weighted health | `healthScoring.js` | unified project health, health v2 |
 
-## How each one contributes
+## 2. Formulas
 
-### Greedy Scheduler — *what to do first*
-Combines urgency, impact and dependency pressure into a single 0–100 score, then
-orders the backlog descending. Implemented client-side in
-`hooks/useTeamTasks.ts` (comparator) and server-side in
-`server/algorithms/greedyScheduler.js`. The user just sees a ranked list.
+**Greedy priority**
+- `u = (clamp(urgency,1,5) − 1)/4`, `i = (clamp(impact,1,5) − 1)/4`, `d = min(dependents, 20)/20` (dependents = direct out-degree in the workspace task graph).
+- `score = round(100·(0.50u + 0.35i + 0.15d) + 1e-9)`; weights validated (finite, ≥ 0, Σ > 0) and normalised; exactly `⌊(50(U−1) + 35(I−1) + 3D + 2)/4⌋`.
 
-### 0/1 Knapsack — *what fits in this sprint*
-Given a capacity (hours) and tasks with effort (weight) and business value, it
-selects the maximum-value subset that fits. Run from the **Sprint** tab; the API
-is `POST /api/teams/:id/sprint-optimize`
-(`server/algorithms/taskOptimiser.js`). The user sees the chosen tasks and a
-utilisation gauge.
+**Task Intelligence** — `raw = Σ w_k·s_k`, `s_k ∈ [0,100]`, Σw = 1 over greedy .35, deadline .20, value .15, risk .10, depth .10 (`min(downstreamReach,20)/20·100`), skillGap .05, overload .05. Ordering: eligible first → score → greedy raw → title → id. Decision modes re-weight (fast_delivery: deadline .30; high_impact: value .30; unblock_dependencies: depth .25; reduce_risk: risk .35) and are passed into the computation. Eligibility constraints: unmet prerequisites, Waterfall phase gates, hard Kanban WIP.
 
-### DFS — *don't let work deadlock*
-Before a dependency is accepted, DFS checks whether it would create a cycle. If
-so, the edge is rejected and the user is told why. Lives in
-`server/algorithms/graphTraversal.js`.
+**Dependency levels (execution waves)** — `level(v) = 0` without prerequisites, else `max_{u→v}(level(u)+1)`, computed in topological order (longest path, not BFS shortest hop). Cycles produce no schedule; Tarjan SCC separates cycle members from blocked descendants.
 
-### BFS — *what can run in parallel*
-Computes each task's distance from the dependency roots, grouping work into
-"waves." Feeds the dependency graph layout and AI readiness logic.
+**0/1 Knapsack** — maximise `Σ v_i x_i` s.t. `Σ ⌈100·e_i⌉ x_i ≤ ⌊100·C⌋`, `x_i ∈ {0,1}` (0.01 h units: effort rounded up, capacity down — never exceeds capacity). DP `dp[w] = max(dp[w], dp[w−w_i] + v_i)`; ties keep smaller total effort. Only dependency-ready tasks are candidates.
 
-### Topological Sort — *a safe execution order*
-Produces a linear ordering in which no task precedes its prerequisites. Surfaced
-as the Graph's "execution order" and used by the AI recommender to sequence a
-sprint. Requires an acyclic graph (guaranteed by DFS).
+**Branch and Bound assignment** — cost `Σ_k max(0, demand_jk − skill_ik)`; minimise `cost + BIG·unassigned`; hard capacity `Σ hours ≤ capacity_i − load_i`; optional fairness cap `⌈n/m⌉` (opt-in); admissible bound `costSoFar + Σ_remaining min_feasible cost`; greedy incumbent; unknown effort uses a disclosed 4 h assumption (or exclusion policy).
 
-### Branch & Bound — *the right person for the task*
-Builds a member × task cost matrix from skills and searches for the
-minimum-cost assignment, pruning branches that can't beat the current best.
-Reached from the **Members** tab; returns the assignment plus explored/pruned
-node counts. See `server/algorithms/branchAndBound.js`.
+**Health** — `Health = Σ_{d∈A} (w_d / Σ_A w)·s_d` over applicable and evidence-backed dimensions (delivery .16, schedule .13, capacity .13, dependencies .12, risk .11, skill .09, requirements .10, process .08, quality .08); confidence `Σ_A w / Σ_applicable w`; caps (45/48/54) applied after weighting and reported; dimensions without data are labelled excluded, never scored as perfect.
 
-### Merge Sort — *stable, predictable ordering*
-A stable Θ(n log n) sort with pluggable comparators (priority, deadline,
-progress). Used for the Tasks tab sort modes and as the baseline in the
-analytics comparison (`server/utils/sortAlgorithms.js`,
-`hooks/useTeamTasks.ts`).
+**Horspool** — `Map`-based shift table (no 8-bit overflow), NFC → lowercase → NFC normalisation, query ≤ 512 code units; identical client/server fixture (27 cases).
 
-### Boyer-Moore — *instant task search*
-Sublinear-average substring search over task titles, with the matched span
-highlighted in results. Used by the Tasks tab and the AI panel search.
-Client implementation in `utils/boyerMoore.ts`.
+## 3. Complexity and guarantees
 
-## Design rule
+| Algorithm | Time | Guarantee |
+|---|---|---|
+| Kahn (heap) | O(E + V log V); FIFO O(V + E) | exact, deterministic smallest-id order |
+| Execution waves | O(E + V log V) | exact longest-path levels; cycle → no schedule |
+| DFS / BFS | O(V + E), iterative DFS | exact |
+| Task Intelligence | O(V+E) + O(V·(V+E)) reach (≤ 2,000 tasks, else neutral depth) + O(n log n) | exact |
+| Knapsack | O(n·W), W = 100·C (pseudo-polynomial) | exact when n·(W+1) ≤ 20M cells; else greedy/best-single, labelled approximation with ≥ ½·OPT for the implemented formulation (verified on 400 forced-approximation brute-force instances) |
+| Branch and Bound | O(mⁿ) worst | exact when ≤ 16 tasks and ≤ 200k nodes (80 seeded exhaustive comparisons with/without fairness cap); otherwise labelled incumbent/local search |
+| Horspool | O(n·m) worst, ≈ n/m typical | exact on code units (not grapheme-aware) |
+| Merge sort | O(n log n) | stable |
 
-> A user should be able to benefit from every algorithm **without knowing it
-> exists.** Algorithm names appear only in the DAA Insights demo screen and in
-> small "powered by" complexity badges — never as the primary UI.
+## 4. Benchmarks (synthetic, seeded; Node 24, Windows 11, i5-1345U)
 
-See also: [ProductVision.md](ProductVision.md) · [UserFlow.md](UserFlow.md) ·
-[Architecture.md](Architecture.md)
+| Algorithm | Size | Median |
+|---|---|---|
+| Kahn | V=5,000, E=14,045 | 10.08 ms (pre-Phase-3 code: 189.3 ms) |
+| Execution waves | V=10,000 | 60.9 ms, 0 precedence violations |
+| Knapsack (fractional) | n=500, C=200 h | 81.5 ms (10,000,500 cells) |
+| B&B | 8 tasks × 8 members | 0.34 ms |
+| Horspool | 1M chars, m=255 | 0.34 ms |
+
+Full results: `server/benchmarks/results/`. These are synthetic measurements on
+one machine, not production latency.
+
+## 5. Practical limitations
+
+- Knapsack is not precedence-constrained (readiness filter only).
+- Assignment fairness cap is opt-in; tasks without estimates use a disclosed assumption.
+- Derived graph counts are recomputed per mutation; across multiple instances they converge on the next mutation (stale-revision detection re-runs a pass when the graph changed mid-computation).
+- Kanban/Scrum-specific health services keep their own formulas.

@@ -1,27 +1,75 @@
-# Running NexusFlow
+# Running NEXUSFLOW locally
 
 ## Prerequisites
-- Node 18+
-- A MongoDB instance (local `mongod` or Atlas connection string)
-- Expo CLI (`npm i -g expo` optional; `npx expo` works)
+
+| Tool | Version |
+|---|---|
+| Node.js | ≥ 20.19.4 (verified on 24.x) |
+| npm | 10+ |
+| MongoDB | a **replica set** (transactions are used for archive/purge). Local: `mongod --replSet rs0` then `rs.initiate()` once; or a MongoDB Atlas cluster |
+| Expo | `npx expo` (no global install needed). Native runs need Android Studio / Xcode and a development build |
+
+On Windows, `start.bat` launches both apps (it pins `PORT=4000`; a user-level
+`PORT` variable would otherwise override `server/.env`).
 
 ## 1. Server
+
 ```bash
 cd server
-cp .env.example .env        # set MONGO_URI, JWT_SECRET, (optional) OPENAI_API_KEY
-npm install
-npm run dev                 # starts on http://localhost:4000
+cp .env.example .env      # set MONGO_URI and JWT_SECRET (>= 32 random bytes); everything else is optional
+npm ci
+npm run dev               # http://localhost:4000  (health: /health/ready)
 ```
+
+Optional features and their variables (see `server/.env.example`):
+
+| Feature | Variables |
+|---|---|
+| Password-reset e-mail | `SMTP_*`, `FRONTEND_URL` |
+| Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` |
+| GitHub integration | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI`, `GITHUB_TOKEN_ENCRYPTION_KEY` (32 bytes) + `_ID` |
+| AI assistance (free tiers only) | `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` — without keys, AI features report "unavailable" and every deterministic (DAA) feature keeps working |
+| Multiple backend instances | `COORDINATION_STORE=mongo` (default) and `SOCKET_ADAPTER=mongo` |
+
+Demo data (local database only): `npm run seed:demo`.
 
 ## 2. Client
+
 ```bash
 cd client
-cp .env.example .env        # points at https://nexusflow-nxeg.onrender.com by default
-npm install
-npx expo start
+cp .env.example .env      # set EXPO_PUBLIC_API_URL=http://localhost:4000 for a local backend
+npm ci
+npx expo start --web      # web at http://localhost:8081
+npx expo start            # Expo Go / simulators (native Google sign-in needs a development build)
 ```
-Open in Expo Go or a simulator. Log in with any email/password (dev auth issues a JWT).
 
-## Notes
-- Override `EXPO_PUBLIC_API_URL` only if you want to test against a different backend.
-- The AI orchestrator runs in **mock mode** if `OPENAI_API_KEY` is unset, so the chat path works offline.
+Sign up with an e-mail and password (or Google when configured). There is no
+mock authentication.
+
+## 3. Tests
+
+All automated tests use throw-away in-memory MongoDB replica sets, blank AI
+keys and blocked outbound network — never your `MONGO_URI`.
+
+| Command (in `server/`) | Scope |
+|---|---|
+| `npm run check:syntax` | `node --check` on every server file |
+| `npm run test:unit` | DAA reference correctness, AI routing, module resolution |
+| `npm run test:jest-compat` | legacy Jest-style suites |
+| `npm run test:security` | authentication, authorization sweep, OAuth, reset, limits, validation, GitHub crypto |
+| `npm run test:integration` | transactions, lifecycle, dashboard, DAA integration, AI backend, index migration |
+| `npm run test:distributed` | two real app processes sharing one database (limits, quotas, breakers, cache, Socket.IO) |
+| `npm run test:logic` | DAA / methodology logic suites |
+| `npm run test:all` / `npm run verify` | everything above (verify adds the syntax check) |
+| `npm run test:legacy:isolated` | 81 legacy scripts on isolated databases (`--mock-ai`, `--with-server`, `--experimental-methodologies` options in `tests/helpers/runLegacyIsolated.js`) |
+| `npm run bench`, `npm run bench:queries` | synthetic DAA and query-plan benchmarks |
+
+| Command (in `client/`) | Scope |
+|---|---|
+| `npx tsc --noEmit` | type check |
+| `npm test` | client unit tests |
+| `npx expo install --check`, `npx expo-doctor` | Expo compatibility |
+| `npx expo export --platform web` | production web build → `dist/` |
+
+Live provider / OAuth / SMTP checks are **opt-in only** — see
+`MD FILES/NEXUSFLOW_DEPLOYMENT_AND_MIGRATION_GUIDE.md` §9.

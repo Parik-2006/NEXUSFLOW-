@@ -1,3 +1,5 @@
+<p align="center"><img src="client/assets/branding/nexusflow-logo-512.png" width="160" alt="NEXUSFLOW logo"></p>
+
 # 🚀 NexusFlow – AI Powered Agile Project Management System
 
 > **An Intelligent Project Management Platform powered by AI and Design & Analysis Algorithms.**  
@@ -10,6 +12,10 @@
 Managing software projects manually becomes difficult as project size grows. Traditional project management tools require users to create tasks, prioritize work, coordinate teammates, and track progress manually.
 
 **NexusFlow** combines Artificial Intelligence with Design & Analysis of Algorithms (DAA) to simplify project planning, task management, team collaboration, sprint planning, dependency management, and project monitoring.
+
+**Problem.** Planning work by hand (prioritising, ordering dependencies, fitting sprints, assigning people) is slow and inconsistent, and "AI assistants" alone give unverifiable answers.
+
+**Solution.** NexusFlow computes the planning decisions with deterministic, tested algorithms (priority scoring, dependency ordering, sprint selection, assignment) and uses free-tier AI only for language tasks (task drafting, Q&A, summaries) — every AI output is validated, labelled with its provenance, and optional.
 
 ---
 
@@ -48,7 +54,20 @@ AI requests are routed through the zero-cost OmniRoute layer with free-provider 
 | 🟣 Topological Sort | Generates dependency-aware execution order |
 | 🟣 Branch & Bound | Finds suitable team-member/task assignments |
 | 🟡 Merge Sort | Provides efficient task ordering |
-| 🔍 Boyer–Moore | Enables fast task searching |
+| 🔍 Boyer–Moore–Horspool | Enables fast task searching |
+| 🧮 Kahn / Execution Waves | Deterministic topological order and parallel dependency levels |
+
+Formulas, complexity, guarantees and benchmarks: [`docs/DAAIntegration.md`](docs/DAAIntegration.md).
+
+# 🧭 Methodology Support
+
+| Methodology | Availability |
+|---|---|
+| Classic | Available |
+| Waterfall | Available (phase gates, artifact approval, plan lifecycle) |
+| Scrum | Available; production requires `SCRUM_PRODUCTION_ENABLED=true` |
+| Kanban | Feature-gated (development channel only) |
+| Hybrid | Experimental, hidden in production |
 
 ---
 
@@ -97,19 +116,40 @@ AI requests are routed through the zero-cost OmniRoute layer with free-provider 
 
 | Layer | Technology |
 |-------|------------|
-| Frontend | React Native + Expo Router + TypeScript |
+| Frontend | Expo SDK 57 · React 19.2 · React Native 0.86 · Expo Router · TypeScript 6 |
 | Web | React Native Web |
 | Backend | Node.js + Express |
-| Real-Time | Socket.IO |
+| Real-Time | Socket.IO 4.8 (+ MongoDB adapter for multiple instances) |
 | Database | MongoDB + Mongoose |
 | Authentication | JWT + Google OAuth |
-| AI | OmniRoute → Gemini Free / OpenRouter Free |
+| AI | OmniRoute → verified free tiers only (Gemini, Groq, OpenRouter `:free`); fail-closed zero-cost policy |
 | Repository Integration | GitHub |
 | Frontend Deployment | Vercel |
 | Backend Deployment | Render |
 | Database Hosting | MongoDB Atlas |
 
 ---
+
+# 🧪 Installation & Testing
+
+See [`RUN.md`](RUN.md). In short: `cd server && npm ci && npm run verify` and `cd client && npm ci && npx tsc --noEmit && npm test`. All automated tests run on isolated in-memory databases with mocked AI providers. CI: `.github/workflows/`.
+
+# 📚 Documentation
+
+| Document | Content |
+|---|---|
+| [`docs/Architecture.md`](docs/Architecture.md) | Current architecture, modules, distributed coordination |
+| [`docs/DAAIntegration.md`](docs/DAAIntegration.md) | DAA formulas, complexity, guarantees, benchmarks |
+| [`SECURITY.md`](SECURITY.md) | Security controls, vulnerability status, reporting |
+| [`MD FILES/NEXUSFLOW_DEPLOYMENT_AND_MIGRATION_GUIDE.md`](MD%20FILES/NEXUSFLOW_DEPLOYMENT_AND_MIGRATION_GUIDE.md) | Environment, migrations, release and rollback |
+| [`MD FILES/NEXUSFLOW_FINAL_ENGINEERING_AUDIT.md`](MD%20FILES/NEXUSFLOW_FINAL_ENGINEERING_AUDIT.md) | Feature status, findings D-1…D-36, readiness |
+| [`MD FILES/README.md`](MD%20FILES/README.md) | Index of current vs historical documents |
+
+# ⚠️ Deployment Status & Limitations
+
+- Suitable for academic demonstration, local development and internal testing; **not yet declared public-production ready** (live AI/OAuth/SMTP smoke tests, native-device sign-in and production migrations are pending operator action).
+- AI features depend on free-tier provider availability; deterministic features never do.
+- 3 high-severity client advisories remain in one Expo Router dependency chain (client-side only) until the Expo SDK 58 upgrade.
 
 # 📜 License
 
