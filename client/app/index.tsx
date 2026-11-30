@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { View, ActivityIndicator } from "react-native";
-import { Redirect, useRouter } from "expo-router";
+import { Redirect, useRouter, type Href } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 import { colors } from "@/theme";
 
@@ -28,7 +28,7 @@ export default function Index() {
     window.history.replaceState({}, "", "/");
     completeGoogleSignIn(code)
       .then((redirectPath) => {
-        if (redirectPath && redirectPath !== "/") router.replace(redirectPath as any);
+        if (redirectPath && redirectPath !== "/") router.replace(redirectPath as Href); // runtime string, validated as a same-app relative path by parseAuthSession
       })
       .catch((e: any) => {
         router.replace(`/login?auth_error=${encodeURIComponent(e?.message ? "exchange_failed" : "server_error")}` as any);

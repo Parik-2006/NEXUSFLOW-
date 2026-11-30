@@ -43,7 +43,7 @@ export async function fetchScrumConfig(teamId: string, token?: string | null) {
   return res.json();
 }
 
-export async function updateScrumConfig(teamId: string, updates: any, token?: string | null) {
+export async function updateScrumConfig(teamId: string, updates: object, token?: string | null) {
   const res = await fetch(`${API}/api/scrum/config/${teamId}`, {
     method: "PUT",
     headers: authHeaders(token),
@@ -65,7 +65,7 @@ export async function fetchSprints(teamId: string, token?: string | null) {
   return res.json();
 }
 
-export async function createSprint(teamId: string, sprintData: any, token?: string | null) {
+export async function createSprint(teamId: string, sprintData: object, token?: string | null) {
   const res = await fetch(`${API}/api/scrum/sprints/${teamId}`, {
     method: "POST",
     headers: authHeaders(token),
@@ -78,7 +78,7 @@ export async function createSprint(teamId: string, sprintData: any, token?: stri
   return res.json();
 }
 
-export async function updateSprint(sprintId: string, sprintData: any, token?: string | null) {
+export async function updateSprint(sprintId: string, sprintData: object, token?: string | null) {
   const res = await fetch(`${API}/api/scrum/sprints/${sprintId}`, {
     method: "PUT",
     headers: authHeaders(token),
@@ -153,7 +153,7 @@ export async function fetchSprintReview(sprintId: string, token?: string | null)
   return res.json();
 }
 
-export async function submitSprintReview(sprintId: string, reviewData: any, token?: string | null) {
+export async function submitSprintReview(sprintId: string, reviewData: object, token?: string | null) {
   const res = await fetch(`${API}/api/scrum/sprints/${sprintId}/review`, {
     method: "POST",
     headers: authHeaders(token),
@@ -175,7 +175,7 @@ export async function fetchScrumBacklog(teamId: string, token?: string | null) {
   return res.json();
 }
 
-export async function createBacklogItem(teamId: string, itemData: any, token?: string | null) {
+export async function createBacklogItem(teamId: string, itemData: object, token?: string | null) {
   const res = await fetch(`${API}/api/scrum/backlog/${teamId}`, {
     method: "POST",
     headers: authHeaders(token),
@@ -188,7 +188,7 @@ export async function createBacklogItem(teamId: string, itemData: any, token?: s
   return res.json();
 }
 
-export async function updateBacklogItem(taskId: string, itemData: any, token?: string | null) {
+export async function updateBacklogItem(taskId: string, itemData: object, token?: string | null) {
   const res = await fetch(`${API}/api/scrum/backlog/task/${taskId}`, {
     method: "PUT",
     headers: authHeaders(token),
@@ -214,7 +214,7 @@ export async function deleteBacklogItem(taskId: string, token?: string | null) {
 }
 
 // ── 5. Sprint Planning (DAA deterministic) ────────────────────────────────────
-export async function calculatePlanningCandidates(teamId: string, payload: any = {}, token?: string | null) {
+export async function calculatePlanningCandidates(teamId: string, payload: object = {}, token?: string | null) {
   const res = await fetch(`${API}/api/scrum/planning/candidates/${teamId}`, {
     method: "POST",
     headers: authHeaders(token),
@@ -224,7 +224,7 @@ export async function calculatePlanningCandidates(teamId: string, payload: any =
   return res.json();
 }
 
-export async function commitSprintPlan(teamId: string, payload: any, token?: string | null) {
+export async function commitSprintPlan(teamId: string, payload: object, token?: string | null) {
   const res = await fetch(`${API}/api/scrum/planning/commit/${teamId}`, {
     method: "POST",
     headers: authHeaders(token),
@@ -379,7 +379,7 @@ export async function fetchScrumRetrospective(teamId: string, sprintId?: string 
   return res.json();
 }
 
-export async function generateScrumRetrospective(teamId: string, payload: any = {}, token?: string | null) {
+export async function generateScrumRetrospective(teamId: string, payload: object = {}, token?: string | null) {
   const res = await fetch(`${API}/api/scrum/retrospective/${teamId}`, {
     method: "POST",
     headers: authHeaders(token),
@@ -437,7 +437,7 @@ export async function generateScrumPlan(teamId: string, token?: string | null) {
 export async function approveStorySuggestion(
   teamId: string,
   suggestionId: string,
-  editedStory?: any,
+  editedStory?: object | null, // null = approve unchanged
   token?: string | null
 ) {
   const res = await fetch(`${API}/api/scrum/plan/suggestions/${teamId}/approve`, {
@@ -490,7 +490,7 @@ export async function rejectStorySuggestion(
 export async function updateDraftSuggestion(
   teamId: string,
   suggestionId: string,
-  updates: any,
+  updates: object,
   token?: string | null
 ) {
   const res = await fetch(`${API}/api/scrum/plan/suggestions/${teamId}`, {
@@ -532,7 +532,7 @@ export async function submitSprintStandup(
 }
 
 // ── 16. Retrospective Action Items & Learning Loop ─────────────────────────────
-export async function addRetroAction(teamId: string, actionData: any, token?: string | null) {
+export async function addRetroAction(teamId: string, actionData: object, token?: string | null) {
   const res = await fetch(`${API}/api/scrum/retrospective/${teamId}/actions`, {
     method: "POST",
     headers: authHeaders(token),
@@ -545,7 +545,7 @@ export async function addRetroAction(teamId: string, actionData: any, token?: st
   return res.json();
 }
 
-export async function updateRetroAction(teamId: string, actionId: string, updateData: any, token?: string | null) {
+export async function updateRetroAction(teamId: string, actionId: string, updateData: object, token?: string | null) {
   const res = await fetch(`${API}/api/scrum/retrospective/${teamId}/actions/${actionId}`, {
     method: "PUT",
     headers: authHeaders(token),
@@ -566,7 +566,7 @@ export async function fetchLearningLoop(teamId: string, token?: string | null) {
   return res.json();
 }
 
-export async function decomposeStory(taskId: string, subtasks: any[], token?: string | null) {
+export async function decomposeStory(taskId: string, subtasks: object[], token?: string | null) {
   const res = await fetch(`${API}/api/scrum/backlog/task/${taskId}/decompose`, {
     method: "POST",
     headers: authHeaders(token),

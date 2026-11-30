@@ -10,6 +10,7 @@ import { colors, spacing, radius, font, shadow, layout } from "@/theme";
 import { getItem } from "@/utils/storage";
 import { API_BASE_URL } from "@/utils/api";
 import { errorMessage } from "../../types/api";
+import { iconName } from "../../types/ui";
 
 const API = API_BASE_URL;
 
@@ -113,7 +114,7 @@ export default function Login() {
               <View style={{ gap: spacing.md, marginTop: spacing.lg }}>
                 {HIGHLIGHTS.map((h) => (
                   <View key={h.text} style={s.highlight}>
-                    <View style={s.highlightIcon}><Ionicons name={h.icon as any} size={16} color={colors.accentDark} /></View>
+                    <View style={s.highlightIcon}><Ionicons name={iconName(h.icon)} size={16} color={colors.accentDark} /></View>
                     <Text style={s.highlightTxt}>{h.text}</Text>
                   </View>
                 ))}
@@ -159,7 +160,7 @@ export default function Login() {
                   <Ionicons name="logo-google" size={18} color="#fff" />
                   <Text style={s.googleBtnTxt}>Continue with Google</Text>
                 </Pressable>
-                <Pressable onPress={() => router.push("/(auth)/forgot-password" as any)} hitSlop={8}>
+                <Pressable onPress={() => router.push("/(auth)/forgot-password")} hitSlop={8}>
                   <Text style={s.forgotTxt}>Forgot password?</Text>
                 </Pressable>
               </View>
@@ -167,7 +168,7 @@ export default function Login() {
               <View style={s.divider}><View style={s.line} /><Text style={s.dividerTxt}>Don't have an account?</Text><View style={s.line} /></View>
               <Pressable
                 style={s.createBtn}
-                onPress={() => router.push("/(auth)/signup" as any)}
+                onPress={() => router.push("/(auth)/signup")}
                 hitSlop={8}
               >
                 <Text style={s.createBtnTxt}>Create Account</Text>

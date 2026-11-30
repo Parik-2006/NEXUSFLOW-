@@ -281,7 +281,7 @@ export default function TasksPanel({
   const renderCard = (t: Task) => {
     const lockReason = getTaskLockReason(t);
     const isLocked = Boolean(lockReason);
-    const stableKey = t._id || (t as any).id || `card-${t.title.replace(/\s+/g, "_")}`;
+    const stableKey = t._id || t.id || `card-${t.title.replace(/\s+/g, "_")}`;
     return (
       <TaskCard
         key={stableKey}
@@ -485,7 +485,7 @@ export default function TasksPanel({
                     ) : (
                       <View style={{ gap: 6, marginTop: 4 }}>
                         {phaseTasks.map((t, tIdx) => {
-                          const stableKey = t._id || (t as any).id || `task-phase-${pKey}-${tIdx}`;
+                          const stableKey = t._id || t.id || `task-phase-${pKey}-${tIdx}`;
                           return (
                             <View key={stableKey} style={{ gap: 4 }}>
                               {renderCard(t)}
@@ -513,7 +513,7 @@ export default function TasksPanel({
                   <Badge label={`${group.length}`} color={meta.color} bg={meta.bg} />
                 </View>
                 {group.map((t, tIdx) => {
-                  const stableKey = t._id || (t as any).id || `task-priority-${key}-${tIdx}`;
+                  const stableKey = t._id || t.id || `task-priority-${key}-${tIdx}`;
                   return (
                     <View key={stableKey} style={{ gap: 4 }}>
                       {renderCard(t)}
@@ -561,7 +561,7 @@ export default function TasksPanel({
                         <Badge label={`${b.items.length}`} color={colors.primary} bg={colors.primarySoft} />
                       </View>
                       {ranked.map((t, tIdx) => {
-                        const stableKey = t._id || (t as any).id || `task-deadline-${b.key}-${tIdx}`;
+                        const stableKey = t._id || t.id || `task-deadline-${b.key}-${tIdx}`;
                         return <DeadlineCard key={stableKey} task={t} onEdit={() => openEdit(t)} />;
                       })}
                     </View>
@@ -666,7 +666,7 @@ export default function TasksPanel({
             <View style={s.chipRow}>
               {members.map((m, mIdx) => {
                 const rawUid = typeof m.userId === "object" ? (m.userId as any)?._id : m.userId;
-                const memberKey = rawUid ? String(rawUid) : (m as any)?._id ? String((m as any)._id) : `member-${mIdx}`;
+                const memberKey = rawUid ? String(rawUid) : m?._id ? String(m._id) : `member-${mIdx}`;
                 const mUid = rawUid ? String(rawUid) : null;
                 return (
                   <Chip

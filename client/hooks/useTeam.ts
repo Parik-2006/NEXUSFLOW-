@@ -124,7 +124,7 @@ export function useTeam(teamId: string | undefined) {
           return {
             ...prev,
             members: (prev.members || []).filter(
-              (m) => (m.userId || (m as any)._id) !== payload.userId
+              (m) => (m.userId || m._id) !== payload.userId
             ),
           };
         });
@@ -150,7 +150,7 @@ export function useTeam(teamId: string | undefined) {
           return {
             ...prev,
             members: (prev.members || []).map((m) =>
-              (m.userId === payload.userId || (m as any)._id === payload.userId)
+              (m.userId === payload.userId || m._id === payload.userId)
                 ? { ...m, skills: { ...m.skills, ...payload.skills } }
                 : m
             ),
@@ -301,7 +301,7 @@ export function useTeam(teamId: string | undefined) {
     } else {
       setTeam((prev) => prev ? {
         ...prev,
-        members: (prev.members ?? []).map((m) => (m.userId === userId || (m as any)._id === userId) ? { ...m, skills: { ...m.skills, [skill]: value } } : m),
+        members: (prev.members ?? []).map((m) => (m.userId === userId || m._id === userId) ? { ...m, skills: { ...m.skills, [skill]: value } } : m),
       } : prev);
     }
     return {};
@@ -320,7 +320,7 @@ export function useTeam(teamId: string | undefined) {
     } else {
       setTeam((prev) => prev ? {
         ...prev,
-        members: (prev.members ?? []).map((m) => (m.userId === userId || (m as any)._id === userId) ? { ...m, skills: { ...m.skills, ...skills } } : m),
+        members: (prev.members ?? []).map((m) => (m.userId === userId || m._id === userId) ? { ...m, skills: { ...m.skills, ...skills } } : m),
       } : prev);
     }
     return {};

@@ -33,6 +33,7 @@ import { colors, spacing, radius, font } from "@/theme";
 import { useToast } from "@/components/feedback";
 import { API_BASE_URL } from "@/utils/api";
 import { errorMessage } from "../../types/api";
+import { iconName } from "../../types/ui";
 
 const API = API_BASE_URL;
 
@@ -381,7 +382,7 @@ export default function GuidancePanel({ teamId }: { teamId: string }) {
           const on = activeTab === t.key;
           return (
             <Pressable key={t.key} style={[s.tabItem, on && s.tabItemOn]} onPress={() => setActiveTab(t.key as any)}>
-              <Ionicons name={t.icon as any} size={14} color={on ? "#fff" : colors.textMuted} />
+              <Ionicons name={iconName(t.icon)} size={14} color={on ? "#fff" : colors.textMuted} />
               <Text style={[s.tabTxt, on && s.tabTxtOn]}>{t.label}</Text>
             </Pressable>
           );

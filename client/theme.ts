@@ -253,3 +253,10 @@ export function readableText(hex: string, bg: string = colors.surface, min = 4.5
   }
   return out;
 }
+
+/** Phase 5.1: flatten #rrggbb or #rrggbbaa over an opaque base (default: surface) for contrast maths. */
+export function flattenOver(hex: string, base: string = colors.surface): string {
+  if (!/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(hex) || !/^#[0-9a-fA-F]{6}$/.test(base)) return base;
+  const a = hex.length === 9 ? parseInt(hex.slice(7, 9), 16) / 255 : 1;
+  return "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * a + parseInt(base.slice(i, i + 2), 16) * (1 - a)).toString(16).padStart(2, "0")).join("");
+}

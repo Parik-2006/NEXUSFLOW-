@@ -26,6 +26,8 @@ export type MemberRole = "owner" | "leader" | "manager" | "member" | "viewer" | 
 // ── Workspace (team) ────────────────────────────────────────────────────────
 export type TeamMember = {
   userId: string;
+  /** Legacy subdocument id some API responses still carry. */
+  _id?: string;
   name?: string;
   avatar?: string;
   role?: MemberRole;

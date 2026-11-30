@@ -7,6 +7,7 @@ import { colors, spacing, radius, font } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import { useAuth } from "@/context/AuthContext";
 import { errorMessage } from "../../types/api";
+import { iconName } from "../../types/ui";
 
 export interface ChangeImpactResult {
   sourceChange: {
@@ -129,7 +130,7 @@ export default function ChangeImpactModal({
               style={[s.typePill, changeType === t.id && s.typePillActive]}
             >
               <Ionicons
-                name={t.icon as any}
+                name={iconName(t.icon)}
                 size={14}
                 color={changeType === t.id ? colors.primary : colors.textMuted}
               />

@@ -9,6 +9,7 @@ import { Field, Button } from "@/components/ui";
 import { useToast } from "@/components/feedback";
 import { colors, spacing, radius, font, shadow, layout } from "@/theme";
 import { errorMessage } from "../../types/api";
+import { iconName } from "../../types/ui";
 
 const HIGHLIGHTS = [
   { icon: "shield-checkmark-outline", text: "Production-grade authentication & strict team isolation" },
@@ -89,7 +90,7 @@ export default function Signup() {
               <View style={{ gap: spacing.md, marginTop: spacing.lg }}>
                 {HIGHLIGHTS.map((h) => (
                   <View key={h.text} style={s.highlight}>
-                    <View style={s.highlightIcon}><Ionicons name={h.icon as any} size={16} color={colors.accentDark} /></View>
+                    <View style={s.highlightIcon}><Ionicons name={iconName(h.icon)} size={16} color={colors.accentDark} /></View>
                     <Text style={s.highlightTxt}>{h.text}</Text>
                   </View>
                 ))}
@@ -153,7 +154,7 @@ export default function Signup() {
               <View style={s.divider}><View style={s.line} /><Text style={s.dividerTxt}>Already have an account?</Text><View style={s.line} /></View>
               <Pressable
                 style={s.loginBtn}
-                onPress={() => router.push("/(auth)/login" as any)}
+                onPress={() => router.push("/(auth)/login")}
                 hitSlop={8}
               >
                 <Text style={s.loginBtnTxt}>Login</Text>

@@ -141,7 +141,7 @@ export default function AssignmentBoard({ teamId }: { teamId: string }) {
   // Find authenticated user's member object
   const myMember = useMemo(() => {
     return members.find((m) => {
-      const mId = (m.userId || (m as any)._id)?.toString();
+      const mId = (m.userId || m._id)?.toString();
       const mName = (m.name || "").toLowerCase().trim();
       return (
         (mId && currentUserId && mId === currentUserId) ||
@@ -219,7 +219,7 @@ export default function AssignmentBoard({ teamId }: { teamId: string }) {
     router.replace("/dashboard");
   };
 
-  const memberById = (id: string) => members.find((m) => m.userId === id || (m as any)._id === id);
+  const memberById = (id: string) => members.find((m) => m.userId === id || m._id === id);
   const topSkillOf = (id: string) => {
     const m = memberById(id);
     if (!m) return null;
@@ -386,7 +386,7 @@ export default function AssignmentBoard({ teamId }: { teamId: string }) {
         />
       ) : (
         members.map((m) => {
-          const mUserId = (m.userId || (m as any)._id)?.toString();
+          const mUserId = (m.userId || m._id)?.toString();
           const mName = (m.name || "").toLowerCase().trim();
           const isSelf = Boolean(
             (mUserId && currentUserId && mUserId === currentUserId) ||
@@ -396,14 +396,14 @@ export default function AssignmentBoard({ teamId }: { teamId: string }) {
 
           return (
             <RosterCard
-              key={m.userId || (m as any)._id}
+              key={m.userId || m._id}
               member={m}
               isSelf={isSelf}
               isLeader={isLeader}
               teamOwnerId={team?.ownerId?.toString()}
-              open={expanded === (m.userId || (m as any)._id)}
-              removing={removingId === (m.userId || (m as any)._id)}
-              onToggle={() => setExpanded(expanded === (m.userId || (m as any)._id) ? null : (m.userId || (m as any)._id))}
+              open={expanded === (m.userId || m._id)}
+              removing={removingId === (m.userId || m._id)}
+              onToggle={() => setExpanded(expanded === (m.userId || m._id) ? null : (m.userId || m._id || null))}
               onViewProfile={() => setViewingProfileMember(m)}
               onEdit={() => { setEditing(m); setEditName(m.name ?? ""); }}
               onDelete={() => onDeleteMember(m)}
@@ -906,7 +906,7 @@ function RosterCard({
     if (removing) Animated.timing(anim, { toValue: 0, duration: 260, useNativeDriver: false }).start();
   }, [removing, anim]);
   const top = SKILLS.map((k) => ({ k, v: m.skills?.[k] ?? 5 })).sort((a, b) => b.v - a.v)[0];
-  const mUserId = (m.userId || (m as any)._id)?.toString();
+  const mUserId = (m.userId || m._id)?.toString();
 
   return (
     <Animated.View style={{ opacity: anim, transform: [{ scaleY: anim }] }}>

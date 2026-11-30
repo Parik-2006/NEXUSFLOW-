@@ -240,7 +240,7 @@ export default function ClassicTasksPanel({ teamId }: { teamId: string }) {
 
   // Common card renderer for the All and Priority views
   const renderCard = (t: Task) => {
-    const stableKey = t._id || (t as any).id || `card-${t.title.replace(/\s+/g, "_")}`;
+    const stableKey = t._id || t.id || `card-${t.title.replace(/\s+/g, "_")}`;
     return (
       <TaskCard
         key={stableKey}
@@ -405,7 +405,7 @@ export default function ClassicTasksPanel({ teamId }: { teamId: string }) {
                         <Badge label={`${group.length}`} color={meta.color} bg={meta.bg} />
                       </View>
                       {group.map((t, tIdx) => {
-                        const stableKey = t._id || (t as any).id || `task-priority-${key}-${tIdx}`;
+                        const stableKey = t._id || t.id || `task-priority-${key}-${tIdx}`;
                         return (
                           <View key={stableKey} style={{ gap: 4 }}>
                             {renderCard(t)}
@@ -486,7 +486,7 @@ export default function ClassicTasksPanel({ teamId }: { teamId: string }) {
                           </View>
                           {ranked.map((t, tIdx) => {
                             const stableKey =
-                              t._id || (t as any).id || `task-deadline-${b.key}-${tIdx}`;
+                              t._id || t.id || `task-deadline-${b.key}-${tIdx}`;
                             return (
                               <DeadlineCard
                                 key={stableKey}
@@ -650,7 +650,7 @@ export default function ClassicTasksPanel({ teamId }: { teamId: string }) {
               />
               {members.map((m, mIdx) => {
                 const rawUid = typeof m.userId === "object" ? (m.userId as any)?._id : m.userId;
-                const memberKey = rawUid ? String(rawUid) : (m as any)?._id ? String((m as any)._id) : `member-${mIdx}`;
+                const memberKey = rawUid ? String(rawUid) : m?._id ? String(m._id) : `member-${mIdx}`;
                 const mUid = rawUid ? String(rawUid) : null;
                 return (
                   <Chip

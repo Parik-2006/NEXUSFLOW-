@@ -53,7 +53,7 @@ import ClassicMembersPanel from "@/components/workspace/ClassicMembersPanel";
 import { normalizeMethodologyId } from "@/utils/methodologyConfig";
 
 import MethodologyWipBanner from "@/components/MethodologyWipBanner";
-import { colors, spacing, radius, font, initials } from "@/theme";
+import { colors, spacing, radius, font, initials, readableText, flattenOver } from "@/theme";
 
 type TabKey =
   | "overview"
@@ -173,7 +173,7 @@ export default function Workspace() {
   // If the team was deleted (server returns 404) bounce safely to the dashboard.
   useEffect(() => {
     if (teamId && notFound && !teamLoading) {
-      router.replace("/(tabs)/dashboard" as any);
+      router.replace("/(tabs)/dashboard");
     }
   }, [teamId, notFound, teamLoading, router]);
 
@@ -261,7 +261,7 @@ export default function Workspace() {
                 <Text
                   style={[
                     s.methodologyText,
-                    { color: badgeColor },
+                    { color: readableText(badgeColor, flattenOver(badgeColor + "18")) },
                   ]}
                 >
                   {methodology}
@@ -302,7 +302,7 @@ export default function Workspace() {
             />
           )}
           <Pressable
-            onPress={() => router.push("/(tabs)/profile" as any)}
+            onPress={() => router.push("/(tabs)/profile")}
             hitSlop={8}
             style={s.profileBtn}
             accessibilityRole="button"
@@ -338,7 +338,7 @@ export default function Workspace() {
                 ]}
               >
                 <Ionicons name={t.icon} size={16} color={on ? t.color : colors.textFaint} />
-                <Text style={[s.tabLabel, on && { color: t.color }]}>{t.label}</Text>
+                <Text style={[s.tabLabel, on && { color: readableText(t.color, flattenOver(t.color + "16")) }]}>{t.label}</Text>
               </Pressable>
             );
           })}

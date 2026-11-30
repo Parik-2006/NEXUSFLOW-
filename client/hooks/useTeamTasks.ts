@@ -100,7 +100,7 @@ export function useTeamTasks(teamId: string) {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (res.ok) {
-      const data: any[] = await res.json();
+      const data: unknown = await res.json(); // validated by validateAndDeduplicateTasks
       const validated = validateAndDeduplicateTasks(data, "hydrate");
       setRawTasks(validated);
       lastSync.current = new Date().toISOString();

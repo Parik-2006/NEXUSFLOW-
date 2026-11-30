@@ -10,7 +10,7 @@ import {
   ViewStyle, TextStyle, Animated, Easing, Platform, Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, radius, spacing, shadow, font, avatarColor, initials } from "@/theme";
+import { colors, radius, spacing, shadow, font, avatarColor, initials, readableText, flattenOver } from "@/theme";
 
 // ── Card ────────────────────────────────────────────────────────────────────
 export function Card({ children, style, onPress }: { children: React.ReactNode; style?: ViewStyle; onPress?: () => void }) {
@@ -109,7 +109,8 @@ export function Badge({
       ]}
     >
       {dot && <View style={[s.badgeDot, { backgroundColor: resolvedColor }]} />}
-      <Text style={[s.badgeTxt, { color: resolvedColor }, isSmall && { fontSize: 10 }]}>{label}</Text>
+      {/* Phase 5.1 (WCAG AA): label colour darkened in-hue only as far as needed against the actual tinted background. */}
+      <Text style={[s.badgeTxt, { color: readableText(resolvedColor, flattenOver(bg ?? resolvedColor + "1a")) }, isSmall && { fontSize: 10 }]}>{label}</Text>
     </View>
   );
 }

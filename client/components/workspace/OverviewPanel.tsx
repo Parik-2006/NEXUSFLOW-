@@ -48,6 +48,8 @@ import {
   PRIORITY_META,
   WATERFALL_PHASE_META,
   type PriorityKey,
+  readableText,
+  flattenOver,
 } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 
@@ -523,7 +525,7 @@ export default function OverviewPanel({
                 <Text
                   style={[
                     s.segmentBadgeTxt,
-                    { color: isPlanFinalized ? colors.success : colors.warning },
+                    { color: readableText(isPlanFinalized ? colors.success : colors.warning, flattenOver((isPlanFinalized ? colors.success : colors.warning) + "30"), 4.8) },
                   ]}
                 >
                   {isPlanFinalized ? "Finalized" : "Setup"}
@@ -673,7 +675,7 @@ export default function OverviewPanel({
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                               <Text style={[s.stepTitle, { color: colors.text }]}>{step.title}</Text>
                               <View style={[s.stepStatusPill, { backgroundColor: statusColor + "18", borderColor: statusColor + "44" }]}>
-                                <Text style={[s.stepStatusTxt, { color: statusColor }]}>
+                                <Text style={[s.stepStatusTxt, { color: readableText(statusColor, flattenOver(statusColor + "30")) }]}>
                                   {step.status.replace("_", " ")}
                                 </Text>
                               </View>

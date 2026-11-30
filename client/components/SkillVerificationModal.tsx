@@ -15,6 +15,7 @@ import { useAuth } from "@/context/AuthContext";
 import { API_BASE_URL } from "@/utils/api";
 import { colors, spacing, radius, font } from "@/theme";
 import { errorMessage as messageOf } from "../types/api";
+import type { IconName } from "../types/ui";
 
 export type SkillQuestion = {
   index: number;
@@ -267,24 +268,24 @@ export default function SkillVerificationModal({
 
                   let rowStyle: any = s.optionRow;
                   let textStyle: any = s.optionText;
-                  let iconName = "radio-button-off-outline";
+                  let optionIcon: IconName = "radio-button-off-outline";
                   let iconColor = colors.textFaint;
 
                   if (isAnswered) {
                     if (isAnswerCorrect) {
                       rowStyle = [s.optionRow, s.optionRowCorrect];
                       textStyle = [s.optionText, s.optionTextCorrect];
-                      iconName = "checkmark-circle";
+                      optionIcon = "checkmark-circle";
                       iconColor = colors.success;
                     } else if (isSelected && !isAnswerCorrect) {
                       rowStyle = [s.optionRow, s.optionRowWrong];
                       textStyle = [s.optionText, s.optionTextWrong];
-                      iconName = "close-circle";
+                      optionIcon = "close-circle";
                       iconColor = colors.danger;
                     }
                   } else if (isSelected) {
                     rowStyle = [s.optionRow, s.optionRowSelected];
-                    iconName = "radio-button-on";
+                    optionIcon = "radio-button-on";
                     iconColor = colors.primary;
                   }
 
@@ -295,7 +296,7 @@ export default function SkillVerificationModal({
                       onPress={() => handleSelectOption(idx)}
                       disabled={isAnswered}
                     >
-                      <Ionicons name={iconName as any} size={20} color={iconColor} />
+                      <Ionicons name={optionIcon} size={20} color={iconColor} />
                       <Text style={textStyle}>{option}</Text>
                     </Pressable>
                   );

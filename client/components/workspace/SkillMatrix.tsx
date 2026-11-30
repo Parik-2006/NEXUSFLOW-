@@ -20,6 +20,7 @@ const SHORT: Record<string, string> = { frontend: "FE", backend: "BE", devops: "
 
 export type SkillMatrixMember = {
   userId: string;
+  _id?: string; // legacy subdocument id
   name?: string;
   avatar?: string;
   role?: string;
@@ -56,8 +57,8 @@ export default function SkillMatrix({
       {members.map((m, idx) => {
         const name = m.name || "Member";
         const top = SKILLS.map((k) => ({ k, v: m.skills?.[k] ?? 5 })).sort((a, b) => b.v - a.v)[0];
-        const mKey = m.userId || (m as any)._id || `m_${idx}`;
-        const mUserId = (m.userId || (m as any)._id)?.toString();
+        const mKey = m.userId || m._id || `m_${idx}`;
+        const mUserId = (m.userId || m._id)?.toString();
 
         // Strict self-ownership check
         const isSelf = Boolean(

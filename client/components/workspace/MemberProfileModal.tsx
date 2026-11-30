@@ -81,7 +81,7 @@ export default function MemberProfileModal({
       return;
     }
 
-    const mId = member.userId || (member as any)._id;
+    const mId = member.userId || member._id;
     if (!mId) return;
 
     let active = true;

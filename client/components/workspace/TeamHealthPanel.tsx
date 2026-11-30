@@ -8,6 +8,7 @@ import { colors, spacing, radius, font } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import { getSocket } from "@/services/socket";
 import { errorMessage } from "../../types/api";
+import { iconName } from "../../types/ui";
 
 const API = API_BASE_URL;
 
@@ -224,7 +225,7 @@ export default function TeamHealthPanel({
                 <View key={key} style={s.dimItem}>
                   <View style={s.dimHeader}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                      <Ionicons name={icon as any} size={15} color={colors.textMuted} />
+                      <Ionicons name={iconName(icon)} size={15} color={colors.textMuted} />
                       <Text style={[font.body, { fontWeight: "600" }]}>{label}</Text>
                     </View>
                     <Text style={[font.body, { fontWeight: "800", color: dimColor }]}>{dimScore}%</Text>

@@ -26,6 +26,7 @@ import {
   WATERFALL_WORKFLOW_SEQUENCE,
   WaterfallTabGuide,
 } from "@/constants/waterfallGuideData";
+import { iconName } from "../types/ui";
 
 interface Props {
   visible: boolean;
@@ -56,7 +57,7 @@ export default function WaterfallGuideModal({
 
   const handleOpenDocs = () => {
     onClose();
-    router.push("/docs?section=methodologies&guide=waterfall" as any);
+    router.push("/docs?section=methodologies&guide=waterfall");
   };
 
   return (
@@ -144,7 +145,7 @@ export default function WaterfallGuideModal({
                         style={[s.tabPill, active && s.tabPillActive]}
                       >
                         <Ionicons
-                          name={tab.icon as any}
+                          name={iconName(tab.icon)}
                           size={15}
                           color={active ? "#fff" : colors.textMuted}
                         />
@@ -161,7 +162,7 @@ export default function WaterfallGuideModal({
                   <View style={s.tabCardHeader}>
                     <View style={s.tabCardTitleRow}>
                       <View style={s.tabBadgeIcon}>
-                        <Ionicons name={activeTabGuide.icon as any} size={18} color={colors.primary} />
+                        <Ionicons name={iconName(activeTabGuide.icon)} size={18} color={colors.primary} />
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={font.h2}>{activeTabGuide.tabName} Tab</Text>
@@ -231,7 +232,7 @@ export default function WaterfallGuideModal({
                         {activeTabGuide.subTabs.map((st) => (
                           <View key={st.key} style={s.subTabCard}>
                             <View style={s.subTabHeader}>
-                              <Ionicons name={st.icon as any} size={16} color={colors.primary} />
+                              <Ionicons name={iconName(st.icon)} size={16} color={colors.primary} />
                               <Text style={s.subTabTitle}>{st.name}</Text>
                             </View>
                             <Text style={s.subTabPurpose}>{st.purpose}</Text>

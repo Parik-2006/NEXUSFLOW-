@@ -20,6 +20,7 @@ import NotificationCenter from "@/components/NotificationCenter";
 import { useDashboardSummary } from "@/hooks/useDashboardSummary";
 import { getItem } from "@/utils/storage";
 import { colors, radius, spacing, font, layout } from "@/theme";
+import { iconName } from "../../types/ui";
 
 const QUICK = [
   { tab: "tasks", icon: "list-outline", label: "Tasks", color: colors.greedy },
@@ -74,7 +75,7 @@ export default function Dashboard() {
   };
 
   const open = (teamId: string, tab?: string) =>
-    router.push(`/team/${teamId}${tab ? `?tab=${tab}` : ""}` as any);
+    router.push({ pathname: "/team/[teamId]", params: tab ? { teamId, tab } : { teamId } });
 
   const currentUserId = (user?._id || user?.id)?.toString();
   const isTeamOwner = (t: any) => Boolean(t.ownerId && currentUserId && t.ownerId.toString() === currentUserId);
@@ -119,7 +120,7 @@ export default function Dashboard() {
             <View style={{ flex: 1 }} />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 }}>
               <Pressable
-                onPress={() => router.push("/docs" as any)}
+                onPress={() => router.push("/docs")}
                 hitSlop={8}
                 style={{
                   flexDirection: "row",
@@ -147,7 +148,7 @@ export default function Dashboard() {
                 onTeamsRefetch={handleTeamsRefetch}
               />
 
-              <Pressable onPress={() => router.push("/(tabs)/profile" as any)} hitSlop={8}>
+              <Pressable onPress={() => router.push("/(tabs)/profile")} hitSlop={8}>
                 <Avatar name={user?.name ?? "User"} size={46} image={user?.avatar || null} />
               </Pressable>
             </View>
@@ -224,7 +225,7 @@ export default function Dashboard() {
                 {ONBOARD.map((step, i) => (
                   <View key={step.title} style={s.step}>
                     <View style={s.stepNum}><Text style={s.stepNumTxt}>{i + 1}</Text></View>
-                    <View style={s.stepIcon}><Ionicons name={step.icon as any} size={18} color={colors.accentDark} /></View>
+                    <View style={s.stepIcon}><Ionicons name={iconName(step.icon)} size={18} color={colors.accentDark} /></View>
                     <View style={{ flex: 1 }}>
                       <Text style={s.stepTitle}>{step.title}</Text>
                       <Text style={s.stepDesc}>{step.desc}</Text>
@@ -275,7 +276,7 @@ export default function Dashboard() {
                     <View style={s.quickRow}>
                       {QUICK.map((q) => (
                         <Pressable key={q.tab} style={s.quick} onPress={() => open(team._id, q.tab)}>
-                          <Ionicons name={q.icon as any} size={18} color={q.color} />
+                          <Ionicons name={iconName(q.icon)} size={18} color={q.color} />
                           <Text style={s.quickLabel}>{q.label}</Text>
                         </Pressable>
                       ))}

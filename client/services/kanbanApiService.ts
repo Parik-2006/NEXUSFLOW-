@@ -91,7 +91,7 @@ export async function replenishKanbanBacklog(targetId: string, taskIds: string[]
 }
 
 // ── 5. Tasks (Work Items) ───────────────────────────────────────────────────
-export async function createKanbanTask(targetId: string, taskData: any, token?: string | null) {
+export async function createKanbanTask(targetId: string, taskData: object, token?: string | null) {
   const res = await fetch(`${API}/api/kanban/tasks`, {
     method: "POST",
     headers: authHeaders(token),
@@ -104,7 +104,7 @@ export async function createKanbanTask(targetId: string, taskData: any, token?: 
   return res.json();
 }
 
-export async function updateKanbanTask(taskId: string, updates: any, token?: string | null) {
+export async function updateKanbanTask(taskId: string, updates: object, token?: string | null) {
   const res = await fetch(`${API}/api/kanban/tasks/${taskId}`, {
     method: "PATCH",
     headers: authHeaders(token),
@@ -199,7 +199,7 @@ export async function fetchKanbanPolicies(targetId: string, token?: string | nul
   return res.json();
 }
 
-export async function updateKanbanPolicies(targetId: string, updates: any, token?: string | null) {
+export async function updateKanbanPolicies(targetId: string, updates: object, token?: string | null) {
   const res = await fetch(`${API}/api/kanban/policies/${targetId}`, {
     method: "PUT",
     headers: authHeaders(token),
@@ -248,7 +248,7 @@ export async function fetchKanbanContinuousDelivery(targetId: string, token?: st
 }
 
 // ── 12. Change Impact Simulation ────────────────────────────────────────────
-export async function simulateKanbanChangeImpact(targetId: string, simulationData: any, token?: string | null) {
+export async function simulateKanbanChangeImpact(targetId: string, simulationData: object, token?: string | null) {
   const res = await fetch(`${API}/api/kanban/change-impact/${targetId}`, {
     method: "POST",
     headers: authHeaders(token),

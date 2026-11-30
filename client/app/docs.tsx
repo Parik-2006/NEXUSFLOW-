@@ -18,6 +18,7 @@ import {
   isMethodologyAllowedForNewProjects,
   MethodologyType,
 } from "@/utils/methodologyConfig";
+import { iconName } from "../types/ui";
 
 type SectionKey =
   | "getting-started"
@@ -607,7 +608,7 @@ function MethodologiesSection({ initialGuide }: { initialGuide?: string }) {
                     style={[s.tabPillBtn, isActive && s.tabPillBtnActive]}
                   >
                     <Ionicons
-                      name={tab.icon as any}
+                      name={iconName(tab.icon)}
                       size={15}
                       color={isActive ? "#fff" : colors.textMuted}
                     />
@@ -638,7 +639,7 @@ function MethodologiesSection({ initialGuide }: { initialGuide?: string }) {
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                   <View style={{ width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }}>
-                    <Ionicons name={activeTabGuide.icon as any} size={20} color={colors.primary} />
+                    <Ionicons name={iconName(activeTabGuide.icon)} size={20} color={colors.primary} />
                   </View>
                   <View>
                     <Text style={font.h3}>{activeTabGuide.tabName} Tab</Text>
@@ -708,7 +709,7 @@ function MethodologiesSection({ initialGuide }: { initialGuide?: string }) {
                       <View key={sub.key} style={s.subTabCard}>
                         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
                           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                            <Ionicons name={sub.icon as any} size={18} color={colors.primary} />
+                            <Ionicons name={iconName(sub.icon)} size={18} color={colors.primary} />
                             <Text style={[s.bold, { fontSize: 14 }]}>{sub.name}</Text>
                           </View>
                           <Badge label={sub.key.toUpperCase()} color={colors.primary} bg={colors.primarySoft} />

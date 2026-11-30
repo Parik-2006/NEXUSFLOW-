@@ -16,6 +16,7 @@ import { View, Text, StyleSheet, Modal, ScrollView, Pressable } from "react-nati
 import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, radius, font } from "@/theme";
 import { CLASSIC_GUIDE_STEPS, DAA_ALGORITHMS, type ClassicGuideStep } from "@/constants/classicGuideData";
+import { iconName } from "../types/ui";
 
 interface ClassicGuideModalProps {
   visible: boolean;
@@ -142,7 +143,7 @@ export default function ClassicGuideModal({
                 <View style={[s.stepHeroCard, { borderLeftColor: step.color }]}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                     <View style={[s.stepIconBox, { backgroundColor: step.color + "18" }]}>
-                      <Ionicons name={step.icon as any} size={22} color={step.color} />
+                      <Ionicons name={iconName(step.icon)} size={22} color={step.color} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={s.stepHeroTitle}>{step.title}</Text>

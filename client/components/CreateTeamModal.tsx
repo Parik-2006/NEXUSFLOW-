@@ -145,6 +145,7 @@ const DESC_MAX = 10000;
 // FIX A: EXAMPLE PROJECT TEMPLATES (with 1,200+ char descriptions)
 // ══════════════════════════════════════════════════════════════════════════════
 import { PROJECT_TEMPLATES, type ProjectTemplate } from "@/constants/projectTemplates";
+import { iconName } from "../types/ui";
 export { PROJECT_TEMPLATES, type ProjectTemplate };
 
 
@@ -559,7 +560,7 @@ export default function CreateTeamModal({ visible, onClose, onCreate }: {
                       onPress={() => selectTemplate(tpl)}
                     >
                       <View style={s.templateCardHeader}>
-                        <Ionicons name={tpl.domainIcon as any} size={18} color={isSelected ? colors.primary : colors.accentDark} />
+                        <Ionicons name={iconName(tpl.domainIcon)} size={18} color={isSelected ? colors.primary : colors.accentDark} />
                         <Text style={[s.templateCardTitle, isSelected && { color: colors.primary }]}>{tpl.title}</Text>
                         {isSelected && <Ionicons name="checkmark-circle" size={18} color={colors.primary} />}
                       </View>
@@ -599,7 +600,7 @@ export default function CreateTeamModal({ visible, onClose, onCreate }: {
                     onPress={() => setDomain(d.id)}
                     style={[s.domainPill, active && s.domainPillOn]}
                   >
-                    <Ionicons name={d.icon as any} size={14} color={active ? "#fff" : colors.textMuted} />
+                    <Ionicons name={iconName(d.icon)} size={14} color={active ? "#fff" : colors.textMuted} />
                     <Text style={[s.domainPillTxt, active && { color: "#fff", fontWeight: "700" }]}>{d.label}</Text>
                   </Pressable>
                 );
@@ -773,7 +774,7 @@ export default function CreateTeamModal({ visible, onClose, onCreate }: {
             return (
               <Pressable key={r.key} onPress={() => { setRole(r.key); setSelectedCapabilities([]); setCapabilityAttempts({}); }} style={[s.roleCard, on && s.roleCardOn]}>
                 <View style={[s.roleIcon, on && { backgroundColor: colors.primary }]}>
-                  <Ionicons name={r.icon as any} size={18} color={on ? "#fff" : colors.primary} />
+                  <Ionicons name={iconName(r.icon)} size={18} color={on ? "#fff" : colors.primary} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.roleLabel}>{r.label}</Text>

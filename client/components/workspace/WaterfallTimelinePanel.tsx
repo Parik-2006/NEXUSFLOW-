@@ -347,7 +347,7 @@ export default function WaterfallTimelinePanel({ teamId, projectId, onNavigatePl
                 label: t.phase || "Phase",
                 color: colors.primary,
               };
-              const cpmKey = t._id || (t as any).id || `cpm-${idx}`;
+              const cpmKey = t._id || t.id || `cpm-${idx}`;
               return (
                 <React.Fragment key={cpmKey}>
                   <View style={[s.cpmChainItem, t.status === "done" && s.cpmChainItemDone]}>
@@ -466,7 +466,7 @@ export default function WaterfallTimelinePanel({ teamId, projectId, onNavigatePl
                     const assignee = memberMap.get(t.assignedTo || "") || "Unassigned";
                     const pKeyTier = taskPriorityKey(t);
                     const tier = PRIORITY_META[pKeyTier];
-                    const taskKey = t._id || (t as any).id || `gantt-${pKey}-${idx}`;
+                    const taskKey = t._id || t.id || `gantt-${pKey}-${idx}`;
 
                     return (
                       <Pressable

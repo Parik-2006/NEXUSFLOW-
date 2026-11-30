@@ -20,6 +20,7 @@ import { colors, spacing, radius } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import type { PendingInvitation, UseInvitationsResult } from "@/hooks/useInvitations";
 import { errorMessage } from "../types/api";
+import { iconName } from "../types/ui";
 
 const SEV_META: Record<Severity, { color: string; bg: string }> = {
   critical: { color: colors.danger, bg: colors.dangerSoft },
@@ -189,7 +190,7 @@ export default function NotificationCenter({
               const m = SEV_META[r.severity];
               return (
                 <View key={r.id} style={[s.item, { backgroundColor: m.bg }]}>
-                  <Ionicons name={r.icon as any} size={18} color={m.color} />
+                  <Ionicons name={iconName(r.icon)} size={18} color={m.color} />
                   <View style={{ flex: 1 }}>
                     <Text style={[s.itemTitle, { color: m.color }]}>{r.title}</Text>
                     <Text style={s.itemMsg}>{r.message}</Text>
