@@ -69,6 +69,8 @@ let CFG = aiConfig();
 export const aiDeps = {
   fetch: (...args) => fetch(...args),
   now: () => Date.now(),
+  /** Phase 5.1: membership re-check before AI output is returned (injectable for DB-less unit tests). */
+  verifyScope: (scope) => scopeStillAuthorized(scope),
 };
 
 // Phase 5: limits, breakers, cache and coalescing go through the coordinator
@@ -303,6 +305,7 @@ export async function omniRouteGenerate(rawOpts = {}) {
       });
       const hit = await aiCoordinator.cacheGet(cacheKey);
       if (hit) {
+        if (!(await aiDeps.verifyScope(scope))) return revoked(finish, meta);
         meta.source = "cache"; meta.status = "ok"; meta.cache = "hit";
         return finish({ ...hit, cached: true });
       }
@@ -312,9 +315,12 @@ export async function omniRouteGenerate(rawOpts = {}) {
       meta.cache = shared ? "shared" : "miss";
       if (result.status === "canceled") { meta.status = "canceled"; meta.errorCode = "AI_CANCELED"; }
       if (shared) { meta.source = result.cached ? "cache" : result.content ? "provider" : meta.source; meta.status = result.content ? "ok" : result.status; }
+      if (result.content && !(await aiDeps.verifyScope(scope))) return revoked(finish, meta);
       return finish(result);
     }
-    return finish(await runAttempts(candidates, norm, opts, meta, requestId, operation, json));
+    const direct = await runAttempts(candidates, norm, opts, meta, requestId, operation, json);
+    if (direct.content && !(await aiDeps.verifyScope(scope))) return revoked(finish, meta);
+    return finish(direct);
   } catch (err) {
     if (err instanceof CoordinationUnavailableError) return coordinationDown();
     throw err;
@@ -322,6 +328,28 @@ export async function omniRouteGenerate(rawOpts = {}) {
     await lease?.release?.();
   }
 }
+
+/**
+ * Phase 5.1 (Task 8): access may be revoked while a provider call (or a wait on
+ * another instance's in-flight call) is in progress. Before any AI content is
+ * returned, confirm the requesting user is still an active member of the
+ * scoped workspace; otherwise the result is discarded (never returned).
+ */
+export async function scopeStillAuthorized(scope = {}) {
+  if (!scope?.userId || !scope?.teamId) return true; // unscoped calls are authorized by their caller
+  const Team = mongoose.models.Team;
+  if (!Team || mongoose.connection.readyState !== 1) return false; // cannot verify -> fail closed
+  const uid = String(scope.userId);
+  const team = await Team.findOne(
+    { _id: String(scope.teamId), $or: [{ ownerId: uid }, { "members.userId": uid }] },
+    { _id: 1 },
+  ).lean().catch(() => null);
+  return Boolean(team);
+}
+const revoked = (finish, meta) => {
+  meta.status = "access_revoked"; meta.errorCode = "AI_ACCESS_REVOKED"; meta.source = "unavailable";
+  return finish(unavailable("access_revoked", "You no longer have access to this workspace."));
+};
 
 function stripMeta(r) {
   const { meta, ...rest } = r;

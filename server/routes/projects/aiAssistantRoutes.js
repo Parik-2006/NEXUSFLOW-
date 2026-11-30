@@ -222,6 +222,8 @@ export function register(router) {
         user: req.user,  
         clientRequestId,  
       });  
+      // Phase 5.1 (Task 8): re-authorize after the AI await (access may have been revoked meanwhile).
+      if (!(await findProject(req.params.projectId, res, req.user))) return;
     
       res.json({  
         success: true,  

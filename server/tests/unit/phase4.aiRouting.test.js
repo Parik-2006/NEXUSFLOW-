@@ -43,7 +43,10 @@ function mockFetch(behaviour) {
 }
 const waitAbort = (signal) => new Promise((_, rej) => signal.addEventListener("abort", () => rej(signal.reason ?? new DOMException("aborted", "AbortError")), { once: true }));
 
-beforeEach(async () => { calls = []; R.aiDeps.now = () => Date.now(); await R.resetAiRoutingState({ env: { AI_REQUEST_DEADLINE_MS: "25000" } }); });
+beforeEach(async () => { calls = []; R.aiDeps.now = () => Date.now();
+  // Phase 5.1: no database in these unit tests; membership re-check is covered by
+  // tests/security/phase51.aiContext.test.js against a real (isolated) database.
+  R.aiDeps.verifyScope = async () => true; await R.resetAiRoutingState({ env: { AI_REQUEST_DEADLINE_MS: "25000" } }); });
 after(() => { R.aiDeps.fetch = realFetch; R.stopAiBackground(); });
 
 describe("Task 1 — verified registry", () => {

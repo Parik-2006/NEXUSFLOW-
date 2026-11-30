@@ -64,7 +64,19 @@ const SECRET_PATTERNS = [
   /\.npmrc$/i,
   /\.dockercfg$/i,
   /\.aws/i,
+  // Phase 5.1 (Task 8): further credential / auth-database / backup files
+  /^\.netrc$/i,
+  /^\.git-credentials$/i,
+  /^\.pgpass$/i,
+  /^\.htpasswd$/i,
+  /^secrets?(\.[\w-]+)*\.(json|ya?ml|toml|ini|env)$/i,
+  /\.(kdbx|keystore|jks|p8|asc|ovpn|gpg)$/i,
+  /terraform\.tfstate/i,
+  /^kubeconfig/i,
+  /\.(sql|dump|bak|backup|sqlite3?|db)$/i,
 ];
+
+const SENSITIVE_DIRS = new Set([".aws", ".ssh", ".gnupg", ".docker", ".kube", ".azure", ".gcloud", "secrets"]);
 
 function isSecretOrBinary(path) {
   const normalized = path.replace(/\\/g, "/");
@@ -72,6 +84,8 @@ function isSecretOrBinary(path) {
   for (const part of parts) {
     if (EXCLUDED_DIRS.has(part)) return true;
   }
+  // Phase 5.1 (Task 8): credential directories (e.g. .aws/credentials, .ssh/config).
+  if (parts.slice(0, -1).some((p) => SENSITIVE_DIRS.has(p.toLowerCase()))) return true;
   const filename = parts[parts.length - 1];
   for (const pattern of SECRET_PATTERNS) {
     if (pattern.test(filename)) return true;
@@ -353,3 +367,6 @@ export default {
   indexRepositoryForProject,
   getRepositoryIntelligence,
 };
+
+// Phase 5.1 (Task 8): exported for exclusion tests.
+export { isSecretOrBinary };

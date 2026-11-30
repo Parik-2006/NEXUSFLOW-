@@ -620,6 +620,9 @@ router.post("/projects/:projectId/context/query", requireAuth, async (req, res) 
       userId,
       query: query || "",
     });
+    // Phase 5.1 (Task 8): access may have been revoked during generation.
+    const stillAllowed = await verifyProjectAccess(projectId, userId, res);
+    if (!stillAllowed) return;
 
     res.json({
       success: true,
