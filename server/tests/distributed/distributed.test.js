@@ -43,6 +43,7 @@ async function startNode(name, extraEnv = {}) {
       COORDINATION_STORE: "mongo", SOCKET_ADAPTER: "mongo", GEMINI_API_KEY: "mock-gemini-key",
       GROQ_API_KEY: "", OPENROUTER_API_KEY: "", FRONTEND_URL: "http://localhost:8081",
       AI_USER_REQUESTS_PER_MINUTE: "3", AI_WORKSPACE_REQUESTS_PER_MINUTE: "100", AI_USER_CONCURRENT_REQUESTS: "1",
+      GRAPH_RECONCILE_INTERVAL_MS: "1000", GRAPH_LEASE_MS: "3000",
       ...extraEnv,
     },
     stdio: ["ignore", "pipe", "pipe", "ipc"],
@@ -464,5 +465,83 @@ describe("Phase 5.1 — cross-instance browser sessions", () => {
     assert.equal(a.status, 200);
     assert.equal(b.status, 200);
     assert.equal(Boolean(cookieOf(a)) + Boolean(cookieOf(b)), 1, "single CAS winner across instances");
+  });
+});
+
+describe("Phase 5.1 — durable task-graph reconciliation across instances", () => {
+  const TaskModel = async () => (await import("../../models/Task.js")).default;
+  async function expectedCounts(teamId) {
+    const Task = await TaskModel();
+    const tasks = await Task.collection.find({ teamId: new mongoose.Types.ObjectId(teamId), archivedAt: null }).toArray();
+    const ids = new Set(tasks.map((t) => String(t._id)));
+    const inDeg = new Map(), outDeg = new Map();
+    for (const t of tasks) {
+      const pre = new Set((t.dependencies || []).map(String).filter((d) => d !== String(t._id) && ids.has(d)));
+      inDeg.set(String(t._id), pre.size);
+      for (const d of pre) outDeg.set(d, (outDeg.get(d) || 0) + 1);
+    }
+    return tasks.map((t) => ({ id: String(t._id), expected: [inDeg.get(String(t._id)) || 0, outDeg.get(String(t._id)) || 0], actual: [t.dependencyCount ?? 0, t.dependentCount ?? 0] }));
+  }
+  const allExact = (rows) => rows.every((r) => r.expected[0] === r.actual[0] && r.expected[1] === r.actual[1]);
+  async function waitExact(teamId, ms = 8000) {
+    const end = Date.now() + ms;
+    let rows;
+    while (Date.now() < end) { rows = await expectedCounts(teamId); if (allExact(rows)) return rows; await new Promise((r) => setTimeout(r, 250)); }
+    return rows;
+  }
+  async function seed(label, n = 8) {
+    const owner = await fixtures.createUser(`Graph ${label}`);
+    const W = await fixtures.createWorkspace(`G${label}`, { owner });
+    const Task = await TaskModel();
+    const extra = await Task.create(Array.from({ length: n - 2 }, (_, i) => ({ teamId: W.teamId, projectId: W.projectId, title: `${label} t${i + 3}` })));
+    return { owner, W, ids: [...W.taskIds, ...extra.map((t) => String(t._id))] };
+  }
+
+  test("concurrent dependency edits on both instances converge to exact counts", async () => {
+    const { owner, W, ids } = await seed("Concurrent");
+    const edges = [];
+    for (let i = 1; i < ids.length; i++) for (let j = 0; j < i; j += 2) edges.push([ids[i], ids[j]]); // acyclic: later depends on earlier
+    const results = await Promise.all(edges.map(([t, d], k) => call(k % 2 ? "B" : "A", "POST", `/api/teams/${W.teamId}/tasks/${t}/dependencies`, { token: owner.token, body: { dependsOn: d } })));
+    assert.ok(results.every((r) => r.status < 300), JSON.stringify(results.map((r) => r.status)));
+    const rows = await waitExact(W.teamId);
+    assert.ok(allExact(rows), JSON.stringify(rows.filter((r) => String(r.expected) !== String(r.actual))));
+    const g = await call("A", "GET", `/api/teams/${W.teamId}/dependency-graph`, { token: owner.token });
+    assert.equal(g.body.graphConsistency.consistent, true);
+  });
+
+  test("crash gap: a committed mutation with NO recompute request is reconciled without any further mutation", async () => {
+    const { W, ids } = await seed("Crash", 4);
+    await waitExact(W.teamId);
+    const Task = await TaskModel();
+    // Simulate a process dying after commit and before its recompute: raw write, no hooks.
+    await Task.collection.updateOne({ _id: new mongoose.Types.ObjectId(ids[3]) }, { $set: { dependencies: [new mongoose.Types.ObjectId(ids[0]), new mongoose.Types.ObjectId(ids[1])], updatedAt: new Date() } });
+    assert.equal(allExact(await expectedCounts(W.teamId)), false, "stale right after the raw write");
+    const rows = await waitExact(W.teamId, 10_000);
+    assert.ok(allExact(rows), "reconciler repaired the counts");
+  });
+
+  test("an abandoned lease (crashed worker) on a dirty workspace is taken over after expiry", async () => {
+    const { W, ids } = await seed("Lease", 4);
+    await waitExact(W.teamId);
+    const Task = await TaskModel();
+    await Task.collection.updateOne({ _id: new mongoose.Types.ObjectId(ids[2]) }, { $set: { dependencies: [new mongoose.Types.ObjectId(ids[0])] } }); // no updatedAt bump
+    await mongoose.connection.db.collection("coord_graph_state").updateOne(
+      { _id: W.teamId }, { $inc: { revision: 1 }, $set: { leaseToken: "dead-worker", leaseUntil: new Date(Date.now() + 1500) } }, { upsert: true });
+    const rows = await waitExact(W.teamId, 10_000);
+    assert.ok(allExact(rows), "taken over after the dead lease expired");
+    const st = await mongoose.connection.db.collection("coord_graph_state").findOne({ _id: W.teamId });
+    assert.ok(st.reconciledRevision >= st.revision);
+  });
+
+  test("fencing: a worker that lost its lease does not write", async () => {
+    const { reconcileRecompute } = await import("../../services/taskGraphService.js");
+    const { W, ids } = await seed("Fence", 3);
+    await waitExact(W.teamId);
+    const Task = await TaskModel();
+    await Task.collection.updateOne({ _id: new mongoose.Types.ObjectId(ids[1]) }, { $set: { dependencies: [new mongoose.Types.ObjectId(ids[0])] } });
+    const r = await reconcileRecompute(W.teamId, { fence: async () => false });
+    assert.equal(r.fenced, true);
+    const t = await Task.collection.findOne({ _id: new mongoose.Types.ObjectId(ids[1]) });
+    assert.equal(t.dependencyCount ?? 0, 0, "no write from the fenced worker");
   });
 });
