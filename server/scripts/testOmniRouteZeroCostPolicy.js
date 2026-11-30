@@ -30,9 +30,32 @@ import {
   omniRouteGenerate,
   executeGeminiFree,
   executeOpenRouterFree,
+  aiDeps,
 } from "../services/omniRoute.js";
 import { orchestrateCopilotChat } from "../services/aiOrchestrator.js";
 import { generateDeterministicCopilotAnswer } from "../services/projectIntelligence.js";
+
+// Phase 5: never contact a live provider by default. Live mode needs BOTH the
+// --live flag and NEXUSFLOW_ALLOW_LIVE_AI=1 (operator-authorised smoke test).
+// This standalone script has no database, so it uses the single-instance
+// coordination mode explicitly.
+process.env.COORDINATION_STORE ||= "memory";
+const LIVE = process.argv.includes("--live") && process.env.NEXUSFLOW_ALLOW_LIVE_AI === "1";
+const HAD_REAL_KEYS = Boolean(process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY);
+let mockProviderCalls = 0;
+if (!LIVE) {
+  if (!process.env.GEMINI_API_KEY) process.env.GEMINI_API_KEY = "mock-gemini-key-not-real";
+  aiDeps.fetch = async (url) => {
+    mockProviderCalls++;
+    if (!String(url).includes("generativelanguage.googleapis.com")) throw new Error("mock: only the Gemini route is simulated");
+    return {
+      ok: true, status: 200, headers: { get: () => null },
+      json: async () => ({ candidates: [{ content: { parts: [{ text: "[mocked provider] ESP32-based grounded answer for this project context, citing the stored hardware decision." }] } }], usageMetadata: { totalTokenCount: 2 } }),
+      text: async () => "",
+    };
+  };
+}
+console.log(LIVE ? "MODE: LIVE provider calls (operator-authorised)" : "MODE: mocked provider (no network); PASS here is not live connectivity");
 
 let passed = 0;
 let failed = 0;
@@ -184,17 +207,25 @@ async function runCostPolicyTests() {
   const geminiKey = process.env.GEMINI_API_KEY || "";
   const openRouterKey = process.env.OPENROUTER_API_KEY || "";
 
-  assert(
-    geminiKey.length > 10 && openRouterKey.length > 10,
-    "GEMINI_API_KEY and OPENROUTER_API_KEY loaded securely from server .env"
-  );
+  // Phase 5: whether keys exist is an ENVIRONMENT precondition (local .env),
+  // not a zero-cost policy property. In CI / clean checkouts no keys exist by
+  // design, so this check is reported as SKIPPED there instead of failing; the
+  // policy checks below (no paid key patterns) always run.
+  if (!HAD_REAL_KEYS) {
+    console.log("  ⏭️  SKIP: no provider keys configured (environment check only; expected in CI)");
+  } else {
+    assert(
+      geminiKey.length > 10 && openRouterKey.length > 10,
+      "GEMINI_API_KEY and OPENROUTER_API_KEY loaded securely from server .env"
+    );
+  }
   assert(
     !geminiKey.includes("sk-proj") && !openRouterKey.includes("sk-proj"),
     "No paid OpenAI keys configured in server environment"
   );
 
   // ── TEST 13: Live OmniRoute Copilot Multi-Intent Grounding ─────────────────
-  console.log("\n[TEST 13] Live OmniRoute Multi-Intent Project Copilot Tests");
+  console.log("\n[TEST 13] OmniRoute Multi-Intent Project Copilot Tests (" + (LIVE ? "LIVE" : "mocked provider") + ")");
 
   const testPrompts = [
     { intent: "hardware", q: "What hardware do I need for this IoT project?" },
