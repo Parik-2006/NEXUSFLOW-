@@ -208,6 +208,28 @@ export function reachableFrom(adjList, start) {
 }
 
 /**
+ * Phase 5.1: number of tasks reachable from `start`, counted only up to `cap`
+ * (BFS stops as soon as `cap` distinct descendants are found).
+ * min(|reachableFrom(start)|, cap) === boundedReachCount(start, cap) exactly.
+ * O(min(V+E, cap·Δ)) per vertex, where Δ is the maximum out-degree.
+ */
+export function boundedReachCount(adjList, start, cap) {
+  if (cap <= 0) return 0;
+  const seen = new Set([start]);
+  const queue = [start];
+  let count = 0;
+  for (let h = 0; h < queue.length; h++) {
+    for (const v of adjList.get(queue[h]) ?? []) {
+      if (!seen.has(v)) {
+        seen.add(v); queue.push(v);
+        if (++count >= cap) return cap;
+      }
+    }
+  }
+  return count;
+}
+
+/**
  * Tarjan SCC restricted to `nodes`; returns components that are real cycles
  * (size > 1, or a self-loop). Iterative. O(V + E).
  */
@@ -355,7 +377,7 @@ export function executionWaves(adjList, inDegree, opts = {}) {
  * vertex only when `withReach` is true; bounded by `maxReachNodes`).
  * @returns Map<id, { prerequisites, dependents, downstreamReach, depth }>
  */
-export function dependencyMetrics(tasks, { withReach = true, maxReachNodes = 2000 } = {}) {
+export function dependencyMetrics(tasks, { withReach = true, maxReachNodes = 2000, reachCap = null } = {}) {
   const g = buildGraph(tasks);
   const metrics = new Map();
   for (const id of g.adjList.keys()) {
@@ -365,6 +387,10 @@ export function dependencyMetrics(tasks, { withReach = true, maxReachNodes = 200
   if (waves.valid) for (const [id, lvl] of Object.entries(waves.levels)) metrics.get(id).depth = lvl;
   if (withReach && g.adjList.size <= maxReachNodes) {
     for (const id of g.adjList.keys()) metrics.get(id).downstreamReach = reachableFrom(g.adjList, id).size;
+  } else if (withReach && Number.isInteger(reachCap) && reachCap > 0) {
+    // Phase 5.1: above the exact-reach bound, consumers that only use
+    // min(reach, reachCap) still get an exact value (no neutral fallback).
+    for (const id of g.adjList.keys()) metrics.get(id).cappedReach = boundedReachCount(g.adjList, id, reachCap);
   }
   return { metrics, graph: g, waves };
 }

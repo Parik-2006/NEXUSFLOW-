@@ -160,8 +160,20 @@ function riskFactor(task, ctx) {
 
 function depthFactor(task, ctx) {
   const m = ctx.metrics?.get(idOf(task));
-  if (!m || m.downstreamReach === null || m.downstreamReach === undefined) {
+  const exact = m && m.downstreamReach !== null && m.downstreamReach !== undefined;
+  if (!m || (!exact && !Number.isInteger(m.cappedReach))) {
     return { score: 50, neutral: true, reason: "No dependency graph available — neutral downstream score." };
+  }
+  if (!exact) {
+    // Phase 5.1: large graph (> exact-reach bound) — reach counted up to DEPTH_CAP,
+    // which yields exactly the same score as min(reach, DEPTH_CAP).
+    const r = m.cappedReach;
+    return {
+      score: (Math.min(r, DEPTH_CAP) / DEPTH_CAP) * 100,
+      detail: { downstreamReachAtLeast: r, reachCapped: r >= DEPTH_CAP, directDependents: m.dependents },
+      reason: r >= DEPTH_CAP ? `At least ${DEPTH_CAP} tasks transitively wait on this (${m.dependents} directly).`
+        : r === 0 ? "No other tasks wait on this — leaf node." : `${r} task${r !== 1 ? "s" : ""} transitively wait on this (${m.dependents} directly).`,
+    };
   }
   const reach = m.downstreamReach;
   return {
@@ -246,7 +258,7 @@ function prepareContext(context = {}) {
   ctx.weightErrors = resolved.errors;
   if (Array.isArray(context.allTasks) && context.allTasks.length) {
     const active = context.allTasks.filter((t) => !t.archivedAt);
-    const { metrics } = dependencyMetrics(active, { withReach: true });
+    const { metrics } = dependencyMetrics(active, { withReach: true, reachCap: DEPTH_CAP });
     ctx.metrics = metrics;
     ctx.taskById = new Map(active.map((t) => [idOf(t), t]));
   }
