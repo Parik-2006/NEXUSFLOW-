@@ -177,6 +177,10 @@ export const authLimits = {
   resetIp: createRateLimiter({
     keyPrefix: "reset-ip", windowMs: 15 * MIN, max: intFromEnv("RATE_LIMIT_RESET_IP_MAX", 10), keyFn: (r) => r.ip,
   }),
+  // Phase 5.1: web session refresh (normal use: one call per ~9 minutes per tab).
+  refreshIp: createRateLimiter({
+    keyPrefix: "refresh-ip", windowMs: 15 * MIN, max: intFromEnv("RATE_LIMIT_REFRESH_IP_MAX", 120), keyFn: (r) => r.ip,
+  }),
   oauthIp: createRateLimiter({
     keyPrefix: "oauth-ip", windowMs: 15 * MIN, max: intFromEnv("RATE_LIMIT_OAUTH_IP_MAX", 20), keyFn: (r) => r.ip,
   }),

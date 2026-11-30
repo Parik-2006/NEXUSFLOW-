@@ -11,6 +11,10 @@ import OAuthState from "../models/OAuthState.js";
 import AuthExchangeCode from "../models/AuthExchangeCode.js";
 import { sign, formatUser } from "../auth.js";
 import { authLimits } from "../utils/rateLimiter.js";
+import {
+  issueWebSession, rotateWebSession, revokeWebSession, revokeAllWebSessions,
+  clearRefreshCookie, requireSessionCsrf, wantsCookieSession, REFRESH_COOKIE,
+} from "../services/sessionService.js";
 import { validatePassword } from "../utils/passwordPolicy.js";
 import { sendPasswordResetEmail } from "../utils/mailer.js";
 import { logger } from "../utils/logger.js";
@@ -233,7 +237,9 @@ router.get("/auth/google/callback", authLimits.oauthIp, async (req, res) => {
 });
 
 // POST /api/auth/exchange { code, verifier } → { token, user, redirectPath }
-router.post("/auth/exchange", authLimits.oauthIp, async (req, res) => {
+// Phase 5.1: cookie sessions are CSRF/origin-guarded before the code is redeemed.
+const exchangeCsrf = (req, res, next) => (wantsCookieSession(req) ? requireSessionCsrf(req, res, next) : next());
+router.post("/auth/exchange", authLimits.oauthIp, exchangeCsrf, async (req, res) => {
   try {
     const code = String(req.body?.code || "");
     const verifier = String(req.body?.verifier || "");
@@ -251,6 +257,10 @@ router.post("/auth/exchange", authLimits.oauthIp, async (req, res) => {
     }
     const user = await User.findById(record.userId);
     if (!user) return res.status(400).json({ error: "Account not found.", code: "INVALID_EXCHANGE" });
+    if (wantsCookieSession(req)) {
+      const session = await issueWebSession(res, user);
+      return res.json({ success: true, ...session, user: formatUser(user), redirectPath: record.redirectPath || "/" });
+    }
     res.json({ success: true, token: sign(user), user: formatUser(user), redirectPath: record.redirectPath || "/" });
   } catch (err) {
     res.status(500).json({ error: "Sign-in exchange failed." });
@@ -274,6 +284,7 @@ router.post("/auth/forgot-password", authLimits.forgotIp, authLimits.forgotAccou
     const minutes = resetTtlMinutes();
     // Invalidate this user's older active tokens only (never other users').
     await PasswordReset.updateMany({ userId: user._id, used: false }, { $set: { used: true, usedAt: new Date() } });
+    await revokeAllWebSessions(user._id, "password_reset"); // Phase 5.1: browser refresh sessions (all instances)
     await PasswordReset.create({
       userId: user._id,
       tokenHash: sha256hex(token),
@@ -341,6 +352,35 @@ router.post("/auth/reset-password", authLimits.resetIp, async (req, res) => {
     logger.error("password_reset:failed", { reason: err?.message });
     res.status(500).json({ error: "Failed to reset password." });
   }
+});
+
+// ── Phase 5.1: web session refresh / logout (HttpOnly cookie, CSRF-guarded) ──
+router.post("/auth/refresh", authLimits.refreshIp, requireSessionCsrf, async (req, res) => {
+  try {
+    // No cookie at all = anonymous visitor (not an error): 204, nothing to restore.
+    if (!readCookie(req, REFRESH_COOKIE)) return res.status(204).end();
+    const r = await rotateWebSession(req, res);
+    if (!r.ok) {
+      clearRefreshCookie(res);
+      return res.status(401).json({ error: "Session expired. Please sign in again.", code: "SESSION_EXPIRED" });
+    }
+    res.set("Cache-Control", "no-store");
+    res.json({ success: true, token: r.token, user: r.user, expiresIn: r.expiresIn, sessionMode: "cookie" });
+  } catch (err) {
+    logger.error("session:refresh_failed", { category: err?.name });
+    res.status(503).json({ error: "Session service temporarily unavailable.", code: "SERVICE_UNAVAILABLE" });
+  }
+});
+
+router.post("/auth/logout", requireSessionCsrf, async (req, res) => {
+  try {
+    await revokeWebSession(req, "logout");
+  } catch (err) {
+    logger.warn("session:logout_revoke_failed", { category: err?.name });
+  }
+  clearRefreshCookie(res);
+  res.set("Cache-Control", "no-store");
+  res.json({ success: true });
 });
 
 export default router;

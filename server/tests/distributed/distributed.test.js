@@ -439,3 +439,30 @@ describe("Fail-closed when the shared store is unavailable", () => {
     }
   });
 });
+
+describe("Phase 5.1 — cross-instance browser sessions", () => {
+  const web = { "Content-Type": "application/json", Origin: "http://localhost:8081", "X-NexusFlow-CSRF": "1" };
+  const cookieOf = (res) => (res.headers.getSetCookie?.() || []).find((c) => c.startsWith("nf_rt="))?.split(";")[0] || null;
+  const post = (node, p, { body, cookie } = {}) => fetch(nodes[node].url + p, { method: "POST", headers: { ...web, ...(cookie ? { Cookie: cookie } : {}) }, body: body ? JSON.stringify(body) : undefined });
+
+  test("a session created on A refreshes on B; logout on B revokes it on A", async () => {
+    const u = await fixtures.createUser("Dist Cookie");
+    const login = await post("A", "/api/auth/login", { body: { email: u.user.email, password: "test-password-123", session: "cookie" } });
+    assert.equal(login.status, 200);
+    const c1 = cookieOf(login);
+    const r = await post("B", "/api/auth/refresh", { cookie: c1 });
+    assert.equal(r.status, 200, "rotation on another instance");
+    const c2 = cookieOf(r);
+    assert.equal((await post("B", "/api/auth/logout", { cookie: c2 })).status, 200);
+    assert.equal((await post("A", "/api/auth/refresh", { cookie: c2 })).status, 401, "revoked for every instance");
+  });
+
+  test("concurrent refreshes of one cookie on both instances: exactly one rotation, both answered", async () => {
+    const u = await fixtures.createUser("Dist Cookie Race");
+    const c1 = cookieOf(await post("A", "/api/auth/login", { body: { email: u.user.email, password: "test-password-123", session: "cookie" } }));
+    const [a, b] = await Promise.all([post("A", "/api/auth/refresh", { cookie: c1 }), post("B", "/api/auth/refresh", { cookie: c1 })]);
+    assert.equal(a.status, 200);
+    assert.equal(b.status, 200);
+    assert.equal(Boolean(cookieOf(a)) + Boolean(cookieOf(b)), 1, "single CAS winner across instances");
+  });
+});

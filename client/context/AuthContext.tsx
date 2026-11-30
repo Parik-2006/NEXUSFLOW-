@@ -8,13 +8,22 @@ import * as WebBrowser from "expo-web-browser";
 import { parseNativeCallback, base64UrlFromBytes, base64ToBase64Url, NATIVE_CALLBACK_PATH } from "../utils/googleNativeAuth";
 import type { User } from "../types/domain";
 import { readJson, apiErrorMessage, parseUser, parseAuthSession, isRecord } from "../types/api";
+import {
+  IS_WEB, sessionRequestInit, purgeLegacyWebCredentials, refreshWebSession, logoutWebSession,
+  msUntilExpiry, tokenLifetimeMs,
+} from "../utils/webSession";
 
 export type { User } from "../types/domain";
 
 const NATIVE_SCHEME = "nexusflow"; // app.json "scheme"; must match GOOGLE_NATIVE_REDIRECT_SCHEME
 
 const API = API_BASE_URL;
-const TOKEN_KEY = "nf_jwt";
+const TOKEN_KEY = "nf_jwt"; // native SecureStore only — never persisted on web (Phase 5.1)
+
+/** Native: persist in SecureStore. Web: the access token lives in memory only. */
+async function persistNativeToken(token: string) {
+  if (!IS_WEB) await setItem(TOKEN_KEY, token);
+}
 const GOOGLE_VERIFIER_KEY = "nf_google_verifier";
 
 function base64Url(bytes: Uint8Array): string {
@@ -50,6 +59,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Restore authenticated session on app launch / page reload
   const restoreSession = useCallback(async () => {
     try {
+      if (IS_WEB) {
+        purgeLegacyWebCredentials(); // earlier versions kept a 7-day JWT in localStorage
+        const session = await refreshWebSession();
+        if (session) {
+          setToken(session.token);
+          setUser(session.user);
+        }
+        return;
+      }
       const savedToken = await getItem(TOKEN_KEY);
       if (savedToken) {
         const res = await fetch(`${API}/api/me`, {
@@ -77,44 +95,76 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     restoreSession();
   }, [restoreSession]);
 
+  // Phase 5.1 (web): renew the short-lived access token at ~60 % of its lifetime
+  // and whenever the tab becomes visible/focused close to expiry (background
+  // tabs throttle timers). A failed refresh ends the session locally.
+  useEffect(() => {
+    if (!IS_WEB || !token) return undefined;
+    let cancelled = false;
+    const renew = async () => {
+      try {
+        const session = await refreshWebSession();
+        if (cancelled) return;
+        if (session) {
+          setToken(session.token);
+          setUser(session.user);
+        } else {
+          disconnectSocket();
+          setToken(null);
+          setUser(null);
+        }
+      } catch {
+        /* transient network error: retry on the next focus / timer */
+      }
+    };
+    const lifetime = tokenLifetimeMs(token) || 15 * 60_000;
+    const delay = Math.max(5_000, msUntilExpiry(token) - lifetime * 0.4);
+    const timer = setTimeout(renew, delay);
+    const onWake = () => {
+      if (document.visibilityState === "visible" && msUntilExpiry(token) < lifetime * 0.4) renew();
+    };
+    document.addEventListener("visibilitychange", onWake);
+    window.addEventListener("focus", onWake);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onWake);
+      window.removeEventListener("focus", onWake);
+    };
+  }, [token]);
+
   const signIn = useCallback(async (email: string, password: string) => {
-    const res = await fetch(`${API}/api/auth/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
-    });
+    const body = { email: email.trim().toLowerCase(), password };
+    const res = await fetch(`${API}/api/auth/login`, IS_WEB
+      ? sessionRequestInit({ ...body, session: "cookie" })
+      : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const data = await readJson(res);
     if (!res.ok) throw new Error(apiErrorMessage(data, "Login failed. Please check your credentials."));
     const session = parseAuthSession(data);
     if (!session) throw new Error("Unexpected response from the server. Please try again.");
-    await setItem(TOKEN_KEY, session.token);
+    await persistNativeToken(session.token);
     setToken(session.token);
     setUser(session.user);
   }, []);
 
   const signUp = useCallback(async (name: string, email: string, password: string, confirmPassword?: string) => {
-    const res = await fetch(`${API}/api/auth/signup`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-        password,
-        confirmPassword,
-      }),
-    });
+    const body = { name: name.trim(), email: email.trim().toLowerCase(), password, confirmPassword };
+    const res = await fetch(`${API}/api/auth/signup`, IS_WEB
+      ? sessionRequestInit({ ...body, session: "cookie" })
+      : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const data = await readJson(res);
     if (!res.ok) throw new Error(apiErrorMessage(data, "Registration failed. Please check the form."));
     const session = parseAuthSession(data);
     if (!session) throw new Error("Unexpected response from the server. Please try again.");
-    await setItem(TOKEN_KEY, session.token);
+    await persistNativeToken(session.token);
     setToken(session.token);
     setUser(session.user);
   }, []);
 
   const signOut = useCallback(async () => {
     disconnectSocket(); // never let the next user reuse this session's socket
-    await deleteItem(TOKEN_KEY);
+    if (IS_WEB) await logoutWebSession(); // revokes the refresh family + clears the HttpOnly cookie
+    else await deleteItem(TOKEN_KEY);
     setToken(null);
     setUser(null);
   }, []);
@@ -193,16 +243,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const verifier = await getItem(GOOGLE_VERIFIER_KEY);
     await deleteItem(GOOGLE_VERIFIER_KEY);
     if (!verifier) throw new Error("This sign-in did not start in this browser. Please try again.");
-    const res = await fetch(`${API}/api/auth/exchange`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, verifier }),
-    });
+    const res = await fetch(`${API}/api/auth/exchange`, IS_WEB
+      ? sessionRequestInit({ code, verifier, session: "cookie" })
+      : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, verifier }) });
     const data = await readJson(res);
     if (!res.ok) throw new Error(apiErrorMessage(data, "Google sign-in failed. Please try again."));
     const session = parseAuthSession(data);
     if (!session) throw new Error("Google sign-in failed. Please try again.");
-    await setItem(TOKEN_KEY, session.token);
+    await persistNativeToken(session.token);
     setToken(session.token);
     setUser(session.user);
     return session.redirectPath || "/";

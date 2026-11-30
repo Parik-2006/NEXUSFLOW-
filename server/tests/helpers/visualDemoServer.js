@@ -48,6 +48,18 @@ const W = await createWorkspace("Demo", { owner: demo, methodology: "WATERFALL" 
 }
 server.listen(4000, "127.0.0.1", () => console.log("API on :4000"));
 
+// Phase 5.1: DEMO_VERCEL_HEADERS=1 serves the export with the exact headers of
+// client/vercel.json (production API origin swapped for the local API) so the
+// CSP is exercised in browser tests.
+const vercelHeaders = (() => {
+  if (process.env.DEMO_VERCEL_HEADERS !== "1") return {};
+  const cfg = JSON.parse(fs.readFileSync(path.join(distDir, "..", "vercel.json"), "utf8"));
+  const out = {};
+  for (const h of cfg.headers?.[0]?.headers || []) {
+    out[h.key] = h.value.replace(/https:\/\/nexusflow-nxeg\.onrender\.com/g, "http://localhost:4000").replace(/wss:\/\/nexusflow-nxeg\.onrender\.com/g, "ws://localhost:4000");
+  }
+  return out;
+})();
 const types = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".ttf": "font/ttf", ".json": "application/json", ".css": "text/css", ".ico": "image/x-icon" };
 http
   .createServer((req, res) => {
@@ -63,10 +75,11 @@ http
     if (!file.startsWith(distDir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       file = path.join(distDir, "index.html"); // SPA fallback
     }
-    res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream" });
+    res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream", ...vercelHeaders });
     fs.createReadStream(file).pipe(res);
   })
   .listen(8081, "127.0.0.1", () => {
     console.log("WEB on :8081");
     console.log(`DEMO_TOKEN=${demo.token}`);
+    console.log(`DEMO_EMAIL=${demo.user.email}`); // password: test-password-123 (synthetic fixture)
   });

@@ -103,6 +103,26 @@ export function registerIdParams(router, names) {
   for (const n of names) router.param(n, objectIdParam(n.replace(/Id$/, "")));
 }
 
+// ── Security headers (Phase 5.1) ─────────────────────────────────────────────
+/**
+ * API responses are JSON consumed by fetch / XHR; they are never meant to be
+ * rendered or framed. HSTS only when running in production (HTTPS terminates
+ * at the host's proxy).
+ */
+export function apiSecurityHeaders(req, res, next) {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+  });
+  if (process.env.NODE_ENV === "production") res.set("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
+  res.removeHeader("X-Powered-By");
+  next();
+}
+
 // ── Response guard ───────────────────────────────────────────────────────────
 const INTERNAL_PATTERNS = [
   [/E11000|duplicate key/i, 409, "CONFLICT", "A record with these details already exists."],

@@ -74,14 +74,15 @@ export function assertAuthConfig() {
   return true;
 }
 
-export function sign(user) {
+/** sign(user, { expiresIn }) — expiresIn defaults to JWT_EXPIRES_IN (web sessions use a short TTL). */
+export function sign(user, { expiresIn = JWT_EXPIRES_IN } = {}) {
   const id = (user?._id || user?.id)?.toString();
   if (!isValidId(id)) throw new Error("Cannot sign a token without a valid user id.");
   // "tv" = the user's tokenVersion at issue time (Phase 2 session revocation).
   const tv = Number.isInteger(user.tokenVersion) ? user.tokenVersion : 0;
   return jwt.sign({ id, email: user.email, name: user.name, tv }, getSecret(), {
     algorithm: JWT_ALGORITHM,
-    expiresIn: JWT_EXPIRES_IN,
+    expiresIn,
   });
 }
 

@@ -27,7 +27,7 @@ import { registerAiOrchestrator } from "./socket/aiOrchestrator.js";
 import { registerProjectSyncHandlers } from "./socket/projectSyncHandlers.js"; // NEXUSFLOW 3.0 — Phase 10
 import { registerChatHandlers } from "./socket/chatHandlers.js";
 import { isSocketClusterPending } from "./utils/socketCluster.js";
-import { safeErrorResponses, jsonBodyParser, rejectUnsafeInput, findUnsafeInput } from "./utils/httpSafety.js";               // NEXUSFLOW 3.0 — Chat
+import { safeErrorResponses, jsonBodyParser, rejectUnsafeInput, findUnsafeInput, apiSecurityHeaders } from "./utils/httpSafety.js";               // NEXUSFLOW 3.0 — Chat
 import User from "./models/User.js";
 import Team from "./models/Team.js";
 import { sign, verify, verifySession, requireAuth, formatUser } from "./auth.js";
@@ -35,7 +35,13 @@ import { validatePassword } from "./utils/passwordPolicy.js";
 import { getAuthUserId } from "./utils/identity.js";
 import { logger } from "./utils/logger.js";            // NEXUSFLOW 3.0 — Phase 19
 import { authLimits, loginFailures, sendRateLimited, sendCoordinationUnavailable } from "./utils/rateLimiter.js";
-import { CoordinationUnavailableError } from "./services/coordination/sharedState.js"; // Phase 2 auth rate limits
+import { CoordinationUnavailableError } from "./services/coordination/sharedState.js";
+import { issueWebSession, requireSessionCsrf, wantsCookieSession, allowedOrigins } from "./services/sessionService.js";
+
+// Phase 5.1: web clients request an HttpOnly refresh-cookie session with
+// { session: "cookie" }; that path is CSRF/origin-guarded BEFORE credentials
+// are checked (prevents forced login). Native clients are unchanged.
+const cookieSessionGuard = (req, res, next) => (wantsCookieSession(req) ? requireSessionCsrf(req, res, next) : next()); // Phase 2 auth rate limits
 import { requestContextMiddleware } from "./utils/requestContext.js";
 import { healthRouter, dbAvailabilityGuard, sanitizedErrorHandler } from "./utils/appLifecycle.js";
 
@@ -60,6 +66,8 @@ export const app = express();
 app.use(cors({ origin: [FRONTEND_URL, "http://localhost:8081", "http://localhost:19006", "http://localhost:8082", "http://localhost:3000"], credentials: true }));
 // Phase 4: correlation id + client-disconnect signal, health endpoints (no
 // auth, no DB), and prompt 503s for database-dependent requests during outages.
+app.disable("x-powered-by");
+app.use(apiSecurityHeaders); // Phase 5.1
 app.use(requestContextMiddleware);
 app.use(healthRouter);
 app.use((req, res, next) => (req.path === "/" ? next() : dbAvailabilityGuard(req, res, next)));
@@ -116,6 +124,10 @@ const handleSignup = async (req, res) => {
       password: String(password),
     });
 
+    if (wantsCookieSession(req)) {
+      const session = await issueWebSession(res, user);
+      return res.status(201).json({ success: true, ...session, user: formatUser(user), message: "Account created successfully." });
+    }
     const token = sign(user);
     res.status(201).json({
       success: true,
@@ -129,8 +141,8 @@ const handleSignup = async (req, res) => {
   }
 };
 
-app.post("/api/auth/signup", authLimits.signupIp, handleSignup);
-app.post("/api/signup", authLimits.signupIp, handleSignup);
+app.post("/api/auth/signup", authLimits.signupIp, cookieSessionGuard, handleSignup);
+app.post("/api/signup", authLimits.signupIp, cookieSessionGuard, handleSignup);
 
 // POST /api/auth/login & POST /api/login
 const handleLogin = async (req, res) => {
@@ -162,6 +174,10 @@ const handleLogin = async (req, res) => {
     }
     await loginFailures.reset(failKey);
 
+    if (wantsCookieSession(req)) {
+      const session = await issueWebSession(res, user);
+      return res.json({ success: true, ...session, user: formatUser(user) });
+    }
     const token = sign(user);
     res.json({
       success: true,
@@ -174,8 +190,8 @@ const handleLogin = async (req, res) => {
   }
 };
 
-app.post("/api/auth/login", authLimits.loginIp, handleLogin);
-app.post("/api/login", authLimits.loginIp, handleLogin);
+app.post("/api/auth/login", authLimits.loginIp, cookieSessionGuard, handleLogin);
+app.post("/api/login", authLimits.loginIp, cookieSessionGuard, handleLogin);
 
 // GET /api/me — Returns fresh user profile for authenticated session
 app.get("/api/me", requireAuth, async (req, res) => {
@@ -275,6 +291,11 @@ io.use(async (socket, next) => {
   // Phase 5: while the cluster adapter is being attached, refuse handshakes
   // (the client reconnects) so no socket joins rooms on the wrong adapter.
   if (isSocketClusterPending()) return next(new Error("SERVICE_STARTING"));
+  // Phase 5.1: browsers always send Origin on the WebSocket handshake; reject
+  // foreign origins (the JWT below remains the real control). Native/server
+  // clients send no Origin.
+  const origin = socket.handshake.headers.origin;
+  if (origin && !allowedOrigins().includes(String(origin).replace(/\/+$/, ""))) return next(new Error("ORIGIN_REJECTED"));
   // Same session check as REST: signature + current tokenVersion (Phase 2).
   const payload = await verifySession(socket.handshake.auth?.token);
   if (!payload) return next(new Error("unauthorized"));
