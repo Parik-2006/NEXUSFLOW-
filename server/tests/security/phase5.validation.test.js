@@ -169,3 +169,18 @@ describe("socket payloads", () => {
     } finally { s.close(); }
   });
 });
+
+describe("Phase 5.1 — malformed URLs on the API", () => {
+  test("invalid percent-encoding in paths and queries → bounded 4xx without internal details", async () => {
+    for (const p of ["/api/teams/%E0%A4%A", "/api/teams/%", "/api/projects/%ZZ/requirements", `/api/teams/${"%".repeat(2000)}`, "/api/teams?x=%E0%A4%A"]) {
+      const t0 = Date.now();
+      const r = await raw("GET", p, { token: W.ownerA.token });
+      // Unused query params with bad encoding are kept raw by the parser (200 on a list route is fine);
+      // malformed path params must be rejected.
+      if (p.includes("?")) assert.ok(r.status < 500, p);
+      else assert.ok(r.status >= 400 && r.status < 500, `${p.slice(0, 40)} → ${r.status}`);
+      assert.ok(Date.now() - t0 < 2000, "answered promptly");
+      assert.ok(!/URIError|at .*\.js:\d+|node_modules|Mongo/i.test(r.text), r.text.slice(0, 200));
+    }
+  });
+});

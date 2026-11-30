@@ -14,6 +14,7 @@
  * ============================================================================
  */
 
+import type { ScrollViewInstance } from "react-native";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
@@ -68,7 +69,7 @@ export default function ScrumTasksPanel({ teamId, onNavigatePlan }: ScrumTasksPa
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filterBlockedOnly, setFilterBlockedOnly] = useState(false);
-  const boardScrollRef = useRef<ScrollView | null>(null);
+  const boardScrollRef = useRef<ScrollViewInstance | null>(null);
   const [boardScrollX, setBoardScrollX] = useState<number>(0);
   const [boardContainerWidth, setBoardContainerWidth] = useState<number>(0);
   const [boardContentWidth, setBoardContentWidth] = useState<number>(0);
@@ -77,7 +78,7 @@ export default function ScrumTasksPanel({ teamId, onNavigatePlan }: ScrumTasksPa
   const contentWidthRef = useRef<number>(0);
 
   // Universal Page-Level Vertical Scroll Engine
-  const pageScrollRef = useRef<ScrollView | null>(null);
+  const pageScrollRef = useRef<ScrollViewInstance | null>(null);
   const [pageScrollY, setPageScrollY] = useState<number>(0);
   const [pageContainerHeight, setPageContainerHeight] = useState<number>(0);
   const [pageContentHeight, setPageContentHeight] = useState<number>(0);

@@ -51,7 +51,14 @@ server.listen(4000, "127.0.0.1", () => console.log("API on :4000"));
 const types = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".ttf": "font/ttf", ".json": "application/json", ".css": "text/css", ".ico": "image/x-icon" };
 http
   .createServer((req, res) => {
-    const urlPath = decodeURIComponent(req.url.split("?")[0]);
+    let urlPath;
+    try {
+      urlPath = decodeURIComponent(req.url.split("?")[0]);
+    } catch {
+      // Phase 5.1: malformed percent-encoding must not crash the harness.
+      res.writeHead(400, { "Content-Type": "text/plain" });
+      return res.end("Bad request");
+    }
     let file = path.join(distDir, urlPath);
     if (!file.startsWith(distDir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       file = path.join(distDir, "index.html"); // SPA fallback

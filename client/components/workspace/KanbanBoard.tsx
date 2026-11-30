@@ -11,6 +11,7 @@
  */
 import React, { useRef, useState } from "react";
 import { View, Text, StyleSheet, PanResponder, Animated } from "react-native";
+import type { ViewInstance } from "react-native";
 import type { Task } from "@/hooks/useTeamTasks";
 import { dueLabel } from "@/components/TaskCard";
 import { colors, spacing, radius, statusMeta, PRIORITY_META, taskPriorityKey } from "@/theme";
@@ -30,7 +31,7 @@ export default function KanbanBoard({
   getLockReason?: (task: Task) => string | null;
   methodology?: string;
 }) {
-  const boardRef = useRef<View>(null);
+  const boardRef = useRef<ViewInstance>(null);
   const layout = useRef({ left: 0, colWidth: 0 });
   const [dragId, setDragId] = useState<string | null>(null);
   const [hoverCol, setHoverCol] = useState<number | null>(null);

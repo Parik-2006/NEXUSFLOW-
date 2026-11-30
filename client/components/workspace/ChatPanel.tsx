@@ -1,6 +1,7 @@
 /**
  * ChatPanel.tsx — Complete Global Chat + Team Chat System with Members Panel & Unread Badges.
  */
+import type { ScrollViewInstance } from "react-native";
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   View,
@@ -67,7 +68,7 @@ export default function ChatPanel({
   const [membersLoading, setMembersLoading] = useState(false);
   const [teamMembers, setTeamMembers] = useState<MemberDetail[]>([]);
   const [sidebarTab, setSidebarTab] = useState<"chat" | "conversations">("chat");
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   const currentUserId = (user?._id || user?.id)?.toString();
   const isGlobal = activeScope === "global";

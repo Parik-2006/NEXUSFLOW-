@@ -15,6 +15,7 @@
  * ============================================================================
  */
 
+import type { ScrollViewInstance } from "react-native";
 import React, { useState, useEffect, useCallback } from "react";
 import { aiFetch, describeAiStatus, newClientRequestId } from "@/utils/aiRequest";
 import {
@@ -163,7 +164,7 @@ export default function ProjectAdvisorPanel({ teamId }: { teamId: string }) {
   const [chatError, setChatError] = useState<string | null>(null);
   const [lastFailedMessage, setLastFailedMessage] = useState<string | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
-  const chatScrollRef = React.useRef<ScrollView>(null);
+  const chatScrollRef = React.useRef<ScrollViewInstance>(null);
   // Phase 4: cancellation + idempotent retry (same clientRequestId).
   const chatAbortRef = React.useRef<AbortController | null>(null);
   const failedRequestIdRef = React.useRef<string | null>(null);

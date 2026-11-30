@@ -15,11 +15,11 @@ export default function TabsLayout() {
     >
       <Tabs.Screen
         name="dashboard"
-        options={{ title: "Home", tabBarIcon: ({ color, size }) => <Ionicons name="home" color={color} size={size} /> }}
+        options={{ title: "Home", tabBarIcon: ({ color, size }) => <Ionicons name="home" color={typeof color === "string" ? color : undefined} size={size} /> }}
       />
       <Tabs.Screen
         name="profile"
-        options={{ title: "Profile", tabBarIcon: ({ color, size }) => <Ionicons name="person-circle" color={color} size={size} /> }}
+        options={{ title: "Profile", tabBarIcon: ({ color, size }) => <Ionicons name="person-circle" color={typeof color === "string" ? color : undefined} size={size} /> }}
       />
     </Tabs>
   );
