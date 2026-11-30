@@ -116,7 +116,7 @@ Formulas, complexity, guarantees and benchmarks: [`docs/DAAIntegration.md`](docs
 
 | Layer | Technology |
 |-------|------------|
-| Frontend | Expo SDK 57 · React 19.2 · React Native 0.86 · Expo Router · TypeScript 6 |
+| Frontend | Expo SDK 58 · React 19.3 · React Native 0.88 · Expo Router · TypeScript 6 |
 | Web | React Native Web |
 | Backend | Node.js + Express |
 | Real-Time | Socket.IO 4.8 (+ MongoDB adapter for multiple instances) |
@@ -142,14 +142,18 @@ See [`RUN.md`](RUN.md). In short: `cd server && npm ci && npm run verify` and `c
 | [`docs/DAAIntegration.md`](docs/DAAIntegration.md) | DAA formulas, complexity, guarantees, benchmarks |
 | [`SECURITY.md`](SECURITY.md) | Security controls, vulnerability status, reporting |
 | [`MD FILES/NEXUSFLOW_DEPLOYMENT_AND_MIGRATION_GUIDE.md`](MD%20FILES/NEXUSFLOW_DEPLOYMENT_AND_MIGRATION_GUIDE.md) | Environment, migrations, release and rollback |
-| [`MD FILES/NEXUSFLOW_FINAL_ENGINEERING_AUDIT.md`](MD%20FILES/NEXUSFLOW_FINAL_ENGINEERING_AUDIT.md) | Feature status, findings D-1…D-36, readiness |
-| [`MD FILES/README.md`](MD%20FILES/README.md) | Index of current vs historical documents |
+| [`MD FILES/NEXUSFLOW_FINAL_RELEASE_ACCEPTANCE_AUDIT.md`](MD%20FILES/NEXUSFLOW_FINAL_RELEASE_ACCEPTANCE_AUDIT.md) | Release gates, D-1…D-36 re-verification, readiness verdicts (Phase 5.1) |
+| [`MD FILES/NEXUSFLOW_RELEASE_CHECKLIST.md`](MD%20FILES/NEXUSFLOW_RELEASE_CHECKLIST.md) | Operator release checklist |
+| [`MD FILES/NEXUSFLOW_FINAL_ENGINEERING_AUDIT.md`](MD%20FILES/NEXUSFLOW_FINAL_ENGINEERING_AUDIT.md) | Phase 5 feature status and D-1…D-36 baseline |
+| [`MD FILES/README.md`](MD%20FILES/README.md) | Index of current documents; historical material in `MD FILES/archive/` |
 
 # ⚠️ Deployment Status & Limitations
 
 - Suitable for academic demonstration, local development and internal testing; **not yet declared public-production ready** (live AI/OAuth/SMTP smoke tests, native-device sign-in and production migrations are pending operator action).
 - AI features depend on free-tier provider availability; deterministic features never do.
-- 3 high-severity client advisories remain in one Expo Router dependency chain (client-side only) until the Expo SDK 58 upgrade.
+- `npm audit`: 0 vulnerabilities in client and server (Expo SDK 58).
+- Web sign-in uses an HttpOnly refresh cookie through a same-origin `/api` proxy (`client/vercel.json`); this has been verified locally only, not on a live deployment.
+- Kanban is experimental and Hybrid is backend-only; both stay disabled in production. Scrum is gated by `SCRUM_PRODUCTION_ENABLED`.
 
 # 📜 License
 

@@ -1,9 +1,17 @@
-# NEXUSFLOW — Deployment and Migration Guide (Phase 5)
+# NEXUSFLOW — Deployment and Migration Guide (Phase 5.1)
 
 > Preparation only. **Nothing in this guide was executed against production**
-> during Phase 5: no deployment was triggered, no production database was
+> during Phase 5 or 5.1: no deployment was triggered, no production database was
 > accessed, and no migration was applied. Every command below was verified only
-> against isolated in-memory databases.
+> against isolated in-memory databases
+> (`server/tests/integration/phase51.migrationRehearsal.test.js` rehearses the
+> full backup → migrate → verify → rollback sequence on synthetic legacy data).
+>
+> **Phase 5.1 changes to this guide:** SDK 58 versions; web cookie-session and
+> graph-reconciler variables; the **release order is corrected** — the GitHub
+> credential migration must run *after* the new backend is live (§6); the web
+> frontend now proxies `/api` through Vercel (`client/vercel.json`, §8); a
+> release migration matrix (§5.1).
 
 ---
 
@@ -13,7 +21,7 @@
 |---|---|
 | Node.js | **24.x** — pinned in `server/package.json` engines (hosts that honour engines, e.g. Render, would otherwise pick the newest matching major); toolchain minimum 20.19.4 |
 | npm | 10+ (verified with 11.19) |
-| Expo SDK / React / React Native | 57.0.34 / 19.2.3 / 0.86.3 (New Architecture only) |
+| Expo SDK / React / React Native | 58.1.0 / 19.3.0 / 0.88.1 (New Architecture only); expo-router 58.0.33; `app.json` `web.output: "single"` (static SPA export) |
 | MongoDB | Replica set required (transactions for archive/purge; change streams for the Socket.IO adapter). Atlas clusters are replica sets |
 | Backend packages | Express 4.22, Mongoose 8.24, Socket.IO 4.8, `@socket.io/mongo-adapter` 0.4.0 |
 
@@ -51,12 +59,18 @@ annotated list: `server/.env.example`, `client/.env.example`.
 | `LIFECYCLE_RECOVERY_DAYS`, `LIFECYCLE_AUTO_PURGE`, `LIFECYCLE_PURGE_INTERVAL_MINUTES` | Trash recovery / purge | no | no | 7 days, off, 60 |
 | `SCRUM_PRODUCTION_ENABLED`, `METHODOLOGY_RELEASE_CHANNEL`, `ENABLE_EXPERIMENTAL_METHODOLOGIES` | methodology gates | no | no | Scrum off in production; Kanban/Hybrid hidden; experimental never in prod |
 | `GREEDY_W_*`, `PRIORITY_W_*`, `ASSIGNMENT_*` | DAA weights/policies | no | no | validated defaults |
+| `SESSION_ALLOWED_ORIGINS` | additional exact Origins allowed to use the web cookie session (comma-separated) | only if the web app is served from more than `FRONTEND_URL` | no | allowlist = `FRONTEND_URL` + this list (+ localhost:8081/19006 outside production); any other Origin is refused (CSRF) |
+| `SESSION_COOKIE_SAMESITE`, `SESSION_COOKIE_SECURE`, `SESSION_COOKIE_PARTITIONED` | refresh-cookie attributes | no | no | `lax`; `Secure` forced in production; not partitioned. Keep `lax` with the same-origin proxy (§8) |
+| `WEB_ACCESS_TOKEN_TTL_SECONDS`, `WEB_REFRESH_TTL_DAYS`, `REFRESH_REUSE_GRACE_MS` | web access-token life, refresh-session life, multi-tab rotation grace | no | no | 900 s, 14 days, 30 000 ms |
+| `RATE_LIMIT_REFRESH_IP_MAX` | `/api/auth/refresh` limit per IP | no | no | 120 / 15 min |
+| `GRAPH_RECONCILE_INTERVAL_MS`, `GRAPH_LEASE_MS` | cross-instance task-graph reconciliation sweep and lease | no | no | 60 000 ms sweep, 60 000 ms lease (bounded eventual consistency: a crashed recompute is repaired within about one interval plus one lease); lower only for tests |
 
 ### 2.2 Client (build-time, **public** — embedded in the bundle)
 
 | Variable | Purpose |
 |---|---|
-| `EXPO_PUBLIC_API_URL` | backend base URL (e.g. the Render service URL) |
+| `EXPO_PUBLIC_API_URL` | **Web build:** the web origin itself (`https://<vercel-domain>`), so REST goes through the same-origin `/api` rewrite and the HttpOnly refresh cookie is first-party. **Native builds:** the backend URL (Render) — native keeps the bearer token in SecureStore |
+| `EXPO_PUBLIC_SOCKET_URL` | **Web build:** the backend URL (`https://<render-service>`); Socket.IO connects directly (WebSocket proxying through Vercel rewrites is not documented). Empty = same as `EXPO_PUBLIC_API_URL` |
 | `EXPO_PUBLIC_METHODOLOGY_RELEASE_CHANNEL` | UI methodology channel (must match server) |
 
 Never place any server credential in an `EXPO_PUBLIC_*` variable.
@@ -92,20 +106,41 @@ Until ready, API routes answer 503 (`DATABASE_UNAVAILABLE` / `SHUTTING_DOWN`) wi
 | `scripts/migrations/phase4GitHubTokenMigration.js` | AES-CBC → AES-256-GCM owner-bound tokens | default (dry run) | `--apply` (needs `GITHUB_TOKEN_LEGACY_KEY`) | yes (compare-and-swap) | **irreversible** without the old code + key: keep a pre-migration backup; unrecoverable tokens → reconnect required |
 | `scripts/migrations/phase5IndexMigration.js` (`npm run migrate:indexes`) | build Phase 5 indexes (notifications, invitations, coordination TTL), drop redundant prefixes | default (dry run, lists create/drop/extra/conflicts) | `--apply-create`, then `--apply-drop` | yes | drops print the exact key to recreate; unique duplicates are reported and skipped |
 
-Coordination collections (`coord_*`) and `socket_io_events` are created on first
-use; their TTL indexes are ensured at startup and by the index migration. They
-hold only expiring operational state (safe to drop entirely; limits reset).
+Coordination collections (`coord_*`, including `coord_graph_state`),
+`refreshsessions` and `socket_io_events` are created on first use; their TTL
+indexes are ensured at startup and by the index migration. `coord_*` hold only
+expiring operational state (safe to drop; limits reset, graphs are re-marked by
+the next sweep). Dropping `refreshsessions` signs every web user out.
+
+### 5.1 Release migration matrix (rehearsed in Phase 5.1)
+
+| # | Step | Runs against | Old backend still running? | Old backend compatible afterwards? | Rehearsal result |
+|---|---|---|---|---|---|
+| 1 | Backup (Atlas snapshot / `mongodump`) | prod DB (operator) | yes | — | EJSON logical backup restored into a separate DB: counts, ciphertext bytes, archive state, task graph, index definitions preserved |
+| 2 | Index preview + `--apply-create` | prod DB | yes | **yes** (additive) | idempotent (second plan: 0 creates) |
+| 3 | Phase 1 member identity `--apply` | prod DB | yes | **yes** (adds `placeholder` flag only) | name-only member flagged; owner never guessed; idempotent |
+| 4 | Phase 2 requirement audit | prod DB (read-only) | yes | yes | report only |
+| 5 | **Backend release** | Render | replaced | — | — |
+| 6 | Phase 4 GitHub credentials CBC → GCM `--apply` | prod DB | **no — only after step 5** | **NO**: the pre-Phase-4 backend (`main` @ `69a5f9a`) can decrypt only CBC | new backend reads both CBC (with `GITHUB_TOKEN_LEGACY_KEY`) and GCM; old backend cannot read GCM (asserted); idempotent |
+| 7 | Phase 3 task-graph backfill `--apply` | prod DB | no | yes (derived fields only) | counts/scores corrected; **re-run is a true no-op** (fixed in 5.1 — previously re-wrote every `updatedAt`) |
+| 8 | Frontend release (Vercel) | Vercel | — | — | — |
+| 9 | Index cleanup `--apply-drop` (after a stable period) | prod DB | no | yes (performance only) | idempotent; dropped keys recreatable from the printed definitions |
+| 10 | Remove `GITHUB_TOKEN_LEGACY_KEY` / old `ENCRYPTION_KEY` | Render | no | — | after verifying 0 legacy credentials |
+
+Rollback rehearsal: restoring **only** the two credential collections
+(`githubcredentials`, `githubintegrations`) from the step-1 backup makes them
+readable by the old backend again without discarding newer user activity.
 
 ## 6. Safe release order
 
-1. **Backup.** Atlas snapshot (or `mongodump`) of the production database; record the restore point.
+1. **Backup.** Atlas snapshot (or `mongodump`) of the production database; record the restore point; **test-restore it into a separate, non-production cluster** and compare collection counts.
 2. **Pre-deployment verification.** CI green on the release commit (`CI`, `Security`); run `Release validation` manually; review its artefacts.
-3. **Configuration.** Set all required variables (§2) in Render; set `TRUST_PROXY=1`; generate `GITHUB_TOKEN_ENCRYPTION_KEY` (+ id) if not already set; keep `GITHUB_TOKEN_LEGACY_KEY` only for the migration window. Decide `MONGO_AUTO_INDEX=false` for controlled index builds (recommended).
+3. **Configuration.** Set all required variables (§2) in Render; set `TRUST_PROXY=1`; make sure `FRONTEND_URL` (plus `SESSION_ALLOWED_ORIGINS` for any additional web origin) lists the exact web origin(s); generate `GITHUB_TOKEN_ENCRYPTION_KEY` (+ id) if not already set; set `GITHUB_TOKEN_LEGACY_KEY` to the **old `ENCRYPTION_KEY` value** for the migration window. Decide `MONGO_AUTO_INDEX=false` for controlled index builds (recommended).
 4. **Migration preview** (from an operator machine with `MONGO_URI` pointing at production): run every script in §5 without flags; review.
-5. **Index creation** (`--apply-create`) during a quiet period; check Atlas index build progress.
-6. **Data migrations:** Phase 4 GitHub token migration `--apply` (re-run dry run → expect 0 legacy), then Phase 3 backfill `--apply`.
-7. **Backend release** (Render deploy of the release commit). Watch `/health/ready`; old and new backends are wire-compatible (additive collections and indexes only).
-8. **Frontend release** (Vercel) with `EXPO_PUBLIC_API_URL` pointing at the backend.
+5. **Index creation** (`--apply-create`) during a quiet period; check Atlas index build progress. Phase 1 `--apply` may run here (old-backend compatible).
+6. **Backend release** (Render deploy of the release commit). Watch `/health/ready`. The new backend reads legacy CBC GitHub tokens through `GITHUB_TOKEN_LEGACY_KEY`, so GitHub keeps working before the migration.
+7. **Data migrations — only after step 6 is healthy:** Phase 4 GitHub token migration `--apply` (re-run dry run → expect 0 legacy), then Phase 3 backfill `--apply`. *(Phase 5 guide placed these before the backend release; that order would break GitHub for every user while the old backend is still serving — corrected in 5.1.)*
+8. **Frontend release** (Vercel) with the §2.2 web values (`EXPO_PUBLIC_API_URL` = web origin, `EXPO_PUBLIC_SOCKET_URL` = backend). Existing web users are signed out once (the legacy `localStorage` token is purged; they sign in again and receive the HttpOnly cookie).
 9. **Smoke tests** (§9).
 10. **Index cleanup** (`--apply-drop`) only after a stable period.
 11. Remove `GITHUB_TOKEN_LEGACY_KEY` / old `ENCRYPTION_KEY`.
@@ -122,7 +157,13 @@ hold only expiring operational state (safe to drop entirely; limits reset).
 ## 8. Vercel (frontend) preparation — no live change made
 
 - Root directory `client`; install `npm ci`; build `npx expo export --platform web`; output `dist`.
-- Deep links (`/team/<id>`, `/reset-password?token=…`, `/auth/callback`) require an SPA rewrite of unknown paths to `/index.html` (Vercel project setting or a `vercel.json` with `{"rewrites":[{"source":"/(.*)","destination":"/index.html"}]}` in `client/`) — confirm the existing project setting before release; not changed in Phase 5.
+- **`client/vercel.json` (added in Phase 5.1 — takes effect when this branch is merged and deployed):**
+  - rewrites `/api/:path*` → `https://nexusflow-nxeg.onrender.com/api/:path*` (same-origin REST, first-party refresh cookie);
+  - SPA fallback `/(.*)` → `/index.html` for deep links (`/team/<id>`, `/reset-password?token=…`, `/auth/callback`);
+  - security headers: CSP (`script-src 'self'` — the export has no inline scripts; `connect-src` limited to self + the Render https/wss origin), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP `same-origin-allow-popups` (Google/GitHub OAuth pop-ups).
+  - **If the backend host or domain changes, update both the rewrite destination and the CSP `connect-src`.** Verified locally with the demo harness serving these exact headers (`DEMO_VERCEL_HEADERS=1`): 0 CSP violations across 9 screens; not verified on a live Vercel deployment.
+- Why a proxy: Safari blocks third-party cookies and partitioned-cookie (CHIPS) support is not universal, so a cross-site refresh cookie (`vercel.app` → `onrender.com`) would sign Safari users out on every reload. Same-origin `/api` avoids that without any paid service.
+- Sockets: connect directly to Render (`EXPO_PUBLIC_SOCKET_URL`); the server checks the handshake `Origin` against the allowlist and authenticates with the in-memory access token.
 - `EXPO_PUBLIC_API_URL` set per environment (preview vs production).
 - Google/GitHub OAuth redirect URIs and `FRONTEND_URL` must match the deployed domains.
 - Note: pushing a non-production branch may create a Vercel *preview* deployment if Git integration is enabled; this is not a production deployment.
@@ -146,10 +187,12 @@ Watch `/health`, Render logs for `db:disconnected`, `ai:coordination_unavailable
 
 | Condition | Action |
 |---|---|
-| Backend errors after release | Redeploy the previous commit on Render. Phase 5 schema changes are additive (new collections/indexes); older code ignores them |
+| Backend errors after release, **before** step 7 | Redeploy the previous commit on Render. Schema changes up to that point are additive (new collections/indexes/flags); older code ignores them |
+| Backend rollback **after** the GitHub credential migration (step 7) | The old backend cannot read GCM credentials. Either (a) restore only `githubcredentials` + `githubintegrations` from the step-1 backup (rehearsed; tokens issued after the backup are lost → those users reconnect), or (b) accept that GitHub shows "reconnect required" until roll-forward |
+| Frontend rollback | Redeploy the previous Vercel deployment. Its build stores the JWT in `localStorage` and calls Render directly; users simply sign in again. Refresh sessions remain valid server-side until expiry |
 | Index migration problem | Recreate a dropped index with the key printed by `--apply-drop`; dropping new indexes is safe |
 | Coordination store issues | `COORDINATION_STORE=memory` on a **single** instance as a temporary measure |
-| GitHub token migration failure | Restore the pre-migration backup (GCM → CBC is not reversible in code) |
+| Task-graph reconciliation issues | Derived fields only: re-run the Phase 3 backfill (idempotent); `GET /api/teams/:id/dependency-graph` reports `graphConsistency` |
 | Data corruption | Restore the Atlas snapshot taken in step 1 |
 
 ## 12. Release approval checklist
@@ -162,4 +205,9 @@ Watch `/health`, Render logs for `db:disconnected`, `ai:coordination_unavailable
 - [ ] `/health/ready` 200 on every instance
 - [ ] Live smoke tests (§9) passed and recorded
 - [ ] Native sign-in verified on devices (if shipping native builds)
-- [ ] Known client advisory chain accepted or SDK 58 upgrade completed
+- [x] Client advisory chain resolved (SDK 58; `npm audit` 0 in client and server on 2026-11-30)
+- [ ] GitHub credential migration scheduled **after** the backend release (§5.1)
+- [ ] Web build uses `EXPO_PUBLIC_API_URL` = web origin and `EXPO_PUBLIC_SOCKET_URL` = backend; `FRONTEND_URL` / `SESSION_ALLOWED_ORIGINS` match the web origin
+- [ ] Live check on the deployed web origin: sign in, reload (session restored), log out (refresh refused), no CSP violations, sockets connect
+
+See also `MD FILES/NEXUSFLOW_RELEASE_CHECKLIST.md` (Phase 5.1) for the complete gate list.

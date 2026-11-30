@@ -46,6 +46,12 @@ npx expo start            # Expo Go / simulators (native Google sign-in needs a 
 Sign up with an e-mail and password (or Google when configured). There is no
 mock authentication.
 
+Web sessions (Phase 5.1): the web app keeps the access token in memory and a
+rotating refresh token in an HttpOnly cookie, so a reload restores the session
+without any token in browser storage. Locally, `http://localhost:8081` is
+allowed automatically; any other web origin must be listed in `FRONTEND_URL` or
+`SESSION_ALLOWED_ORIGINS`. Expo SDK 58 is required (`npx expo install --check`).
+
 ## 3. Tests
 
 All automated tests use throw-away in-memory MongoDB replica sets, blank AI

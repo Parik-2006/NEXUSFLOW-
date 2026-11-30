@@ -44,7 +44,7 @@ output can only become data through validated schemas.
 | Kahn (heap) | O(E + V log V); FIFO O(V + E) | exact, deterministic smallest-id order |
 | Execution waves | O(E + V log V) | exact longest-path levels; cycle → no schedule |
 | DFS / BFS | O(V + E), iterative DFS | exact |
-| Task Intelligence | O(V+E) + O(V·(V+E)) reach (≤ 2,000 tasks, else neutral depth) + O(n log n) | exact |
+| Task Intelligence | O(V+E) + O(V·(V+E)) reach (≤ 2,000 tasks); above that, reach counted up to the factor cap (20) per vertex — O(V·min(V+E, 20·Δ)) + O(n log n) | exact (Phase 5.1: the depth factor uses min(reach, 20), which bounded reach computes exactly; the former neutral fallback is gone) |
 | Knapsack | O(n·W), W = 100·C (pseudo-polynomial) | exact when n·(W+1) ≤ 20M cells; else greedy/best-single, labelled approximation with ≥ ½·OPT for the implemented formulation (verified on 400 forced-approximation brute-force instances) |
 | Branch and Bound | O(mⁿ) worst | exact when ≤ 16 tasks and ≤ 200k nodes (80 seeded exhaustive comparisons with/without fairness cap); otherwise labelled incumbent/local search |
 | Horspool | O(n·m) worst, ≈ n/m typical | exact on code units (not grapheme-aware) |
@@ -54,6 +54,7 @@ output can only become data through validated schemas.
 
 | Algorithm | Size | Median |
 |---|---|---|
+| Task Intelligence `rankTasks` (Phase 5.1, bounded reach) | 5,000 tasks | 311 ms (single run in `tests/unit/phase51.boundedReach.test.js`; previously not computed — neutral factor) |
 | Kahn | V=5,000, E=14,045 | 10.08 ms (pre-Phase-3 code: 189.3 ms) |
 | Execution waves | V=10,000 | 60.9 ms, 0 precedence violations |
 | Knapsack (fractional) | n=500, C=200 h | 81.5 ms (10,000,500 cells) |
@@ -67,5 +68,6 @@ one machine, not production latency.
 
 - Knapsack is not precedence-constrained (readiness filter only).
 - Assignment fairness cap is opt-in; tasks without estimates use a disclosed assumption.
-- Derived graph counts are recomputed per mutation; across multiple instances they converge on the next mutation (stale-revision detection re-runs a pass when the graph changed mid-computation).
+- Derived graph counts (`dependencyCount`, `dependentCount`, `priorityScore`) are recomputed after each mutation under a per-workspace **MongoDB lease with fencing** (`services/graphReconciler.js`, collection `coord_graph_state`: `revision`, `reconciledRevision`, lease token/expiry). Every mutation bumps `revision`; the lease holder recomputes until `reconciledRevision` catches up; a stale holder's writes are rejected by the fence. A periodic sweep (`GRAPH_RECONCILE_INTERVAL_MS`, default 60 s) re-marks workspaces whose tasks changed (`updatedAt`) — covering a crash between a mutation and its recompute — and takes over abandoned leases after `GRAPH_LEASE_MS`. **Guarantee: bounded eventual consistency** (≈ one interval + one lease after the last mutation), verified with two real server processes (`tests/distributed`). `GET /api/teams/:teamId/dependency-graph` reports `graphConsistency` (`{ consistent: true|false|null, revision, reconciledRevision, reconciledAt }`; `null` when the database is unavailable).
+- Re-running the backfill / a recompute on an unchanged graph writes nothing (Phase 5.1), so it never re-triggers the sweep.
 - Kanban/Scrum-specific health services keep their own formulas.

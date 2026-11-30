@@ -269,7 +269,7 @@ No improvement is claimed for metrics marked "not measured" or "not comparable".
 | `server/scripts/reconcilePhishShield.js`, `recoverPhishShieldSprint.js` | REMOVE | one-off production data repairs with hard-coded workspace ids | deleted | none |
 | `server/scripts/findKeys.js` | REMOVE | ad-hoc CommonJS utility, unreferenced | deleted | none |
 | `full_spec.txt`, `temp_user_req.txt` | ARCHIVE (local) | earlier agent prompt texts, not product docs | untracked + ignored; local copies kept | none |
-| `version4.0.md` | CONSOLIDATE | V4 planning document at repo root | moved to `MD FILES/NexusFlow_V4_Master_Ideas_Plan.md` | none |
+| `version4.0.md` | CONSOLIDATE | V4 planning document at repo root | moved to `MD FILES/archive/NexusFlow_V4_Master_Ideas_Plan.md` | none |
 | `server.out.log`, `server.err.log`, `logo.html`, `logo_files/` | KEEP (ignored) | local files, already ignored, never committed | none | none |
 | `server/routes/{teams,projects,scrum}.js` | REFACTOR | oversized routers | split into modules + facades | import paths unchanged |
 | `server/scripts/migratePhase1.js`, `migrations/*` | KEEP | database migration tools | — | — |

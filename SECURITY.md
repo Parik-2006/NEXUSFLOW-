@@ -13,14 +13,16 @@ reports. You will receive an acknowledgement; fixes are prioritised by severity.
 | Area | Control |
 |---|---|
 | Authentication | Startup refuses weak `JWT_SECRET`; `tokenVersion` revocation (password reset ends every session and socket); bcrypt passwords; hashed single-use reset tokens |
+| Web sessions (Phase 5.1) | No token in `localStorage`/`sessionStorage`: 15-min access JWT held in memory; rotating refresh token in an `HttpOnly`, `Secure` (production), `SameSite=Lax` cookie scoped to `/api/auth`, stored server-side only as a hash; atomic rotation with reuse detection (replay revokes the token family); logout and password reset revoke server-side across instances; CSRF: custom header + exact `Origin` allowlist on cookie-authenticated endpoints; socket handshake `Origin` check. Native apps keep the bearer token in SecureStore |
+| HTTP headers (Phase 5.1) | API: `nosniff`, `X-Frame-Options: DENY`, `default-src 'none'` CSP, `Referrer-Policy: no-referrer`, HSTS in production, `no-store` on refresh/logout, no `X-Powered-By`. Web host (`client/vercel.json`): CSP with `script-src 'self'` (no inline scripts), restricted `connect-src`, `frame-ancestors 'none'`, Referrer-Policy, Permissions-Policy, COOP |
 | Rate limiting | Login (per IP + per account, failure slot reserved before verification), signup, forgot/reset password, OAuth — **shared across instances** via MongoDB; store outage → 503, never unlimited |
 | OAuth | Server-side state, PKCE-style verifier, verified Google identity, one-time exchange code (no JWT in URLs), native callback bound to the configured scheme |
 | Authorization | Immutable user ids, role permissions, `requireTeamAccess` on all workspace routes, project→workspace resolution, archived-resource restrictions, outsider sweep over every route (security test suite) |
 | Tenant isolation | All queries scoped by workspace/project; cross-workspace references rejected; AI cache keys scoped and epoch-invalidated on membership/archive/project changes |
 | Real-time | JWT socket handshake, authorized room joins, revocation broadcast to every instance, payload structure checks |
 | Input | 2 MB default body limit (8 MB on attachment/import routes), `$`-operator and prototype-pollution rejection in request bodies, query strings and socket payloads; malformed ObjectId route params rejected (400) on the team and project routers, mass-assignment allowlists |
-| Errors | No stack traces, driver messages, connection strings or secret-like text in responses; request correlation ids |
-| AI | Verified free-model registry, zero-cost assertion before every provider request, no paid fallback, bounded deadlines/attempts, secret redaction, untrusted-content delimiting, strict output schemas, truthful provenance |
+| Errors | No stack traces, driver messages, connection strings or secret-like text in responses; Phase 5.1: no raw exception message in any 5xx response or socket acknowledgement (logged server-side instead); request correlation ids |
+| AI | Verified free-model registry, zero-cost assertion before every provider request, no paid fallback, bounded deadlines/attempts, secret redaction, untrusted-content delimiting, strict output schemas, truthful provenance. Phase 5.1: membership re-checked **after** generation (fresh, coalesced or cached) — a user removed mid-request receives no AI output and no private fallback context; repository indexing excludes credential files, key stores, DB dumps/backups and credential directories |
 | GitHub | AES-256-GCM owner-bound token encryption with key rotation; only the requesting user's credential is ever used |
 | Supply chain | `npm audit` in CI (server: no high/critical; client: no critical), gitleaks secret scanning, SHA-pinned GitHub Actions, least-privilege workflow tokens |
 
@@ -34,14 +36,16 @@ reports. You will receive an acknowledgement; fixes are prioritised by severity.
 - `GITHUB_TOKEN_ENCRYPTION_KEY` must be 32 random bytes and is never derived
   from other secrets; rotation uses `GITHUB_TOKEN_PREVIOUS_KEYS`.
 
-## Known vulnerability status (2026-11-30)
+## Known vulnerability status (2026-11-30, branch `branch5.1`)
 
 - Server: `npm audit` — 0 vulnerabilities.
-- Client: 3 high advisories, one chain: `expo-router@57` → `query-string@7` →
-  `decode-uri-component@0.2.2` (DoS on crafted percent-encoded input). Exposure:
-  client-side URL parsing in the user's own browser/app (self-DoS); no server
-  impact. The patched `decode-uri-component@0.5.1` is ESM-only and cannot be
-  forced under `query-string@7`; the supported fix is Expo SDK 58
-  (`expo-router@58.0.33+`). Tracked for the next SDK upgrade.
+- Client: `npm audit` — 0 vulnerabilities. The former `expo-router@57` →
+  `query-string@7` → `decode-uri-component@0.2.2` chain was resolved by the
+  Expo SDK 58 upgrade (`expo-router@58.0.33`); malformed percent-encoded URLs
+  are covered by tests (client routes and API, 22 cases). The `minimatch`
+  override is still required (removing it re-introduces 3 moderate advisories).
+- Residual web-session risk: an XSS on the web origin could still use the
+  in-memory access token for up to 15 minutes; the CSP (`script-src 'self'`)
+  is the mitigation. Not verified on a live deployment.
 
 See `MD FILES/NEXUSFLOW_FINAL_ENGINEERING_AUDIT.md` for the full assessment.

@@ -40,6 +40,11 @@ flowchart LR
 
 ## 3. Diagram 2 — Authentication, JWT & Google OAuth Flow (`CODE VERIFIED`)
 
+> **Superseded (Phase 4/5.1):** OAuth now uses server-side state + one-time
+> exchange codes (no JWT in URLs) and the web app uses in-memory access tokens
+> with an HttpOnly rotating refresh cookie. Current description:
+> `docs/Architecture.md` §4. The diagram below is kept for history.
+
 ```mermaid
 sequenceDiagram
     participant C as "Client ((auth)/login.tsx)"
