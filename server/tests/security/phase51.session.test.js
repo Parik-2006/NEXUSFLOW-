@@ -116,8 +116,8 @@ describe("rotation, grace window and replay", () => {
     assert.equal((await post("/api/auth/refresh", { cookie: c2, headers: web })).status, 401, "legitimate successor revoked too");
   });
 
-  test("garbage, missing and oversized cookies are refused", async () => {
-    assert.equal((await post("/api/auth/refresh", { headers: web })).status, 401);
+  test("garbage and oversized cookies are refused; no cookie = nothing to restore (204)", async () => {
+    assert.equal((await post("/api/auth/refresh", { headers: web })).status, 204);
     assert.equal((await post("/api/auth/refresh", { cookie: "nf_rt=not-a-token", headers: web })).status, 401);
     assert.equal((await post("/api/auth/refresh", { cookie: `nf_rt=${"a".repeat(5000)}`, headers: web })).status, 401);
   });
