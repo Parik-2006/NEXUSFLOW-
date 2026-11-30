@@ -405,6 +405,8 @@ TaskSchema.index({ projectId: 1, status: 1 });
 TaskSchema.index({ teamId: 1, priorityScore: -1, createdAt: 1 });
 TaskSchema.index({ projectId: 1, priorityScore: -1, createdAt: 1 });
 TaskSchema.index({ sprintId: 1, status: 1 });
+// Phase 5.1 (Task 7): graph reconciler crash-gap sweep (workspaces touched since the last sweep).
+TaskSchema.index({ updatedAt: 1 });
 
 // Phase 2: recoverable archive — archived documents are hidden from ordinary queries.
 TaskSchema.plugin(archivePlugin);

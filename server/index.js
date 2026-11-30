@@ -81,6 +81,13 @@ try {
   await gracefulShutdown({ server, io, timeoutMs: 3_000 });
   process.exit(1);
 }
+// Phase 5.1 (Task 7): durable task-graph reconciliation (dirty revisions,
+// expired leases, crash-gap sweep). Interval: GRAPH_RECONCILE_INTERVAL_MS.
+{
+  const { startGraphReconciler } = await import("./services/graphReconciler.js");
+  const { reconcileRecompute } = await import("./services/taskGraphService.js");
+  startGraphReconciler(reconcileRecompute);
+}
 markStartupComplete();
 logger.info("startup:ready", { port: Number(PORT) });
 
@@ -92,7 +99,7 @@ async function onSignal(signal) {
   const { stopAiBackground } = await import("./services/omniRoute.js");
   const { clean } = await gracefulShutdown({
     server, io, timeoutMs: SHUTDOWN_TIMEOUT_MS,
-    extraClosers: [() => purgeTimer && clearInterval(purgeTimer), () => stopAiBackground()],
+    extraClosers: [() => purgeTimer && clearInterval(purgeTimer), () => stopAiBackground(), async () => (await import("./services/graphReconciler.js")).stopGraphReconciler()],
   });
   process.exit(clean ? 0 : 1);
 }

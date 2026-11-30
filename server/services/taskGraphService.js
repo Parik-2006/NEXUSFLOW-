@@ -23,6 +23,7 @@
  *     next mutation; documented in the Phase 3 report.)
  */
 import mongoose from "mongoose";
+import { markGraphDirty, runReconcile, getGraphConsistency } from "./graphReconciler.js";
 import { GREEDY_WEIGHTS, DEP_CAP, ROUNDING_EPS } from "../algorithms/greedyScheduler.js";
 
 const Task = () => mongoose.model("Task");
@@ -72,17 +73,18 @@ export const taskGraphTestHooks = { betweenReadAndWrite: null };
  * the meantime the pass is repeated (bounded), so a recompute that started
  * before a concurrent mutation cannot leave stale counts behind.
  */
-async function recomputeOnce(teamId) {
+async function recomputeOnce(teamId, fence = null) {
   let last;
   for (let pass = 1; pass <= 3; pass++) {
-    last = await recomputePass(teamId);
+    last = await recomputePass(teamId, fence);
+    if (last.fenced) return { tasks: last.tasks, updated: 0, passes: pass, fenced: true };
     const after = await Task().find({ teamId: new mongoose.Types.ObjectId(String(teamId)) }).select("_id dependencies").lean();
     if (graphSignature(after) === last.signature) return { tasks: last.tasks, updated: last.updated, passes: pass };
   }
   return { tasks: last.tasks, updated: last.updated, passes: 3, unstable: true };
 }
 
-async function recomputePass(teamId) {
+async function recomputePass(teamId, fence = null) {
   const T = Task();
   const tid = new mongoose.Types.ObjectId(String(teamId));
   // Active tasks of the workspace (archive plugin hides archived ones).
@@ -112,9 +114,38 @@ async function recomputePass(teamId) {
     }
   }
   if (taskGraphTestHooks.betweenReadAndWrite) await taskGraphTestHooks.betweenReadAndWrite(teamId);
+  // Phase 5.1: fencing — a worker that lost its lease must not overwrite newer results.
+  if (fence && ops.length && !(await fence())) return { tasks: tasks.length, updated: 0, fenced: true, signature: graphSignature(tasks) };
   if (ops.length) await T.bulkWrite(ops, { ordered: false });
   if (changed.length) await recomputePriorityScores({ _id: { $in: changed } });
   return { tasks: tasks.length, updated: changed.length, signature: graphSignature(tasks) };
+}
+
+/** Recompute pass used by the periodic reconciler (lease + fencing supplied by it). */
+export const reconcileRecompute = (teamId, { fence } = {}) => recomputeOnce(teamId, fence);
+
+/**
+ * Phase 5.1 (Task 7): durable cross-instance coordination. The request is first
+ * recorded as a new graph revision; one lease holder per workspace reconciles
+ * up to the latest revision. If another instance holds the lease, wait
+ * (bounded) until it has reconciled our revision, so callers keep observing
+ * up-to-date counts. Without a database connection the in-process path runs.
+ */
+async function coordinatedRecompute(teamId) {
+  let revision = null;
+  try { revision = await markGraphDirty(teamId); } catch { revision = null; }
+  if (revision === null) return recomputeOnce(teamId);
+  const r = await runReconcile(teamId, (t, { fence }) => recomputeOnce(t, fence));
+  if (r.ran) return { ...(r.result || { tasks: 0, updated: 0 }), revision, reconciled: !r.pending };
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    await new Promise((res) => setTimeout(res, 100));
+    const s = await getGraphConsistency(teamId);
+    if ((s.reconciledRevision ?? 0) >= revision) return { tasks: 0, updated: 0, revision, reconciled: true, byOtherInstance: true };
+    const retry = await runReconcile(teamId, (t, { fence }) => recomputeOnce(t, fence)); // owner may have crashed
+    if (retry.ran) return { ...(retry.result || { tasks: 0, updated: 0 }), revision, reconciled: !retry.pending };
+  }
+  return { tasks: 0, updated: 0, revision, reconciled: false, deferred: true }; // reconciler completes it
 }
 
 /**
@@ -128,7 +159,7 @@ export function recomputeDependencyMetrics(teamId) {
   if (entry) {
     if (!entry.rerun) {
       const startNext = () => {
-        const next = recomputeOnce(key);
+        const next = coordinatedRecompute(key);
         running.set(key, { promise: next, rerun: null });
         next.catch(() => {}).finally(() => { if (running.get(key)?.promise === next) running.delete(key); });
         return next;
@@ -137,7 +168,7 @@ export function recomputeDependencyMetrics(teamId) {
     }
     return entry.rerun;
   }
-  const promise = recomputeOnce(key);
+  const promise = coordinatedRecompute(key);
   running.set(key, { promise, rerun: null });
   promise.catch(() => {}).finally(() => { if (running.get(key)?.promise === promise) running.delete(key); });
   return promise;

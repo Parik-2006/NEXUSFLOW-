@@ -33,6 +33,11 @@ await attachSocketAdapter(io);
 const { coordinationMode, ensureCoordinationIndexes } = await import("../../services/coordination/sharedState.js");
 if (coordinationMode() === "mongo") await ensureCoordinationIndexes();
 
+{
+  const { startGraphReconciler } = await import("../../services/graphReconciler.js");
+  const { reconcileRecompute } = await import("../../services/taskGraphService.js");
+  startGraphReconciler(reconcileRecompute);
+}
 const R = await import("../../services/omniRoute.js");
 const calls = mongoose.connection.db.collection("test_provider_calls");
 R.aiDeps.fetch = async (url, init = {}) => {

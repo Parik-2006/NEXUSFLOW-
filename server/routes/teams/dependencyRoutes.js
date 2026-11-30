@@ -5,11 +5,13 @@
  */
 
 import Team from "../../models/Team.js";
+import { getGraphConsistency } from "../../services/graphReconciler.js";
 import Task from "../../models/Task.js";
 import { requireAuth } from "../../auth.js";
 import { buildGraph, dfs, bfs, topologicalSort as topoSortGraph, executionWaves } from "../../algorithms/graphTraversal.js";
 import { isValidId } from "../../utils/identity.js";
 import { topologicalSort, buildEdgeList } from "./shared.js";
+import { logger } from "../../utils/logger.js";
 
 // ── Pure algorithm helpers ────────────────────────────────────────────────────
 
@@ -84,10 +86,13 @@ export function register(router) {
         nodes, edges, dfsResult, bfsResult, topoResult,  
         wavesResult: { valid: wavesResult.valid, waves: wavesResult.waves, levels: wavesResult.levels, cycles: wavesResult.cycles ?? [] },  
         graphConvention: "A → B means task A must finish before task B can execute.",  
-        graphDiagnostics: { selfLoops, missingRefs: missingRefs.length },  
+        graphDiagnostics: { selfLoops, missingRefs: missingRefs.length },
+        // Phase 5.1: derived dependency counts are eventually consistent across instances.
+        graphConsistency: await getGraphConsistency(req.params.teamId).catch(() => ({ consistent: null })),  
       });  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/dependencyRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -131,8 +136,9 @@ export function register(router) {
     
       const result = await Task.find({ teamId }).sort({ topoOrder: 1 }).lean();  
       res.json({ executionOrder: result });  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/dependencyRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -151,8 +157,9 @@ export function register(router) {
       if (bulk.length) await Task.bulkWrite(bulk);  
       const result = await Task.find({ teamId }).sort({ topoOrder: 1 }).lean();  
       res.json({ executionOrder: result });  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/dependencyRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 }
