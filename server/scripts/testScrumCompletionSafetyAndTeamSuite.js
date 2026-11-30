@@ -68,7 +68,9 @@ async function runSuite() {
   console.log("NEXUSFLOW V4 — SCRUM FIXES 1, 2 & 3 AUTOMATED VERIFICATION SUITE");
   console.log("================================================================================\n");
 
-  const mongoUri = process.env.MONGO_URI;
+  // Phase 5: _testDbGuard redirects every connection to MONGO_URI_TEST anyway;
+  // accept it directly so the --with-server harness (which blanks MONGO_URI) works.
+  const mongoUri = process.env.MONGO_URI || process.env.MONGO_URI_TEST;
   if (!mongoUri) throw new Error("MONGO_URI not configured");
 
   await mongoose.connect(mongoUri);

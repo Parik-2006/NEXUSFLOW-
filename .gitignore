@@ -10,3 +10,26 @@ server/tests/.artifacts/
 # identifiers). Root-level only; the real logo lives in client/assets/branding/.
 /logo.html
 /logo_files/
+
+# ── Phase 5 repository hygiene ──────────────────────────────────────────────
+# Environment secrets (only *.example files are tracked)
+.env.*
+!.env.example
+# Local agent / prompt scratch files kept on disk but never committed
+/full_spec.txt
+/temp_user_req.txt
+# Test, coverage and benchmark scratch output
+coverage/
+.nyc_output/
+server/route-inventory.json
+server/legacy-*.txt
+*.tmp
+# Local screenshots and browser-check output
+screenshots/
+*.screenshot.png
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

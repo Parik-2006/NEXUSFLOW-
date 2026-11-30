@@ -1,6 +1,6 @@
 # MD FILES — documentation index
 
-Classified 2026-11-30 (Phase 5, Task 18). Nothing was deleted: historical
+Classified 2026-11-30 (Phase 5, Task 18); 75 documents. Nothing was deleted: historical
 documents are kept as engineering history, but **where they disagree with the
 current documents below, the current documents win.** Historical documents may
 describe features, providers or test counts that no longer exist (for example
@@ -22,11 +22,13 @@ route files).
 
 Other current material: `../docs/MENTOR_DEMO_GUIDE.md`, `../docs/ProductVision.md`, `../docs/UserFlow.md` (product narrative; feature availability per the final audit).
 
-## Current — authoritative (1)
+## Current — authoritative (3)
 
 - `NEXUSFLOW_DEPLOYMENT_AND_MIGRATION_GUIDE.md`
+- `NEXUSFLOW_FINAL_ENGINEERING_AUDIT.md`
+- `NEXUSFLOW_PHASE_5_IMPLEMENTATION_REPORT.md`
 
-## Implementation report (Phase 1–5 hardening programme) (4)
+## Implementation report (Phase 1–4 hardening programme; Phase 5 listed above) (4)
 
 - `NEXUSFLOW_PHASE_1_IMPLEMENTATION_REPORT.md`
 - `NEXUSFLOW_PHASE_2_IMPLEMENTATION_REPORT.md`
