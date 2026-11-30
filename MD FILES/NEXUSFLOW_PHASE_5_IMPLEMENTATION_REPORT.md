@@ -34,7 +34,7 @@ Companion documents: `NEXUSFLOW_FINAL_ENGINEERING_AUDIT.md` (feature matrix, D-1
 | Workspace Q&A cache key used `/s+/g` instead of `/\s+/g` | runs of the letter "s" collapsed → different questions could share a cached answer | regex fixed |
 | `socket.on("reconnect")` in 9 places (Manager event in socket.io-client v4) | handlers never fired; after reconnect/failover rooms were lost until remount | Manager listeners + central ref-counted room re-join |
 | Three panels removed listeners with a fresh `() => {}` | listener leak per mount | named handlers |
-| `testOmniRouteZeroCostPolicy` had no provider mock | with real keys in `.env` it made live provider calls | mocked by default; live needs `--live` + `NEXUSFLOW_ALLOW_LIVE_AI=1` (no live call was made in Phase 5) |
+| `testOmniRouteZeroCostPolicy` had no provider mock | with real keys in `.env` it **could** make live provider calls (its provider assertion also accepts `deterministic`, so a pass does not show whether earlier runs reached the network — unknown for Phase 4 runs) | mocked by default; live needs `--live` + `NEXUSFLOW_ALLOW_LIVE_AI=1` (no live call was made in Phase 5) |
 | Login failure limiter: check-then-hit | parallel guesses on several instances could exceed the limit | atomic reservation before verification |
 | Profile button label lacked visible initials; Button had no role | WCAG 2.5.3 / 4.1.2 | labelled, role/state exposed |
 
@@ -67,7 +67,7 @@ Companion documents: `NEXUSFLOW_FINAL_ENGINEERING_AUDIT.md` (feature matrix, D-1
 
 - **Coordination layer** (`services/coordination/sharedState.js`, `services/ai/aiCoordinator.js`): collections `coord_windows`, `coord_leases`, `coord_breakers`, `coord_ai_cache`, `coord_ai_epochs`, `coord_ai_inflight`; `COORDINATION_STORE=memory` keeps a single-instance mode.
 - **Socket cluster** (`utils/socketCluster.js`), wired in `index.js` before readiness.
-- **Request safety** (`utils/httpSafety.js`): middleware order `requestContext → health → DB guard → safeErrorResponses → jsonBodyParser (2 MB / 8 MB) → rejectUnsafeInput → routers → sanitisedErrorHandler`; `router.param` ObjectId validation on team/project routers; socket packet checks.
+- **Request safety** (`utils/httpSafety.js`): middleware order `requestContext → health → DB guard → safeErrorResponses → jsonBodyParser (2 MB / 8 MB) → rejectUnsafeInput → routers → sanitisedErrorHandler`; `router.param` ObjectId validation on team/project routers (the app-level structure check covers bodies and query strings; route params are covered by these validators); socket packet checks.
 - **Routers**: `routes/{teams,projects,scrum}/` + facades; tooling `scripts/refactor/splitRouter.cjs`, `scripts/dumpRouteInventory.js`, `scripts/compareRouteInventory.js`.
 - **Client**: `types/`, room registry (`utils/socketRooms.ts`), `useReducedMotion`, `+not-found`.
 
@@ -91,6 +91,71 @@ Remaining client advisories (all **high**, one chain, all runtime-reachable only
 | decode-uri-component | 0.2.2 | GHSA-vcc3-ghjq-m6fr, GHSA-qr28-fpjm-wq7f (DoS on malformed percent-encoding) | expo-router 57 → query-string 7.1.3 | 0.5.1 (ESM-only; cannot be required by query-string 7) | crafted URL parsed in the user's own client | No for staging; recommended before public release via SDK 58 |
 | query-string | 7.1.3 | via decode-uri-component | expo-router 57 | 9.4.2+/10 | same | same |
 | expo-router | 57.0.32 | via query-string | direct | 58.0.33 (SDK 58) | same | same |
+
+### F.1 Starting advisory set (branch4, reconstructed)
+
+Reproduced by running `npm audit` against branch4's `client/package-lock.json` alone in a scratch directory (58: 2 critical, 31 high, 17 moderate, 8 low). "Exposure" is classified by package role (bundled app/runtime vs CLI/Metro/native build tooling), not by call-path analysis.
+
+| Package | Installed (branch4) | Severity | Advisory | Direct / transitive | Exposure | Resolution |
+|---|---|---|---|---|---|---|
+| shell-quote | 1.8.4 | critical | GHSA-395f-4hp3-45gv GHSA-pqg4-j6r4-53mv | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| tar | 6.2.1 | critical | GHSA-34x7-hfp2-rc4v GHSA-8qq5-rm4j-mr97 GHSA-83g3-92jg-28cx GHSA-qffp-2rhf-9h96 GHSA-9ppj-qmqm-q256 GHSA-r6q2-hw4h-h46w GHSA-vmf3-w455-68vh GHSA-w8wr-v893-vjvp GHSA-23hp-3jrh-7fpw GHSA-8x88-c5mf-7j5w GHSA-gvwx-54wh-qm9j GHSA-r292-9mhp-454m | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @expo/cli | 0.18.31 | high | via @expo/config,@expo/config-plugins,@expo/metro-config,@expo/plist,@expo/prebuild-config,@expo/rudder-sdk-node,cacache,send,tar | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @react-navigation/bottom-tabs | 6.5.20 | high | via @react-navigation/elements,@react-navigation/native | transitive | runtime (bundled / app) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @react-navigation/core | 6.4.17 | high | via query-string | transitive | runtime (bundled / app) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @react-navigation/elements | 1.3.31 | high | via @react-navigation/native | transitive | runtime (bundled / app) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @react-navigation/native | 6.1.18 | high | via @react-navigation/core | transitive | runtime (bundled / app) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @react-navigation/native-stack | 6.9.26 | high | via @react-navigation/elements,@react-navigation/native | transitive | runtime (bundled / app) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @remix-run/node | 2.17.5 | high | via @remix-run/server-runtime | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @remix-run/server-runtime | 2.17.5 | high | via turbo-stream | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @xmldom/xmldom | 0.7.13 | high | GHSA-wh4c-j3r5-mjhp GHSA-2v35-w6hq-6mfw GHSA-f6ww-3ggp-fr8h GHSA-x6wf-f3px-wcqx GHSA-j759-j44w-7fr8 GHSA-6gmq-8vp8-gcm6 GHSA-6gmq-8vp8-gcm6 GHSA-6mj3-qw4j-hgrw GHSA-g53g-w8rj-fmg7 GHSA-w2rr-34g9-rvrj GHSA-w2rr-34g9-rvrj GHSA-4w3w-2rp5-g8jm GHSA-4w3w-2rp5-g8jm GHSA-c7q8-3ch8-vqpv GHSA-c7q8-3ch8-vqpv GHSA-27p8-2357-5qqv GHSA-27p8-2357-5qqv GHSA-3px3-54cx-rmw9 GHSA-vr34-hp96-76pp GHSA-6h8r-xr42-gp59 GHSA-6h8r-xr42-gp59 GHSA-8344-3jmq-59r6 GHSA-8344-3jmq-59r6 GHSA-x4fp-j954-r2f4 GHSA-965w-775f-mr7g GHSA-965w-775f-mr7g GHSA-93r5-fhx6-vmg9 GHSA-93r5-fhx6-vmg9 | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| babel-plugin-react-compiler | 0.0.0-experimental-592953e-20240517 | high | via zod,zod-validation-error | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| babel-preset-expo | 11.0.15 | high | via babel-plugin-react-compiler | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| brace-expansion | 1.1.15 | high | GHSA-3jxr-9vmj-r5cp GHSA-3jxr-9vmj-r5cp GHSA-mh99-v99m-4gvg GHSA-mh99-v99m-4gvg GHSA-rgw5-rvv9-x895 GHSA-rgw5-rvv9-x895 GHSA-q2hr-2g5m-vwhr GHSA-q2hr-2g5m-vwhr GHSA-qhr7-859c-m2p7 GHSA-qhr7-859c-m2p7 GHSA-6j4f-fj2g-mc7p GHSA-6j4f-fj2g-mc7p | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| browserslist | 4.28.2 | high | GHSA-c83g-rgw3-j3cx GHSA-73wf-gq98-2v4g | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| cacache | 18.0.4 | high | via glob,tar | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| compression | 1.8.1 | high | GHSA-vc2v-76pw-4v95 | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| decode-uri-component | 0.2.2 | high | GHSA-vcc3-ghjq-m6fr GHSA-qr28-fpjm-wq7f | transitive | runtime (bundled / app) | **remaining** (SDK 58 fix) |
+| expo | 51.0.39 | high | via @expo/cli,@expo/config,@expo/config-plugins,@expo/metro-config,babel-preset-expo,expo-asset | direct | runtime (bundled / app) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| expo-router | 3.5.24 | high | via @react-navigation/bottom-tabs,@react-navigation/native,@react-navigation/native-stack,expo-constants,expo-linking,expo-splash-screen | direct | runtime (bundled / app) | **remaining** (SDK 58 fix) |
+| fast-uri | 3.1.2 | high | GHSA-v2hh-gcrm-f6hx GHSA-7p8r-x3mc-p8w7 GHSA-f65p-4m7j-42xc GHSA-fph4-wmhf-6fwf GHSA-jqff-g426-hqxp GHSA-4c8g-83qw-93j6 GHSA-qw65-cvwx-89v3 GHSA-hrr3-gc8f-f4qj GHSA-w74x-v6f9-j3xg GHSA-xhq7-xmqj-769h GHSA-333x-w4r6-6crp | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| image-size | 1.2.1 | high | GHSA-5p2g-fcmc-qvqq GHSA-w3rx-r6r6-pgpr | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| joi | 17.13.4 | high | GHSA-6w3j-5fw6-r9vr GHSA-gg4h-3hg2-grpc GHSA-wr44-6hxh-3jwq GHSA-6h2x-m376-mqjq GHSA-4528-x5fx-h6hg | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| js-yaml | 3.14.2 | high | GHSA-h67p-54hq-rp68 GHSA-52cp-r559-cp3m GHSA-52cp-r559-cp3m GHSA-5p4m-2wfm-xmqj GHSA-5p4m-2wfm-xmqj GHSA-2883-xcg3-v3hh GHSA-2883-xcg3-v3hh | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| nanoid | 3.3.12 | high | GHSA-28wg-ghj8-5hjv GHSA-2v37-7h3g-55p8 | transitive | runtime (bundled / app) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| node-forge | 1.4.0 | high | GHSA-86w9-cpqp-85rv GHSA-4642-5mcj-2rqw GHSA-6wvx-3r32-xmcg GHSA-525v-9gp9-w22h GHSA-7wch-p9px-956x GHSA-h6cr-wjv9-3cpp GHSA-4487-j8r4-4g2f GHSA-5cwg-6vw7-rj6p GHSA-jc66-7q78-782g GHSA-8hrf-8g6f-7xwp GHSA-hqq3-7jhf-c5jx GHSA-5x38-2vff-x55p GHSA-9wg5-mj3p-v49q GHSA-2vgq-wchc-25w7 GHSA-h46v-rmh6-fq4f GHSA-rhr8-3pm8-cq29 GHSA-6qrw-m8cv-hcxf GHSA-6889-vf6x-f3g5 GHSA-w4xr-hqv8-ch44 GHSA-6cv4-p8m7-4r25 GHSA-j8rw-jp99-435v | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| postcss | 8.4.49 | high | GHSA-qx2v-qp2m-jg93 GHSA-6g55-p6wh-862q GHSA-fxqj-rqcc-2cmp GHSA-r28c-9q8g-f849 | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| query-string | 7.1.3 | high | via decode-uri-component | transitive | runtime (bundled / app) | **remaining** (SDK 58 fix) |
+| source-map-js | 1.2.1 | high | GHSA-68fv-2mgg-jv7q | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| turbo-stream | 2.4.1 | high | GHSA-rxv8-25v2-qmq8 | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| undici | 6.26.0 | high | GHSA-p88m-4jfj-68fv GHSA-g8m3-5g58-fq7m GHSA-8xcm-r25x-g524 GHSA-m8rv-5g2x-5cg5 GHSA-v3r7-h72x-cjcm GHSA-35p6-xmwp-9g52 GHSA-3wwx-pv8p-q78v GHSA-r53p-7pc4-xj5r GHSA-rfgv-xxqx-mfg5 GHSA-4qv8-2p9j-2685 GHSA-xjj6-f33q-929c GHSA-2m5v-pch6-74hx GHSA-qrxm-fqhp-jwvm GHSA-9fm3-97px-rjf6 GHSA-vxpw-j846-p89q | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| zod | 3.25.76 | high | GHSA-mrhx-c7xc-m3w5 | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| zod-validation-error | 2.1.0 | high | via zod | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @expo/bunyan | 4.0.1 | moderate | via uuid | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @expo/config | 9.0.4 | moderate | via @expo/config-plugins | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @expo/config-plugins | 8.0.11 | moderate | via @expo/plist,xcode | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @expo/metro-config | 0.18.11 | moderate | via @expo/config,postcss | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @expo/plist | 0.1.3 | moderate | via @xmldom/xmldom | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @expo/prebuild-config | 7.0.9 | moderate | via @expo/config,@expo/config-plugins | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @expo/rudder-sdk-node | 1.1.1 | moderate | via @expo/bunyan,uuid | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| baseline-browser-mapping | 2.10.37 | moderate | GHSA-w5vr-8v7q-w6rv | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| expo-asset | 10.0.10 | moderate | via expo-constants | transitive | runtime (bundled / app) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| expo-constants | 16.0.2 | moderate | via @expo/config | transitive | runtime (bundled / app) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| expo-linking | 6.3.1 | moderate | via expo-constants | transitive | runtime (bundled / app) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| expo-splash-screen | 0.27.7 | moderate | via @expo/prebuild-config | transitive | runtime (bundled / app) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| fast-xml-parser | 4.5.6 | moderate | GHSA-474x-hrwr-fgx4 GHSA-gh4j-gqv2-49f6 | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| glob | 7.2.3 | moderate | GHSA-3g3m-2fjr-6pw4 | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| minimatch | 3.1.5 | moderate | GHSA-g3hv-75wg-m249 | transitive | build-time (CLI, Metro, native tooling) | fixed: SDK 57 + scoped override ^11.0.1 |
+| uuid | 8.3.2 | moderate | GHSA-w5hq-g745-h8pq | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| xcode | 3.0.1 | moderate | via uuid | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @react-native-community/cli | 13.6.9 | low | via @react-native-community/cli-doctor,@react-native-community/cli-hermes | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @react-native-community/cli-doctor | 13.6.9 | low | via @react-native-community/cli-platform-android,@react-native-community/cli-platform-apple,@react-native-community/cli-platform-ios | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @react-native-community/cli-hermes | 13.6.9 | low | via @react-native-community/cli-platform-android | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @react-native-community/cli-platform-android | 13.6.9 | low | via fast-xml-parser | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @react-native-community/cli-platform-apple | 13.6.9 | low | via fast-xml-parser | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| @react-native-community/cli-platform-ios | 13.6.9 | low | via @react-native-community/cli-platform-apple | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| react-native | 0.74.5 | low | via @react-native-community/cli,@react-native-community/cli-platform-android,@react-native-community/cli-platform-ios | direct | runtime (bundled / app) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
+| send | 0.18.0 | low | GHSA-m6fv-jmcg-4jfg | transitive | build-time (CLI, Metro, native tooling) | fixed by SDK 54→57 upgrade (patched or no longer installed) |
 
 ## G. Testing results
 
@@ -131,6 +196,8 @@ Not executed (blocked by design / environment): live AI providers, live Google a
 
 ### G.2 GitHub Actions (executed on the pushed branch)
 
+Final pushed documentation commit `a5ad4d1`: **CI success, Security success**. The closing accuracy commit is reported in the final response.
+
 | Run | Commit | Result |
 |---|---|---|
 | CI #1 | `805f5e5` | **failure** — client TypeScript (git-ignored `expo-env.d.ts` absent in a clean checkout) and server "DAA logic + zero-cost" (`.env`-key precondition) |
@@ -138,7 +205,7 @@ Not executed (blocked by design / environment): live AI providers, live Google a
 | CI #2 | `3a55a5d` | **success** — server job (syntax, unit, jest-compat, security, integration, distributed, logic + zero-cost, route inventory) and client job (expo install --check, expo-doctor, tsc, tests, web export, logo asset) |
 | Security #2 | `3a55a5d` | success |
 
-The two CI #1 failures were genuine environment defects and were fixed (clean-checkout type declaration; environment-aware key precondition plus mocked provider), not suppressed. Later commits' runs: see the repository Actions tab (documentation and final commits).
+The two CI #1 failures were genuine environment defects and were fixed (clean-checkout type declaration; environment-aware key precondition plus mocked provider), not suppressed. Intermediate documentation commits were superseded in CI by later pushes (cancel-in-progress).
 
 ### G.3 Legacy script classification (81 guarded scripts + 25 unguarded)
 

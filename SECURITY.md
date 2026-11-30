@@ -18,7 +18,7 @@ reports. You will receive an acknowledgement; fixes are prioritised by severity.
 | Authorization | Immutable user ids, role permissions, `requireTeamAccess` on all workspace routes, project→workspace resolution, archived-resource restrictions, outsider sweep over every route (security test suite) |
 | Tenant isolation | All queries scoped by workspace/project; cross-workspace references rejected; AI cache keys scoped and epoch-invalidated on membership/archive/project changes |
 | Real-time | JWT socket handshake, authorized room joins, revocation broadcast to every instance, payload structure checks |
-| Input | 2 MB default body limit (8 MB on attachment/import routes), `$`-operator and prototype-pollution rejection in bodies/queries/params/socket payloads, ObjectId validation, mass-assignment allowlists |
+| Input | 2 MB default body limit (8 MB on attachment/import routes), `$`-operator and prototype-pollution rejection in request bodies, query strings and socket payloads; malformed ObjectId route params rejected (400) on the team and project routers, mass-assignment allowlists |
 | Errors | No stack traces, driver messages, connection strings or secret-like text in responses; request correlation ids |
 | AI | Verified free-model registry, zero-cost assertion before every provider request, no paid fallback, bounded deadlines/attempts, secret redaction, untrusted-content delimiting, strict output schemas, truthful provenance |
 | GitHub | AES-256-GCM owner-bound token encryption with key rotation; only the requesting user's credential is ever used |

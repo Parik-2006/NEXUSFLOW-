@@ -11,7 +11,7 @@
 
 | Component | Version |
 |---|---|
-| Node.js | ≥ 20.19.4 (React Native 0.86 / Expo SDK 57 minimum); CI and verification used **24.x** |
+| Node.js | **24.x** — pinned in `server/package.json` engines (hosts that honour engines, e.g. Render, would otherwise pick the newest matching major); toolchain minimum 20.19.4 |
 | npm | 10+ (verified with 11.19) |
 | Expo SDK / React / React Native | 57.0.34 / 19.2.3 / 0.86.3 (New Architecture only) |
 | MongoDB | Replica set required (transactions for archive/purge; change streams for the Socket.IO adapter). Atlas clusters are replica sets |
@@ -112,7 +112,7 @@ hold only expiring operational state (safe to drop entirely; limits reset).
 
 ## 7. Render (backend) preparation — no live change made
 
-- Root directory `server`; build `npm ci`; start `node index.js`; Node 24 (set `NODE_VERSION` or engines).
+- Root directory `server`; build `npm ci`; start `node index.js`; Node 24.x (from `engines`, or set `NODE_VERSION`).
 - Health check path **`/health/ready`**; startup may take up to `MONGO_CONNECT_ATTEMPTS × timeout` before exit-and-restart.
 - Graceful shutdown on SIGTERM within `SHUTDOWN_TIMEOUT_MS` (Render default grace 30 s).
 - Atlas network access must allow Render egress.

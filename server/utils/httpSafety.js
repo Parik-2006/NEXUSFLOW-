@@ -5,7 +5,9 @@
  *  - endpoint-aware JSON body limits (2 MB default; 8 MB only where large
  *    payloads are legitimate) instead of a global 15 MB;
  *  - rejection of MongoDB operator keys ("$..."), prototype-pollution keys and
- *    pathological nesting in bodies, query strings and route params;
+ *    pathological nesting in bodies, query strings and Socket.IO payloads
+ *    (route params are not populated at app level; they are covered by the
+ *    ObjectId router.param validators below);
  *  - ObjectId route-param validation (router.param) → 400 instead of CastError 500s;
  *  - typed application errors (AppError) with stable codes;
  *  - a response guard: 5xx bodies and messages that look like internal details
@@ -57,7 +59,7 @@ export function jsonBodyParser(req, res, next) {
 // ── Structural input checks ──────────────────────────────────────────────────
 const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 export const MAX_INPUT_DEPTH = 12;
-export const MAX_INPUT_KEYS = 20_000;
+export const MAX_INPUT_KEYS = 100_000; // bulk imports on 8 MB routes stay well inside this; body size is the primary bound
 
 /** → null when safe, else a short reason. Rejects "$" operators, pollution keys, deep / huge structures. */
 export function findUnsafeInput(value, { maxDepth = MAX_INPUT_DEPTH, maxKeys = MAX_INPUT_KEYS } = {}) {
