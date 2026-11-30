@@ -50,7 +50,10 @@ export function priorityScoreExpression(weights = GREEDY_WEIGHTS) {
 /** Atomically recompute priorityScore for the given filter (pipeline update). */
 export async function recomputePriorityScores(filter) {
   if (!filter) return { modified: 0 };
-  const r = await Task().updateMany(filter, [{ $set: { priorityScore: priorityScoreExpression() } }], {
+  // Phase 5.1 (Task 14): only touch tasks whose score actually changes, so re-running a
+  // backfill is a true no-op (no updatedAt churn re-triggering the reconciler crash-gap scan).
+  const expr = priorityScoreExpression();
+  const r = await Task().updateMany({ $and: [filter, { $expr: { $ne: ["$priorityScore", expr] } }] }, [{ $set: { priorityScore: expr } }], {
     includeArchived: true,
     __skipPriorityHook: true,
   });
