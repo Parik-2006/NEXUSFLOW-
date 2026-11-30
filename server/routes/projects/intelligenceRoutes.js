@@ -37,7 +37,7 @@ export function register(router) {
       res.json(result);  
     } catch (e) {  
       console.error("[POST /projects/:id/analyze] error:", e.message);  
-      res.status(500).json({ error: e.message || "Project analysis failed" });  
+      res.status(500).json({ error: "Project analysis failed", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -56,7 +56,7 @@ export function register(router) {
       });  
     } catch (e) {  
       console.error("[GET /projects/:id/intelligence] error:", e.message);  
-      res.status(500).json({ error: e.message || "Failed to load project intelligence" });  
+      res.status(500).json({ error: "Failed to load project intelligence", code: "INTERNAL_ERROR" });  
     }  
   });
 

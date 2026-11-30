@@ -9,7 +9,7 @@
     "test": "npm run test:all",
     "test:unit": "node --test --test-force-exit \"tests/unit/*.test.js\"",
     "test:security": "node --test --test-force-exit --test-concurrency=1 \"tests/security/*.test.js\"",
-    "test:integration": "node --test --test-force-exit \"tests/integration/*.test.js\"",
+    "test:integration": "node --test --test-force-exit --test-concurrency=1 \"tests/integration/*.test.js\"",
     "test:logic": "node scripts/testTaskPriorityEngine.js && node scripts/testScrumV4FullSuite.js && node scripts/testFixes1to5Logic.js && node scripts/testLocalAICore.js && node scripts/testDomainMethodology.js && node scripts/testReactKeyDeduplication.js",
     "test:phase1": "npm run test:unit && npm run test:jest-compat && npm run test:security && npm run test:integration && npm run test:logic",
     "test:scrum": "node scripts/testScrumV4FullSuite.js",

@@ -69,6 +69,21 @@ const RULES = {
       return "setup";
     },
   },
+  // Phase 5.1 (Task 9): Kanban (feature-gated methodology; gates live in the mount, unchanged).
+  kanban: {
+    describe: "Kanban API",
+    // Unconstrained sibling params (/x/:id vs /:projectId/y): keep the exact
+    // original registration sequence across modules.
+    preserveOrder: true,
+    classify(method, p) {
+      const seg = p.replace(/^\/:projectId/, "").split("/")[1] || "";
+      if (["overview", "board", "pull", "move", "backlog", "tasks"].includes(seg)) return "board";
+      if (["blockers"].includes(seg)) return "blocker";
+      if (["flow-metrics", "flow", "health", "continuous-improvement", "continuous-delivery", "events", "change-impact"].includes(seg)) return "flow";
+      if (["team", "policies", "copilot-context"].includes(seg)) return "policy";
+      return "board";
+    },
+  },
 };
 
 const name = process.argv[2];
@@ -174,9 +189,15 @@ for (const m of order) {
   const routeText = routes.map((r) => r.text.replace(/^/gm, "  ")).join("\n\n");
   const all = `${localText}\n${routeText}`;
   const file = `${m}Routes.js`;
+  const ordered = rules.preserveOrder
+    ? [`/** ${routes.length} ${rules.describe} route registration(s), tagged with their original position (index.js registers all modules' routes in that exact order). */`,
+      "export const registrations = [",
+      ...routes.map((rc) => `  [${chunks.indexOf(rc)}, (router) => {\n${rc.text.replace(/^/gm, "    ")}\n  }],`),
+      "];"]
+    : [`/** Registers ${routes.length} ${rules.describe} route(s) on \`router\` (original relative order). */`,
+      "export function register(router) {", routeText, "}"];
   const parts = [header(file), importBlock(all), sharedImportLine(all), "", localText, localText ? "" : null,
-    `/** Registers ${routes.length} ${rules.describe} route(s) on \`router\` (original relative order). */`,
-    "export function register(router) {", routeText, "}", ""].filter((x) => x !== null);
+    ...ordered, ""].filter((x) => x !== null);
   fs.writeFileSync(path.join(outDir, file), parts.join("\n").replace(/\n{3,}/g, "\n\n"));
   written.push(file);
 }
@@ -193,7 +214,13 @@ for (const u of useChunks) {
   seq.splice(at, 0, { use: u });
 }
 const useText = useChunks.map((u) => u.text).join("\n");
-const idx = [header("index.js"),
+const idx = rules.preserveOrder ? [header("index.js"),
+  `import { Router } from "express";`,
+  ...order.map((m) => `import { registrations as ${m}Registrations } from "./${m}Routes.js";`),
+  "", "const router = Router();", "",
+  "// Exact original registration order across modules (route precedence preserved).",
+  `for (const [, register] of [${order.map((m) => `...${m}Registrations`).join(", ")}].sort((a, b) => a[0] - b[0])) register(router);`,
+  "", "export default router;", ""] : [header("index.js"),
   `import { Router } from "express";`,
   importBlock(useText, new Set(["Router", "express"])),
   sharedImportLine(useText),

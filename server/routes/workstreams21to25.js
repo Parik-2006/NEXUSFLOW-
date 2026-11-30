@@ -67,6 +67,7 @@ import ProjectLesson from "../models/ProjectLesson.js";
 import DecisionRecord from "../models/DecisionRecord.js";
 import EarlyWarning from "../models/EarlyWarning.js";
 import { getAuthUserId, isValidId } from "../utils/identity.js";
+import { logger } from "../utils/logger.js";
 
 const router = Router();
 
@@ -119,7 +120,8 @@ router.get("/projects/:projectId/lessons", requireAuth, async (req, res) => {
     const lessons = filterStatus ? allLessons.filter((l) => l.status === filterStatus) : allLessons;
     res.json({ lessons, counts, count: lessons.length });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/workstreams21to25.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -132,7 +134,8 @@ router.get("/projects/:projectId/lessons/evidence", requireAuth, async (req, res
     const evidence = await collectLearningEvidence(req.params.projectId);
     res.json(evidence);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/workstreams21to25.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -146,7 +149,8 @@ router.post("/projects/:projectId/lessons/generate", requireAuth, async (req, re
     const candidates = await generateLessonCandidates(req.params.projectId, req.user, io);
     res.status(201).json({ success: true, candidates, count: candidates.length });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/workstreams21to25.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -237,7 +241,8 @@ router.get("/lessons/reusable", requireAuth, async (req, res) => {
     const lessons = (await getReusableLessons({ domain, methodology, tag })).filter((l) => myTeamIds.has(String(l.teamId)));
     res.json({ lessons, count: lessons.length });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/workstreams21to25.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -254,7 +259,8 @@ router.get("/projects/:projectId/capability-overview", requireAuth, async (req, 
     const gaps = await analyzeCapabilityGaps(req.params.projectId);
     res.json(gaps);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/workstreams21to25.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -265,7 +271,8 @@ router.get("/teams/:teamId/members/:userId/capability", requireAuth, async (req,
     const profile = await buildCapabilityProfile(userId, teamId);
     res.json(profile);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/workstreams21to25.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -278,7 +285,8 @@ router.get("/projects/:projectId/assignment/preview", requireAuth, async (req, r
     const preview = await previewDynamicAssignment(req.params.projectId);
     res.json(preview);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/workstreams21to25.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -327,7 +335,8 @@ router.get("/projects/:projectId/decisions/explain/:decisionId", requireAuth, as
 
     res.json(decision);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/workstreams21to25.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -340,7 +349,8 @@ router.get("/projects/:projectId/decisions/explain/type/:decisionType", requireA
     const decisions = await getProjectDecisionsByType(req.params.projectId, req.params.decisionType);
     res.json({ decisions, count: decisions.length });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/workstreams21to25.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -392,7 +402,8 @@ router.post("/decisions/:decisionId/ai-summary", requireAuth, async (req, res) =
     const decision = await summarizeDecisionWithAI(req.params.decisionId);
     res.json({ success: true, decision, aiSummary: decision.aiSummary });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/workstreams21to25.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -410,7 +421,8 @@ router.get(["/projects/:projectId/health-v2", "/projects/:projectId/health2"], r
     const health = await evaluateProjectHealth2(req.params.projectId, io);
     res.json(health);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/workstreams21to25.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -425,7 +437,8 @@ router.get("/projects/:projectId/warnings", requireAuth, async (req, res) => {
     });
     res.json({ warnings, count: warnings.length });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/workstreams21to25.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 

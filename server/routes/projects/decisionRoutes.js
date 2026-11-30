@@ -246,7 +246,7 @@ export function register(router) {
       res.json({ success: true, feedbackId: record._id });  
     } catch (e) {  
       console.error("[POST /projects/:id/decision-feedback] error:", e.message);  
-      res.status(500).json({ error: e.message || "Failed to record decision feedback" });  
+      res.status(500).json({ error: "Failed to record decision feedback", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -292,7 +292,7 @@ export function register(router) {
       res.json({ success: true, summary });  
     } catch (e) {  
       console.error("[GET /projects/:id/decision-feedback/summary] error:", e.message);  
-      res.status(500).json({ error: e.message || "Failed to compute feedback summary" });  
+      res.status(500).json({ error: "Failed to compute feedback summary", code: "INTERNAL_ERROR" });  
     }  
   });
 

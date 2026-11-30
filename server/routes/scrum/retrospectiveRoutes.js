@@ -12,6 +12,7 @@ import Retrospective from "../../models/Retrospective.js";
 import { getActiveSprint } from "../../services/scrumEngine.js";
 import { generateRetrospective } from "../../services/retrospectiveService.js";
 import { verifyProjectAccess, handleGetRetrospective } from "./shared.js";
+import { logger } from "../../utils/logger.js";
 
 /**
  * GET & POST /api/scrum/sprints/:sprintId/review
@@ -62,7 +63,8 @@ const handleGetReview = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/retrospectiveRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -97,7 +99,8 @@ const handlePostReview = async (req, res) => {
     await sprint.save();
     res.json({ sprint });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/retrospectiveRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -172,7 +175,8 @@ const handlePostRetrospective = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/retrospectiveRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -280,7 +284,8 @@ const handleAddRetroAction = async (req, res) => {
       actionItems: retro.actionItems,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/retrospectiveRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -324,7 +329,8 @@ const handleUpdateRetroAction = async (req, res) => {
       actionItems: retro.actionItems,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/retrospectiveRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 

@@ -12,6 +12,7 @@ import Team from "../../models/Team.js";
 import { createSprint, addToSprint } from "../../services/scrumEngine.js";
 import { analyzeScrumProject, generateScrumStorySuggestions, approveScrumSuggestion, rejectScrumSuggestion, updateDraftSuggestion, bulkApproveScrumSuggestions, calculateScrumPlanReadiness, finalizeScrumPlan, resolveScrumConflict } from "../../services/scrumPlanningService.js";
 import { verifyProjectAccess, getScrumTaskQuery, handlePlanningCandidates } from "./shared.js";
+import { logger } from "../../utils/logger.js";
 
 /**
  * POST /api/scrum/planning/commit/:id
@@ -122,7 +123,8 @@ const handleCommitPlanning = async (req, res) => {
       message: `Successfully committed ${committedCount} story/stories to ${sprint.name}!`,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/planningRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -180,7 +182,8 @@ const handleGetPlan = async (req, res) => {
       activeSprint,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/planningRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -202,7 +205,8 @@ const handleGetPlanReadiness = async (req, res) => {
     const readiness = calculateScrumPlanReadiness(project, backlog, req.user);
     res.json({ success: true, readiness });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/planningRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -282,7 +286,8 @@ const handleAnalyzePlan = async (req, res) => {
       planLifecycle: project.scrumPlanLifecycle,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/planningRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -311,7 +316,8 @@ const handleGeneratePlan = async (req, res) => {
       planLifecycle: project.scrumPlanLifecycle,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/planningRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 

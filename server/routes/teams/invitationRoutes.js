@@ -45,7 +45,7 @@ export function register(router) {
       });  
     } catch (e) {  
       console.error("[POST /invitations] Error:", e.message);  
-      res.status(500).json({ error: e.message });  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -99,7 +99,7 @@ export function register(router) {
       res.json(invitations);  
     } catch (e) {  
       console.error("[GET /invitations] Error:", e.message);  
-      res.status(500).json({ error: e.message });  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -210,7 +210,7 @@ export function register(router) {
       });  
     } catch (e) {  
       console.error("[POST /invitations/accept] Error:", e.message);  
-      res.status(500).json({ error: e.message });  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -264,7 +264,7 @@ export function register(router) {
       });  
     } catch (e) {  
       console.error("[POST /invitations/reject] Error:", e.message);  
-      res.status(500).json({ error: e.message });  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -285,7 +285,7 @@ export function register(router) {
       res.json(notifs);  
     } catch (e) {  
       console.error("[GET /notifications] Error:", e.message);  
-      res.status(500).json({ error: e.message });  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -312,7 +312,7 @@ export function register(router) {
       res.json(notif);  
     } catch (e) {  
       console.error("[PATCH /notifications/read] Error:", e.message);  
-      res.status(500).json({ error: e.message });  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 }

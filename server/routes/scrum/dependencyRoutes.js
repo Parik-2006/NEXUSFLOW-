@@ -10,6 +10,7 @@ import { analyzeScrumDependencies, wouldCreateCycle } from "../../services/scrum
 import { recordProjectEvent } from "../../services/eventService.js";
 import { isValidId } from "../../utils/identity.js";
 import { verifyProjectAccess, getScrumTaskQuery } from "./shared.js";
+import { logger } from "../../utils/logger.js";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // DEPENDENCIES
@@ -108,7 +109,8 @@ const handleGetDependencies = async (req, res) => {
       complexity: { time: "O(V + E)", space: "O(V + E)" },
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/dependencyRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -209,7 +211,8 @@ const handleAddDependency = async (req, res) => {
       toId: toTask._id,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/dependencyRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -242,7 +245,8 @@ const handleRemoveDependency = async (req, res) => {
       toId,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/dependencyRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -272,7 +276,8 @@ const handleCheckCycle = async (req, res) => {
     const wouldCycle = wouldCreateCycle(tasks, fromId, toId);
     res.json({ wouldCycle });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/dependencyRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 

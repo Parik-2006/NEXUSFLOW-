@@ -355,7 +355,7 @@ export function register(router) {
       });  
     } catch (e) {  
       console.error("[GET /projects/:id/tools] error:", e.message);  
-      res.status(500).json({ error: e.message || "Failed to load project tools" });  
+      res.status(500).json({ error: "Failed to load project tools", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -442,7 +442,7 @@ export function register(router) {
       res.json(result);  
     } catch (e) {  
       console.error("[POST /projects/:id/tasks/generate] error:", e.message);  
-      res.status(500).json({ error: e.message || "Task decomposition failed" });  
+      res.status(500).json({ error: "Task decomposition failed", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -498,7 +498,7 @@ export function register(router) {
       });  
     } catch (e) {  
       console.error("[POST /projects/:id/tasks/ai-suggest] error:", e.message);  
-      res.status(500).json({ error: e.message || "AI suggestion failed" });  
+      res.status(500).json({ error: "AI suggestion failed", code: "INTERNAL_ERROR" });  
     }  
   });
 

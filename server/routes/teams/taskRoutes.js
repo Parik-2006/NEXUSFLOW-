@@ -71,8 +71,9 @@ export function register(router) {
       }  
     
       res.status(201).json(task);  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/taskRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -84,8 +85,9 @@ export function register(router) {
         .sort({ priorityScore: -1, createdAt: 1 })  
         .lean();  
       res.json(tasks);  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/taskRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -102,8 +104,9 @@ export function register(router) {
         taskCount : ranked.length,  
         tasks     : ranked,  
       });  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/taskRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -131,8 +134,9 @@ export function register(router) {
       }  
     
       res.json(compareSortAlgorithms(tasks));  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/taskRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -155,8 +159,9 @@ export function register(router) {
       tasks.sort((a, b) => (a.topoOrder ?? 0) - (b.topoOrder ?? 0));  
       const edges = buildEdgeList(tasks);  
       res.json({ tasks, edges, algorithm: "Kahn's BFS Topological Sort", complexity: { time: "O(V+E)", space: "O(V+E)" } });  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/taskRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -303,8 +308,9 @@ export function register(router) {
       }  
     
       res.json({ ok: true, deletedId: taskId, executionOrder });  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/taskRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -340,8 +346,9 @@ export function register(router) {
       });  
       await Team.updateOne({ _id: teamId }, { $inc: { taskCount: 1 } });  
       res.status(201).json(copy.toObject());  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/taskRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -367,8 +374,9 @@ export function register(router) {
     
       const tasks = await Task.find({ teamId }).sort({ priorityScore: -1 }).lean();  
       res.json({ ok: true, restored: seeds.length, tasks });  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/taskRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -487,8 +495,9 @@ export function register(router) {
         greedyResult,  
         planningResult,  
       });  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/taskRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 }

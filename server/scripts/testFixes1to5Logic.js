@@ -71,7 +71,8 @@ test("fingerprint stable across runs", () => {
 
 console.log("\n[FIX 5] Skill verification — exactly 5 questions, 4 options, 1 correct");
 import { readFileSync } from "node:fs";
-const aiSource = readFileSync(new URL("../routes/ai.js", import.meta.url), "utf8");
+// Phase 5.1: the quiz bank moved verbatim from routes/ai.js to services/skillQuizService.js.
+const aiSource = readFileSync(new URL("../services/skillQuizService.js", import.meta.url), "utf8");
 
 // Extract QUESTION_BANK object content
 const bankStart = aiSource.indexOf("const QUESTION_BANK");

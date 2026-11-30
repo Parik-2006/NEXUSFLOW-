@@ -15,6 +15,7 @@ import { boyerMooreSearch, mergeSort } from "../../algorithms/taskOptimiser.js";
 import { decomposeTasksWithContext } from "../../services/taskDecomposer.js";
 import { buildCompactProjectContext } from "../../utils/projectContextBuilder.js";
 import { tierFromScore, callOmniRouteStructured, createSeededTasks } from "./shared.js";
+import { logger } from "../../utils/logger.js";
 
 // ── POST /api/teams/:teamId/generate-tasks ────────────────────────────────────
 // Append more AI tasks via the EXISTING decomposer (no new decomposition logic).
@@ -171,8 +172,9 @@ export function register(router) {
     
       const tasks = await Task.find({ teamId }).sort({ priorityScore: -1, createdAt: 1 }).lean();  
       res.json({ added, tasks });  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/aiPlanningRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -533,7 +535,7 @@ export function register(router) {
       });  
     } catch (e) {  
       console.error("[ai-suggest] error:", e.message);  
-      res.status(500).json({ error: e.message });  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 }

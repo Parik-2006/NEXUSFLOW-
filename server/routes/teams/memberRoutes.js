@@ -70,8 +70,9 @@ export function register(router) {
       }  
     
       res.status(201).json(team);  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/memberRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -151,7 +152,7 @@ export function register(router) {
       });  
     } catch (e) {  
       console.error("[GET /teams/:teamId/members/:userId/profile] error:", e);  
-      res.status(500).json({ error: e.message || "Failed to load member profile." });  
+      res.status(500).json({ error: "Failed to load member profile.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -272,7 +273,7 @@ export function register(router) {
       res.json(updatedTeam);  
     } catch (e) {  
       console.error("[DELETE member] error:", e);  
-      res.status(500).json({ error: e.message });  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -335,8 +336,9 @@ export function register(router) {
       }  
     
       res.json(updatedTeam);  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/memberRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -391,8 +393,9 @@ export function register(router) {
       }  
     
       res.json({ success: true, team });  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/memberRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -504,7 +507,7 @@ export function register(router) {
       res.json({ ok: true, message: "You have left the team." });  
     } catch (e) {  
       console.error("[POST /teams/:teamId/leave] error:", e);  
-      res.status(500).json({ error: e.message || "Failed to leave team." });  
+      res.status(500).json({ error: "Failed to leave team.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -625,7 +628,7 @@ export function register(router) {
       });  
     } catch (e) {  
       console.error("[PATCH /teams/:teamId/members/:userId/skills] error:", e);  
-      res.status(500).json({ error: e.message || "Failed to update member skills." });  
+      res.status(500).json({ error: "Failed to update member skills.", code: "INTERNAL_ERROR" });  
     }  
   });
 }

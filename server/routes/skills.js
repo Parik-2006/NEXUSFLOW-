@@ -12,6 +12,7 @@ import {
   getRecommendedSkillsForRole,
   findCanonicalSkill,
 } from "../constants/skills.js";
+import { logger } from "../utils/logger.js";
 
 const router = Router();
 
@@ -118,7 +119,8 @@ router.get("/skills/verifications", requireAuth, async (req, res) => {
 
     res.json(verifications);
   } catch (e) {
-    res.status(500).json({ error: e.message });
+      logger.error("http:handler_error", { at: "routes/skills.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -200,7 +202,8 @@ router.get("/skills/team/:teamId/graph", requireAuth, async (req, res) => {
       generatedAt: new Date().toISOString(),
     });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+      logger.error("http:handler_error", { at: "routes/skills.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -283,7 +286,8 @@ router.get("/skills/team/:teamId/gaps", requireAuth, async (req, res) => {
       generatedAt: new Date().toISOString(),
     });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+      logger.error("http:handler_error", { at: "routes/skills.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 

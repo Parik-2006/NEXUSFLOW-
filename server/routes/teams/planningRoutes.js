@@ -17,6 +17,7 @@ import { buildCompactProjectContext } from "../../utils/projectContextBuilder.js
 import { evaluateDecision, listDecisionTypes } from "../../algorithms/decisionEngine.js";
 import { generateProjectGuidance } from "../../algorithms/projectGuidanceEngine.js";
 import { callOmniRouteStructured } from "./shared.js";
+import { logger } from "../../utils/logger.js";
 
 // Knapsack safety: cap sprint capacity so the DP table (W = hours × 10) cannot
 // blow up memory. 200h → capacity 2000 columns, comfortably bounded.
@@ -263,7 +264,7 @@ export function register(router) {
       clearTimeout(timer);  
       console.error("[decide] error:", e.message);  
       if (!res.headersSent) {  
-        res.status(500).json({ success: false, error: e.message });  
+        res.status(500).json({ success: false, error: "Internal server error.", code: "INTERNAL_ERROR" });  
       }  
     }  
   });
@@ -389,7 +390,7 @@ export function register(router) {
       clearTimeout(timer);  
       console.error("[project-guidance] Error:", err.message);  
       if (!res.headersSent) {  
-        res.status(500).json({ success: false, error: err.message });  
+        res.status(500).json({ success: false, error: "Internal server error.", code: "INTERNAL_ERROR" });  
       }  
     }  
   });
@@ -504,8 +505,9 @@ export function register(router) {
         complexity    : { time: "O(n * W)", space: "O(W) + O(n * W) bits", W: knap.capacityUnits },  
         warning       : capacityWarning,  
       });  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/planningRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -606,8 +608,9 @@ export function register(router) {
       res.json({ assignments: enriched, unassigned: unassignedOut, totalCost, costMatrix,  
         memberLabels: members.map((m) => m.name ?? (m.userId ? m.userId.toString() : "Member")),  
         taskLabels  : tasks.map((t) => t.title), meta });  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/planningRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 }

@@ -13,6 +13,7 @@ import { scanScrumRisks } from "../../services/scrumRiskEngine.js";
 import { recordProjectEvent } from "../../services/eventService.js";
 import { hasPermission } from "../../services/accessControlService.js";
 import { verifyProjectAccess, handleGetCapacity } from "./shared.js";
+import { logger } from "../../utils/logger.js";
 
 /**
  * POST /api/scrum/capability/:id/assign or /api/scrum/:projectId/capability/assign
@@ -85,7 +86,8 @@ const handleAcceptScrumAssignment = async (req, res) => {
       message: `Assignment successfully persisted for "${task.title}".`,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/capacityRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -269,7 +271,8 @@ const handleBulkAcceptScrumAssignments = async (req, res) => {
       message: `Bulk assignment complete: ${assignedCount} assigned, ${skippedCount} skipped, ${alreadyAssignedCount} already assigned.`,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/capacityRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 

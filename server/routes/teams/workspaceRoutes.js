@@ -65,8 +65,9 @@ export function register(router) {
         t.taskStats = s;  
       }  
       res.json(teams);  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/workspaceRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -132,8 +133,9 @@ export function register(router) {
       }  
     
       res.json(team);  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/workspaceRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -338,8 +340,9 @@ export function register(router) {
     
       const fresh = await Team.findById(team._id).lean();  
       res.status(201).json({ ...fresh, invitationsSent });  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/workspaceRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -367,8 +370,9 @@ export function register(router) {
       const team = await Team.findByIdAndUpdate(req.params.teamId, { $set: update }, { new: true, lean: true });  
       if (!team) return res.status(404).json({ error: "team_not_found" });  
       res.json(team);  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/workspaceRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -504,7 +508,7 @@ export function register(router) {
       });  
     } catch (e) {  
       console.error("[DELETE /teams/:teamId] error:", e.message);  
-      res.status(500).json({ error: e.message });  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -517,8 +521,9 @@ export function register(router) {
         Team.findById(req.params.teamId).lean(),  
       ]);  
       res.json(computeHealthScore(tasks, team?.members ?? []));  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/workspaceRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -531,8 +536,9 @@ export function register(router) {
       const team = await Team.findById(req.params.teamId).select("activeProjectId").lean();  
       const state = await getWaterfallPhaseStates(team?.activeProjectId, req.params.teamId);  
       res.json({ success: true, ...state });  
-    } catch (e) {  
-      res.status(500).json({ error: e.message });  
+    } catch (e) {
+      logger.error("http:handler_error", { at: "routes/teams/workspaceRoutes.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 }

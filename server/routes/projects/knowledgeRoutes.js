@@ -53,7 +53,7 @@ export function register(router) {
       });  
     } catch (e) {  
       console.error("[POST /projects/:id/research/discover] error:", e.message);  
-      res.status(500).json({ error: e.message || "Failed to discover research papers" });  
+      res.status(500).json({ error: "Failed to discover research papers", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -339,7 +339,7 @@ export function register(router) {
       });  
     } catch (e) {  
       console.error("[POST /projects/:id/resources/discover] error:", e.message);  
-      res.status(500).json({ error: e.message || "Resource discovery failed" });  
+      res.status(500).json({ error: "Resource discovery failed", code: "INTERNAL_ERROR" });  
     }  
   });
 }

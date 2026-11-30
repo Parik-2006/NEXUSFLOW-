@@ -161,7 +161,7 @@ export function register(router) {
       });  
     } catch (e) {  
       console.error("[GET /projects/:id/ai/conversation] error:", e.message);  
-      res.status(500).json({ error: e.message || "Failed to load conversation" });  
+      res.status(500).json({ error: "Failed to load conversation", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -194,7 +194,7 @@ export function register(router) {
       });  
     } catch (e) {  
       console.error("[DELETE /projects/:id/ai/conversation] error:", e.message);  
-      res.status(500).json({ error: e.message || "Failed to clear conversation" });  
+      res.status(500).json({ error: "Failed to clear conversation", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -229,7 +229,7 @@ export function register(router) {
       });  
     } catch (e) {  
       console.error("[POST /projects/:id/ai/chat] error:", e.message);  
-      res.status(500).json({ error: e.message || "Project chat advisory failed" });  
+      res.status(500).json({ error: "Project chat advisory failed", code: "INTERNAL_ERROR" });  
     }  
   });
 
@@ -268,7 +268,7 @@ export function register(router) {
       });  
     } catch (e) {  
       console.error("[POST /projects/:id/ai/messages/:msgId/feedback] error:", e.message);  
-      res.status(500).json({ error: e.message || "Failed to record feedback" });  
+      res.status(500).json({ error: "Failed to record feedback", code: "INTERNAL_ERROR" });  
     }  
   });
 

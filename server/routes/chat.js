@@ -5,6 +5,7 @@ import Team from "../models/Team.js";
 import User from "../models/User.js";
 import { requireAuth } from "../auth.js";
 import { resolveAuthUser } from "./teams.js";
+import { logger } from "../utils/logger.js";
 
 const router = Router();
 
@@ -57,7 +58,8 @@ router.get("/chat/unread", requireAuth, async (req, res) => {
     const total = globalUnread + Object.values(teamUnreads).reduce((a, b) => a + b, 0);
     res.json({ global: globalUnread, teams: teamUnreads, total });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+      logger.error("http:handler_error", { at: "routes/chat.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -91,7 +93,8 @@ router.post("/chat/read", requireAuth, async (req, res) => {
     );
     res.json({ success: true, scope, readAt: new Date().toISOString() });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+      logger.error("http:handler_error", { at: "routes/chat.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -110,7 +113,8 @@ router.get("/chat/global", requireAuth, async (req, res) => {
       .lean();
     res.json(messages.reverse());
   } catch (e) {
-    res.status(500).json({ error: e.message });
+      logger.error("http:handler_error", { at: "routes/chat.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -139,7 +143,8 @@ router.post("/chat/global", requireAuth, async (req, res) => {
 
     res.status(201).json(chatMsg);
   } catch (e) {
-    res.status(500).json({ error: e.message });
+      logger.error("http:handler_error", { at: "routes/chat.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -177,7 +182,8 @@ router.get("/chat/team/:teamId", requireAuth, async (req, res) => {
       .lean();
     res.json(messages.reverse());
   } catch (e) {
-    res.status(500).json({ error: e.message });
+      logger.error("http:handler_error", { at: "routes/chat.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -228,7 +234,8 @@ router.post("/chat/team/:teamId", requireAuth, async (req, res) => {
 
     res.status(201).json(chatMsg);
   } catch (e) {
-    res.status(500).json({ error: e.message });
+      logger.error("http:handler_error", { at: "routes/chat.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -260,7 +267,8 @@ router.patch("/chat/:messageId", requireAuth, async (req, res) => {
 
     res.json(chatMsg);
   } catch (e) {
-    res.status(500).json({ error: e.message });
+      logger.error("http:handler_error", { at: "routes/chat.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -287,7 +295,8 @@ router.delete("/chat/:messageId", requireAuth, async (req, res) => {
 
     res.json({ success: true, message: "Message deleted." });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+      logger.error("http:handler_error", { at: "routes/chat.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 

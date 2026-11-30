@@ -15,6 +15,7 @@ import { suggestAllocation } from "../../services/scrumCapacityEngine.js";
 import { buildDeterministicAnalysis } from "../../services/retrospectiveService.js";
 import { authorizeProjectAccess, authorizeSprintAccess, initializeWorkspaceProject, findScopedTask } from "../../services/accessControlService.js";
 import { idEquals } from "../../utils/identity.js";
+import { logger } from "../../utils/logger.js";
 
 // Phase 2 (Task 10): every :id / :projectId / :sprintId / :taskId route
 // parameter is constrained to a 24-hex ObjectId, so static segments such as
@@ -164,7 +165,8 @@ export const handlePlanningCandidates = async (req, res) => {
       planning,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/shared.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -346,7 +348,8 @@ export const handleGetCapacity = async (req, res) => {
       assignments: rawSuggestions,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/shared.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -462,6 +465,7 @@ export const handleGetRetrospective = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/shared.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };

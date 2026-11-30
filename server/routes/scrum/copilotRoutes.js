@@ -10,6 +10,7 @@ import ProjectMemory from "../../models/ProjectMemory.js";
 import { getActiveSprint, calculateScrumHealth } from "../../services/scrumEngine.js";
 import { analyzeScrumDependencies } from "../../services/scrumDependencyEngine.js";
 import { verifyProjectAccess } from "./shared.js";
+import { logger } from "../../utils/logger.js";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // COPILOT CONTEXT
@@ -85,7 +86,8 @@ const handleGetCopilotContext = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/copilotRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 

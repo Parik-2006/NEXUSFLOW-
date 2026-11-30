@@ -231,7 +231,7 @@ router.patch("/teams/:teamId/discovery", requireAuth, async (req, res) => {
     });
   } catch (err) {
     console.error("[Discovery] Error updating discovery settings:", err);
-    res.status(500).json({ error: err.message || "Failed to update discovery settings." });
+    res.status(500).json({ error: "Failed to update discovery settings.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -286,7 +286,7 @@ router.post("/teams/:teamId/open-roles", requireAuth, async (req, res) => {
     res.status(201).json({ success: true, role: newRole, message: "Open role added." });
   } catch (err) {
     console.error("[Discovery] Error adding open role:", err);
-    res.status(500).json({ error: err.message || "Failed to add open role." });
+    res.status(500).json({ error: "Failed to add open role.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -326,7 +326,7 @@ router.patch("/teams/:teamId/open-roles/:roleId", requireAuth, async (req, res) 
     res.json({ success: true, role, message: "Open role updated." });
   } catch (err) {
     console.error("[Discovery] Error updating open role:", err);
-    res.status(500).json({ error: err.message || "Failed to update open role." });
+    res.status(500).json({ error: "Failed to update open role.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -352,7 +352,7 @@ router.delete("/teams/:teamId/open-roles/:roleId", requireAuth, async (req, res)
     res.json({ success: true, message: "Open role removed." });
   } catch (err) {
     console.error("[Discovery] Error removing open role:", err);
-    res.status(500).json({ error: err.message || "Failed to remove open role." });
+    res.status(500).json({ error: "Failed to remove open role.", code: "INTERNAL_ERROR" });
   }
 });
 

@@ -58,6 +58,7 @@ function normalizeForOptimiser(t) {
 }
 
 import { omniRouteGenerate } from "../services/omniRoute.js";
+import { logger } from "../utils/logger.js";
 
 const URGENCY_KEYWORDS = ["fix", "bug", "block", "critical", "asap", "urgent", "broken", "hotfix", "incident"];
 const IMPACT_KEYWORDS  = ["release", "deploy", "ship", "launch", "production", "customer", "demo", "revenue"];
@@ -260,7 +261,7 @@ export function registerAiOrchestrator(io, socket) {
     } catch (err) {
       console.error("[recommend:request] error:", err.message);
       socket.emit("recommend:error", { message: err.message });
-      ack?.({ ok: false, error: err.message });
+      ack?.({ ok: false, error: "Request failed.", code: "INTERNAL_ERROR" });
     }
   });
 
@@ -286,7 +287,8 @@ export function registerAiOrchestrator(io, socket) {
       });
       ack?.({ ok: true });
     } catch (err) {
-      ack?.({ ok: false, error: err.message });
+      logger.error("http:handler_error", { at: "socket/aiOrchestrator.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+      ack?.({ ok: false, error: "Request failed.", code: "INTERNAL_ERROR" });
     }
   });
 }

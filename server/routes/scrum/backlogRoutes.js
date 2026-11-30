@@ -11,6 +11,7 @@ import { recordProjectEvent } from "../../services/eventService.js";
 import { assertTasksInTeam } from "../../services/accessControlService.js";
 import { idEquals } from "../../utils/identity.js";
 import { verifyProjectAccess, getScrumTaskQuery } from "./shared.js";
+import { logger } from "../../utils/logger.js";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // PRODUCT BACKLOG
@@ -44,7 +45,8 @@ const handleGetBacklog = async (req, res) => {
       total: ranked.length,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/backlogRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -105,7 +107,8 @@ const handleCreateBacklogItem = async (req, res) => {
 
     res.json({ task, item: task, success: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/backlogRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -173,7 +176,8 @@ const handleUpdateBacklogItem = async (req, res) => {
 
     res.json({ task, item: task, success: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/backlogRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -199,7 +203,8 @@ const handleDeleteBacklogItem = async (req, res) => {
     await Task.findByIdAndDelete(taskId);
     res.json({ success: true, message: "Backlog item deleted" });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/backlogRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -247,7 +252,8 @@ const handleDecomposeStory = async (req, res) => {
 
     res.status(201).json({ success: true, parentStoryId: parentStory._id, subtasks: createdTasks });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/backlogRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 

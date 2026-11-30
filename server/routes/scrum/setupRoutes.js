@@ -30,7 +30,8 @@ const handleGetConfig = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/setupRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -49,7 +50,8 @@ const handlePutConfig = async (req, res) => {
     await project.save();
     res.json({ config: project.scrumConfig });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/setupRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -180,7 +182,7 @@ export function register(router) {
       });  
     } catch (err) {  
       logger.error("[scrum/setup] Error:", { error: err.message });  
-      res.status(500).json({ error: err.message });  
+      res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });  
     }  
   });
 

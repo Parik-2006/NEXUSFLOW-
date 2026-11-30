@@ -153,7 +153,8 @@ const handleGetOverview = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/analyticsRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -265,7 +266,8 @@ const handleGetInsights = async (req, res) => {
         : 0,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/analyticsRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -284,7 +286,7 @@ const handleGetAnalytics = async (req, res) => {
     res.json(analytics);
   } catch (err) {
     logger.error("[scrum.js] handleGetAnalytics error", { error: err.message });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -322,7 +324,7 @@ const handleGetHealth = async (req, res) => {
     });
   } catch (err) {
     logger.error("[scrum.js] handleGetHealth error", { error: err.message });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -360,7 +362,7 @@ const handleRefreshHealth = async (req, res) => {
     });
   } catch (err) {
     logger.error("[scrum.js] handleRefreshHealth error", { error: err.message });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -385,7 +387,7 @@ const handleGetRisks = async (req, res) => {
     res.json({ risks: filteredRisks, counts });
   } catch (err) {
     logger.error("[scrum.js] handleGetRisks error", { error: err.message });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -403,7 +405,7 @@ const handleScanRisks = async (req, res) => {
     res.json({ risks, counts, count: risks.length });
   } catch (err) {
     logger.error("[scrum.js] handleScanRisks error", { error: err.message });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -457,7 +459,7 @@ const handleUpdateRisk = async (req, res) => {
     res.json({ risk });
   } catch (err) {
     logger.error("[scrum.js] handleUpdateRisk error", { error: err.message });
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -543,7 +545,8 @@ const handleGetTimeline = async (req, res) => {
       projectDeadline: project.context?.estimatedDurationDays,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/analyticsRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 
@@ -609,7 +612,8 @@ const handleGetLearningLoop = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "routes/scrum/analyticsRoutes.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 };
 

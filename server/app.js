@@ -201,7 +201,8 @@ app.get("/api/me", requireAuth, async (req, res) => {
     if (!user) return res.status(401).json({ error: "Unauthorized: account not found" });
     res.json(formatUser(user));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+      logger.error("http:handler_error", { at: "app.js", name: err?.name, message: String(err?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -257,7 +258,7 @@ const handleUpdateProfile = async (req, res) => {
     });
   } catch (err) {
     console.error("[UPDATE PROFILE] Error:", err.message);
-    res.status(500).json({ error: err.message || "Failed to update profile." });
+    res.status(500).json({ error: "Failed to update profile.", code: "INTERNAL_ERROR" });
   }
 };
 

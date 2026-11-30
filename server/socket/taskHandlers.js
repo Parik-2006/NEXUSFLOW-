@@ -8,6 +8,7 @@ import { assertTasksInTeam } from "../services/accessControlService.js";
 import { isValidId } from "../utils/identity.js";
 import { assertWaterfallTaskExecutable, getWaterfallPhaseStates } from "../services/phaseGateService.js";
 import { scanProjectRisks } from "../services/riskEngine.js";
+import { logger } from "../utils/logger.js";
 
 // createdBy is an ObjectId ref. Dev auth uses email as the user id, so only set
 // createdBy when it's actually a valid ObjectId — never crash Mongo validation.
@@ -70,7 +71,8 @@ export function registerTaskHandlers(io, socket) {
       socket.join(`team:${teamId}`);
       ack?.({ ok: true });
     } catch (e) {
-      ack?.({ ok: false, error: e.message });
+      logger.error("http:handler_error", { at: "socket/taskHandlers.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+      ack?.({ ok: false, error: "Request failed.", code: "INTERNAL_ERROR" });
     }
   });
 
@@ -135,7 +137,8 @@ export function registerTaskHandlers(io, socket) {
         await recomputeAndBroadcast(io, teamId);
       }
     } catch (e) {
-      ack?.({ ok: false, error: e.message });
+      logger.error("http:handler_error", { at: "socket/taskHandlers.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+      ack?.({ ok: false, error: "Request failed.", code: "INTERNAL_ERROR" });
     }
   });
 
@@ -160,7 +163,8 @@ export function registerTaskHandlers(io, socket) {
 
       await recomputeAndBroadcast(io, teamId);
     } catch (e) {
-      ack?.({ ok: false, error: e.message });
+      logger.error("http:handler_error", { at: "socket/taskHandlers.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+      ack?.({ ok: false, error: "Request failed.", code: "INTERNAL_ERROR" });
     }
   });
 
@@ -251,7 +255,8 @@ export function registerTaskHandlers(io, socket) {
       notifyHealthAndRiskChange(io, teamId);
       ack?.({ ok: true, task });
     } catch (e) {
-      ack?.({ ok: false, error: e.message });
+      logger.error("http:handler_error", { at: "socket/taskHandlers.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+      ack?.({ ok: false, error: "Request failed.", code: "INTERNAL_ERROR" });
     }
   });
 
@@ -271,7 +276,8 @@ export function registerTaskHandlers(io, socket) {
       io.to(`team:${teamId}`).emit("task:priority_refreshed", { teamId, count: updated });
       ack?.({ ok: true, updated });
     } catch (e) {
-      ack?.({ ok: false, error: e.message });
+      logger.error("http:handler_error", { at: "socket/taskHandlers.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+      ack?.({ ok: false, error: "Request failed.", code: "INTERNAL_ERROR" });
     }
   });
 
@@ -285,7 +291,8 @@ export function registerTaskHandlers(io, socket) {
       await recomputeAndBroadcast(io, teamId);
       ack?.({ ok: true });
     } catch (e) {
-      ack?.({ ok: false, error: e.message });
+      logger.error("http:handler_error", { at: "socket/taskHandlers.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+      ack?.({ ok: false, error: "Request failed.", code: "INTERNAL_ERROR" });
     }
   });
 }

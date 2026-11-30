@@ -79,7 +79,7 @@ router.get("/overview/:id", async (req, res) => {
     res.json(state);
   } catch (err) {
     console.error("[HYBRID] Overview error:", err.message);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -94,7 +94,7 @@ router.get("/config/:id", async (req, res) => {
     res.json({ isHybrid, config, methodology: ctx.project.methodology });
   } catch (err) {
     console.error("[HYBRID] Config fetch error:", err.message);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -134,7 +134,7 @@ router.post("/configure/:id", async (req, res) => {
     res.json(result);
   } catch (err) {
     console.error("[HYBRID] Configure error:", err.message);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -146,7 +146,7 @@ router.post("/validate", (req, res) => {
     res.json(result);
   } catch (err) {
     console.error("[HYBRID] Validate error:", err.message);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
@@ -187,7 +187,7 @@ router.post("/apply-template/:id", async (req, res) => {
     res.json(result);
   } catch (err) {
     console.error("[HYBRID] Apply template error:", err.message);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: "Internal server error.", code: "INTERNAL_ERROR" });
   }
 });
 
