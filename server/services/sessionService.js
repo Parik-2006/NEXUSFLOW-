@@ -32,7 +32,9 @@ export const sessionConfig = () => ({
   graceMs: num(process.env.REFRESH_REUSE_GRACE_MS, 30_000, 0, 120_000),
   sameSite: ["strict", "lax", "none"].includes(String(process.env.SESSION_COOKIE_SAMESITE || "").toLowerCase())
     ? String(process.env.SESSION_COOKIE_SAMESITE).toLowerCase() : "lax",
-  secure: process.env.SESSION_COOKIE_SECURE ? process.env.SESSION_COOKIE_SECURE === "true" : process.env.NODE_ENV === "production",
+  // Phase 5.1: always Secure in production (SESSION_COOKIE_SECURE can only turn it on
+  // elsewhere, e.g. for HTTPS staging); previously "false" could disable it in production.
+  secure: process.env.NODE_ENV === "production" || process.env.SESSION_COOKIE_SECURE === "true",
   partitioned: process.env.SESSION_COOKIE_PARTITIONED === "true",
 });
 
