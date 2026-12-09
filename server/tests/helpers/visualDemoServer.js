@@ -82,4 +82,5 @@ http
     console.log("WEB on :8081");
     console.log(`DEMO_TOKEN=${demo.token}`);
     console.log(`DEMO_EMAIL=${demo.user.email}`); // password: test-password-123 (synthetic fixture)
+    console.log(`DEMO_TEAM=${W.teamId}`);
   });
