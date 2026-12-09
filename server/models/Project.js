@@ -757,7 +757,7 @@ ProjectSchema.index({ teamId: 1, createdAt: -1 });
 
 // Status filter: "show me all active projects for this team"
 // Ensure all embedded requirements, artifacts, and conflicts have non-empty unique identifiers
-ProjectSchema.pre("save", function (next) {
+ProjectSchema.pre("save", function () {
   if (Array.isArray(this.requirements)) {
     this.requirements.forEach((r, idx) => {
       if (!r.reqId || !r.reqId.trim()) {
@@ -780,7 +780,6 @@ ProjectSchema.pre("save", function (next) {
       }
     });
   }
-  next();
 });
 
 // Phase 2: recoverable archive — archived documents are hidden from ordinary queries.

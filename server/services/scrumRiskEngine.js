@@ -570,7 +570,7 @@ export async function updateScrumRiskStatus(id, riskId, newStatus, options = {})
     if (options.notes) update.resolutionReason = options.notes;
   }
 
-  const updated = await Risk.findByIdAndUpdate(riskId, { $set: update }, { new: true });
+  const updated = await Risk.findByIdAndUpdate(riskId, { $set: update }, { returnDocument: "after" });
   return updated;
 }
 

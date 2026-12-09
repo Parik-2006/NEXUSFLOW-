@@ -56,6 +56,7 @@ export async function recomputePriorityScores(filter) {
   const r = await Task().updateMany({ $and: [filter, { $expr: { $ne: ["$priorityScore", expr] } }] }, [{ $set: { priorityScore: expr } }], {
     includeArchived: true,
     __skipPriorityHook: true,
+    updatePipeline: true, // Mongoose 9 rejects update pipelines unless explicitly enabled
   });
   return { modified: r.modifiedCount ?? 0 };
 }

@@ -178,7 +178,7 @@ export async function buildCapabilityProfile(userId, teamId, projectId = null) {
         isAvailable: availabilityRatio > 0.1,
       },
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
 
   return profile;

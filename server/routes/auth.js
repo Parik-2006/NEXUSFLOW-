@@ -164,7 +164,7 @@ router.get("/auth/google/callback", authLimits.oauthIp, async (req, res) => {
     const stored = await OAuthState.findOneAndUpdate(
       { state, provider: "google", isConsumed: false, expiresAt: { $gt: new Date() } },
       { $set: { isConsumed: true, consumedAt: new Date() } },
-      { new: false }
+      { returnDocument: "before" }
     ).select("+codeVerifier");
     if (!stored) return redirectWithError(res, "invalid_state", platform);
     if (!bindingCookie || !safeEqual(sha256hex(bindingCookie), stored.browserBindingHash)) {
@@ -199,7 +199,7 @@ router.get("/auth/google/callback", authLimits.oauthIp, async (req, res) => {
         user = await User.findOneAndUpdate(
           { _id: byEmail._id, $or: [{ googleId: "" }, { googleId: null }, { googleId: { $exists: false } }] },
           { $set: { googleId } },
-          { new: true }
+          { returnDocument: "after" }
         );
         if (!user) return redirectWithError(res, "email_conflict", platform);
         logger.info("google_oauth:account_linked", { userId: String(user._id) });
@@ -250,7 +250,7 @@ router.post("/auth/exchange", authLimits.oauthIp, exchangeCsrf, async (req, res)
     const record = await AuthExchangeCode.findOneAndUpdate(
       { codeHash: sha256hex(code), used: false, expiresAt: { $gt: new Date() } },
       { $set: { used: true } },
-      { new: false }
+      { returnDocument: "before" }
     );
     if (!record || !safeEqual(sha256b64url(verifier), record.clientChallenge)) {
       return res.status(400).json({ error: "This sign-in link is invalid or has expired. Please try again.", code: "INVALID_EXCHANGE" });
@@ -331,7 +331,7 @@ router.post("/auth/reset-password", authLimits.resetIp, async (req, res) => {
     const consumed = await PasswordReset.findOneAndUpdate(
       { tokenHash: sha256hex(rawToken), used: false, expiresAt: { $gt: new Date() } },
       { $set: { used: true, usedAt: new Date() } },
-      { new: false }
+      { returnDocument: "before" }
     );
     if (!consumed) return res.status(400).json({ error: "This reset link is invalid or has expired.", code: "INVALID_RESET_TOKEN" });
 

@@ -441,7 +441,7 @@ const handleUpdateRisk = async (req, res) => {
     const risk = await Risk.findOneAndUpdate(
       { _id: riskId, projectId: project._id, methodology: "SCRUM" },
       { $set: updates },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!risk) {

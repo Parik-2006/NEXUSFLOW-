@@ -214,7 +214,7 @@ export function register(router) {
       const task = await Task.findOneAndUpdate(  
         { _id: req.params.taskId, teamId: req.params.teamId },  
         { $set: update },  
-        { new: true, lean: true, runValidators: true, context: "query" }  
+        { returnDocument: "after", lean: true, runValidators: true, context: "query" }  
       );  
       if (!task) return res.status(404).json({ error: "Task not found." });  
     
@@ -400,7 +400,7 @@ export function register(router) {
       if (urgency !== undefined) $set.urgency = urgency;  
       if (impact !== undefined) $set.impact = impact;  
       const task = await Task.findOneAndUpdate({ _id: req.params.taskId, teamId: access.task.teamId }, { $set },  
-        { new: true, runValidators: true, context: "query" }).lean();  
+        { returnDocument: "after", runValidators: true, context: "query" }).lean();  
     
       if (!task) return res.status(404).json({ error: "Task not found." });  
       res.json({ ok: true, task });  

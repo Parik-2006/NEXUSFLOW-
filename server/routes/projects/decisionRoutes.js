@@ -87,7 +87,7 @@ export function register(router) {
       const updated = await Decision.findOneAndUpdate(  
         { _id: req.params.decisionId, projectId: req.params.projectId },  
         { $set: update },  
-        { new: true, lean: true }  
+        { returnDocument: "after", lean: true }  
       );  
       if (!updated) return res.status(404).json({ error: "Decision not found." });  
       res.json(updated);  
@@ -179,7 +179,7 @@ export function register(router) {
       const updated = await Recommendation.findOneAndUpdate(  
         { _id: req.params.recId, projectId: req.params.projectId },  
         { $set: update },  
-        { new: true, lean: true }  
+        { returnDocument: "after", lean: true }  
       );  
       if (!updated) return res.status(404).json({ error: "Recommendation not found." });  
       res.json(updated);  
@@ -360,7 +360,7 @@ export function register(router) {
             },  
           },  
         },  
-        { new: true }  
+        { returnDocument: "after" }  
       );  
       if (!opinion) return res.status(404).json({ error: "opinion_not_found_or_closed" });  
       const io = req.app.get("io");  

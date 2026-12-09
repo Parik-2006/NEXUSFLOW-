@@ -83,7 +83,7 @@ export function register(router) {
       const retro = await Retrospective.findOneAndUpdate(  
         { _id: retroId, $or: [{ projectId: resolvedPid }, { teamId }, { projectId }] },  
         { $addToSet: { acknowledgedBy: userId } },  
-        { new: true }  
+        { returnDocument: "after" }  
       );  
       if (!retro) return res.status(404).json({ error: "retrospective_not_found" });  
       res.json({ retrospective: retro });  

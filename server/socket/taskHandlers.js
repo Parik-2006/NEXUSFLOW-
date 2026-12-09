@@ -231,7 +231,7 @@ export function registerTaskHandlers(io, socket) {
         return ack?.({ ok: false, error: "Assignee must be a member of this workspace." });
       }
       const task = await Task.findOneAndUpdate(scope, updatePayload, {
-        new: true, runValidators: true, context: "query",
+        returnDocument: "after", runValidators: true, context: "query",
       }).lean();
       if (!task) return ack?.({ ok: false, error: "not_found" });
 

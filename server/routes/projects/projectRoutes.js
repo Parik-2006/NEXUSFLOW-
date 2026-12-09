@@ -228,7 +228,7 @@ export function register(router) {
       const updated = await Project.findByIdAndUpdate(  
         req.params.projectId,  
         { $set: update },  
-        { new: true, lean: true }  
+        { returnDocument: "after", lean: true }  
       );  
     
       if (update.title && updated?.teamId) {  
@@ -271,7 +271,7 @@ export function register(router) {
       const updated = await Project.findByIdAndUpdate(  
         req.params.projectId,  
         { $set: { methodology: norm } },  
-        { new: true, lean: true }  
+        { returnDocument: "after", lean: true }  
       );  
     
       res.json({ success: true, project: updated });  

@@ -244,7 +244,7 @@ router.get("/github/auth/callback", async (req, res) => {
           reconnectRequired: false,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
 
     // If a specific project was targeted and that project ALREADY has a connected repo,
@@ -374,7 +374,7 @@ router.post("/projects/:projectId/github/connect", requireAuth, async (req, res)
           encryptedToken: cred.encryptedToken,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
 
     // Trigger initial indexing asynchronously in background

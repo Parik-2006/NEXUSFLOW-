@@ -109,7 +109,7 @@ export async function rotateWebSession(req, res) {
   const current = await RefreshSession.findOneAndUpdate(
     { tokenHash: hash, revokedAt: null, rotatedAt: null, expiresAt: { $gt: now } },
     { $set: { rotatedAt: now, replacedByHash: nextHash } },
-    { new: false },
+    { returnDocument: "before" },
   ).lean();
 
   if (!current) {

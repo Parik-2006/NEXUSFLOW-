@@ -31,9 +31,8 @@ export function aiCacheInvalidationPlugin(schema, { modelName }) {
   schema.post("save", async function (doc) {
     if (fields.some((f) => doc.$locals?.aiCacheTouched?.includes(f))) await invalidate([teamOf(doc)]);
   });
-  schema.pre("save", function (next) {
+  schema.pre("save", function () {
     this.$locals.aiCacheTouched = fields.filter((f) => this.isModified(f));
-    next();
   });
   for (const op of ["updateOne", "updateMany", "findOneAndUpdate"]) {
     schema.pre(op, async function () {

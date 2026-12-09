@@ -95,7 +95,7 @@ export function register(router) {
       const risk = await Risk.findOneAndUpdate(  
         { _id: riskId, $or: [{ projectId: resolvedPid }, { teamId }, { projectId }] },  
         { $set: updates },  
-        { new: true }  
+        { returnDocument: "after" }  
       );  
       if (!risk) return res.status(404).json({ error: "risk_not_found" });  
       const io = req.app.get("io");  

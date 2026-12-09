@@ -227,7 +227,7 @@ TaskSchema.index({ projectId: 1, workflowColumn: 1 });
 TaskSchema.index({ projectId: 1, topoOrder: 1 });       // topo sort by project
 
 // ── pre('save'): versioning & recompute priorityScore ─────────────────────────
-TaskSchema.pre("save", function (next) {
+TaskSchema.pre("save", function () {
   if (this.isNew) {
     if (!this.stateVersion || this.stateVersion === 0) this.stateVersion = 1;
     if (!this.greedyVersion || this.greedyVersion === 0) this.greedyVersion = 1;
@@ -250,7 +250,6 @@ TaskSchema.pre("save", function (next) {
   }
   // Inside a transaction the caller recomputes after commit (see captureAffected).
   this.$locals.graphDirty = !this.$session() && (this.isNew || this.isModified("dependencies") || this.isModified("archivedAt") || this.isModified("teamId"));
-  next();
 });
 
 TaskSchema.post("save", async function (doc) {
@@ -262,7 +261,7 @@ TaskSchema.post("save", async function (doc) {
 });
 
 // ── pre('updateOne'): versioning ──────────────────────────────────────────────
-TaskSchema.pre("updateOne", function (next) {
+TaskSchema.pre("updateOne", function () {
   const update = this.getUpdate();
   if (update && !Array.isArray(update)) {
     if (update.stateVersion !== undefined) {
@@ -290,7 +289,6 @@ TaskSchema.pre("updateOne", function (next) {
       }
     }
   }
-  next();
 });
 
 // ── pre('findOneAndUpdate'): versioning ──────────────────────────────────────
@@ -298,7 +296,7 @@ TaskSchema.pre("updateOne", function (next) {
 // payload alone, substituting DEFAULTS (urgency 1, impact 1, deps 0) for every
 // field the update did not mention. Priority is now recomputed after the write
 // from the persisted document (see priority/graph hooks below).
-TaskSchema.pre("findOneAndUpdate", function (next) {
+TaskSchema.pre("findOneAndUpdate", function () {
   const update = this.getUpdate();
   if (update && !Array.isArray(update)) {
     if (update.stateVersion !== undefined) {
@@ -312,7 +310,6 @@ TaskSchema.pre("findOneAndUpdate", function (next) {
       else update.$inc = { stateVersion: 1 };
     }
   }
-  next();
 });
 
 // ── Phase 3: priority + dependency-graph maintenance for query writes ────────

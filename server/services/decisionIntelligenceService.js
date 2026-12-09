@@ -72,7 +72,7 @@ export async function recordDecision(data, io = null) {
         source,
       },
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
 
   if (io) {

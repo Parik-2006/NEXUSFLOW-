@@ -95,21 +95,21 @@ async function runTestSuite() {
     const testUser = await User.findOneAndUpdate(
       { email: "lead_waterfall_v4@nexusflow.dev" },
       { name: "Waterfall Tech Lead", email: "lead_waterfall_v4@nexusflow.dev", role: "lead" },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
     const validToken = sign({ id: testUser._id.toString(), email: testUser.email, name: testUser.name, role: "lead" });
 
     const unauthorizedUser = await User.findOneAndUpdate(
       { email: "unauthorized_viewer@nexusflow.dev" },
       { name: "External Viewer", email: "unauthorized_viewer@nexusflow.dev", role: "viewer" },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
     const unauthViewerToken = sign({ id: unauthorizedUser._id.toString(), email: unauthorizedUser.email, name: unauthorizedUser.name, role: "viewer" });
 
     const testTeam = await Team.findOneAndUpdate(
       { name: "V4 Waterfall Testing Core" },
       { name: "V4 Waterfall Testing Core", ownerId: testUser._id, members: [{ userId: testUser._id, name: testUser.name, role: "lead" }] },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
 
     // Clean up any old test projects

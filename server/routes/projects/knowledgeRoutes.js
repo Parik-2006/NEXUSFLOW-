@@ -101,7 +101,7 @@ export function register(router) {
       const updated = await ResearchItem.findOneAndUpdate(  
         { _id: req.params.itemId, projectId: req.params.projectId },  
         { $set: update },  
-        { new: true, lean: true }  
+        { returnDocument: "after", lean: true }  
       );  
       if (!updated) return res.status(404).json({ error: "Research item not found." });  
       res.json(updated);  
@@ -190,7 +190,7 @@ export function register(router) {
       const updated = await ArchitectureComponent.findOneAndUpdate(  
         { _id: req.params.compId, projectId: req.params.projectId },  
         { $set: update },  
-        { new: true, lean: true }  
+        { returnDocument: "after", lean: true }  
       );  
       if (!updated) return res.status(404).json({ error: "Architecture component not found." });  
       res.json(updated);  
@@ -283,7 +283,7 @@ export function register(router) {
       const updated = await Resource.findOneAndUpdate(  
         { _id: req.params.resourceId, projectId: req.params.projectId },  
         { $set: update },  
-        { new: true, lean: true }  
+        { returnDocument: "after", lean: true }  
       );  
       if (!updated) return res.status(404).json({ error: "Resource not found." });  
       res.json(updated);  

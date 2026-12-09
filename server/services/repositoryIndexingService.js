@@ -158,7 +158,7 @@ export async function indexRepositoryForProject({ projectId, force = false, user
       $or: [{ syncInProgressSince: null }, { syncInProgressSince: { $lt: new Date(now.getTime() - INDEX_LIMITS.lockStaleMs) } }],
     },
     { $set: { syncInProgressSince: now, lastAttemptedSyncAt: now } },
-    { new: true }
+    { returnDocument: "after" }
   ).select("+encryptedToken");
 
   if (!integration) {
@@ -275,7 +275,7 @@ export async function indexRepositoryForProject({ projectId, force = false, user
           totalFiles: validFiles.length, indexingVersion: "4.1.0", isActive: true,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
 
     try {

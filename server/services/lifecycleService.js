@@ -283,7 +283,7 @@ export async function purgeExpired({ now = new Date(), owner = `pid-${process.pi
     acquired = await LifecycleLock.findOneAndUpdate(
       { _id: "purge-expired", $or: [{ lockedUntil: { $lte: now } }, { lockedUntil: null }] },
       { $set: { lockedUntil: new Date(now.getTime() + leaseMs), owner } },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
   } catch (e) {
     if (e?.code === 11000) return { skipped: "locked" };

@@ -132,7 +132,7 @@ async function runTestSuite() {
     const updated = await Project.findByIdAndUpdate(
       projDefault._id,
       { $set: { methodology: "HYBRID" } },
-      { new: true }
+      { returnDocument: "after" }
     );
     assert(updated.methodology === "HYBRID", `Updated methodology from WATERFALL to HYBRID (got: ${updated.methodology})`);
 

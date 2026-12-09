@@ -45,7 +45,7 @@ export function register(router) {
       const updated = await Project.findByIdAndUpdate(  
         req.params.projectId,  
         { $set: setOps },  
-        { new: true, lean: true }  
+        { returnDocument: "after", lean: true }  
       );  
       res.json(updated);  
     } catch (e) {  

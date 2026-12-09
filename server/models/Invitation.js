@@ -39,7 +39,7 @@ const InvitationSchema = new mongoose.Schema(
     expiresAt: {
       type: Date,
       default: () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      index: { expireAfterSeconds: 0, background: true },
+      index: { expireAfterSeconds: 0 },
     },
   },
   { timestamps: true }

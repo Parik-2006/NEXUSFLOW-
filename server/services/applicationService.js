@@ -304,7 +304,7 @@ export async function acceptApplication({ applicationId, leaderUser }) {
         reviewedAt: new Date(),
       },
     },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!claimed) {
     throw { status: 409, message: "Application was already processed." };

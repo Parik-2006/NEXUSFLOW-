@@ -228,7 +228,7 @@ const handleUpdateProfile = async (req, res) => {
     const updatedUser = await User.findOneAndUpdate(
       filter,
       { $set: updates },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!updatedUser) {

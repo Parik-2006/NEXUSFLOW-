@@ -85,7 +85,7 @@ export function register(router) {
       const updated = await Project.findByIdAndUpdate(  
         req.params.projectId,  
         { $push: { requirements: newReq } },  
-        { new: true, lean: true }  
+        { returnDocument: "after", lean: true }  
       );  
     
       const readiness = calculateWaterfallReadiness(updated, req.user);  
@@ -478,7 +478,7 @@ export function register(router) {
       const updated = await Project.findByIdAndUpdate(  
         req.params.projectId,  
         { $set: { requirements: project.requirements } },  
-        { new: true, lean: true }  
+        { returnDocument: "after", lean: true }  
       );  
     
       res.json({  
@@ -536,7 +536,7 @@ export function register(router) {
       const updated = await Project.findByIdAndUpdate(  
         req.params.projectId,  
         { $set: { requirements: project.requirements } },  
-        { new: true, lean: true }  
+        { returnDocument: "after", lean: true }  
       );  
     
       res.json({  

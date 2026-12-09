@@ -98,7 +98,7 @@ OAuthStateSchema.statics.consumeState = async function (state, provider = "githu
         consumedAt: now,
       },
     },
-    { new: false } // returns document prior to consumption
+    { returnDocument: "before" } // returns document prior to consumption
   );
 };
 

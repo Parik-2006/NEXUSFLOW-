@@ -60,7 +60,7 @@ export function register(router) {
       const team = await Team.findByIdAndUpdate(  
         req.params.teamId,  
         { $push: { members: member } },  
-        { new: true, lean: true }  
+        { returnDocument: "after", lean: true }  
       );  
       if (!team) return res.status(404).json({ error: "team_not_found" });  
     
@@ -203,7 +203,7 @@ export function register(router) {
       const updatedTeam = await Team.findByIdAndUpdate(  
         teamId,  
         { $pull: { members: { userId: targetUserIdObj } } },  
-        { new: true, lean: true }  
+        { returnDocument: "after", lean: true }  
       );  
       if (!updatedTeam) return res.status(404).json({ error: "team_not_found" });  
     

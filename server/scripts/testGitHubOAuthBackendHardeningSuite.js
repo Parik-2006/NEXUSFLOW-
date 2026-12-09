@@ -520,7 +520,7 @@ async function runSuite() {
           githubId: "1234567",
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
 
     assert.ok(cred);
@@ -590,7 +590,7 @@ async function runSuite() {
           connectionStatus: "connected",
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     assert.strictEqual(updated.repoFullName, "org-new/repo-new");
@@ -653,7 +653,7 @@ async function runSuite() {
           isActive: true,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
 
     assert.ok(repoIndex);
@@ -675,7 +675,7 @@ async function runSuite() {
           createdBy: ownerUser._id,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
 
     assert.ok(mem);

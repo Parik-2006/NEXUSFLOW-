@@ -367,7 +367,7 @@ export function register(router) {
       }  
       if (!Object.keys(update).length) return res.status(400).json({ error: "No valid fields to update." });  
     
-      const team = await Team.findByIdAndUpdate(req.params.teamId, { $set: update }, { new: true, lean: true });  
+      const team = await Team.findByIdAndUpdate(req.params.teamId, { $set: update }, { returnDocument: "after", lean: true });  
       if (!team) return res.status(404).json({ error: "team_not_found" });  
       res.json(team);  
     } catch (e) {

@@ -353,7 +353,7 @@ async function runTestSuite() {
       acknowledgedBy: testLeader._id,
       acknowledgedAt: new Date(),
     };
-    const ackRisk = await Risk.findByIdAndUpdate(openRisk._id, { $set: ackUpdates }, { new: true }).lean();
+    const ackRisk = await Risk.findByIdAndUpdate(openRisk._id, { $set: ackUpdates }, { returnDocument: "after" }).lean();
     assert(ackRisk.status === "acknowledged", "Risk status successfully transitioned to acknowledged");
     assert(Boolean(ackRisk.acknowledgedAt), "Risk recorded acknowledgedAt timestamp");
 
@@ -371,7 +371,7 @@ async function runTestSuite() {
       resolvedBy: testLeader._id,
       resolvedAt: new Date(),
     };
-    const resolvedRisk = await Risk.findByIdAndUpdate(openRisk._id, { $set: resUpdates }, { new: true }).lean();
+    const resolvedRisk = await Risk.findByIdAndUpdate(openRisk._id, { $set: resUpdates }, { returnDocument: "after" }).lean();
     assert(resolvedRisk.status === "resolved", "Risk status transitioned to resolved");
     assert(Boolean(resolvedRisk.resolvedAt), "Risk recorded resolvedAt timestamp");
 

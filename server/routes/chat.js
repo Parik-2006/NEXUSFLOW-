@@ -258,7 +258,7 @@ router.patch("/chat/:messageId", requireAuth, async (req, res) => {
     const chatMsg = await ChatMessage.findOneAndUpdate(
       { _id: messageId, senderId: authUser._id, deletedAt: null },
       { $set: { message: String(message).trim(), editedAt: new Date() } },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!chatMsg) {
@@ -286,7 +286,7 @@ router.delete("/chat/:messageId", requireAuth, async (req, res) => {
     const chatMsg = await ChatMessage.findOneAndUpdate(
       { _id: messageId, senderId: authUser._id, deletedAt: null },
       { $set: { deletedAt: new Date() } },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!chatMsg) {

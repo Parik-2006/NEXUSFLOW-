@@ -61,7 +61,7 @@ export function register(router) {
       const inv = await Invitation.findOneAndUpdate(  
         { _id: invitationId, teamId, status: "pending" },  
         { $set: { status: "canceled" } },  
-        { new: true }  
+        { returnDocument: "after" }  
       );  
       if (!inv) return res.status(404).json({ error: "Pending invitation not found." });  
       await Notification.updateMany(  
@@ -136,7 +136,7 @@ export function register(router) {
       const consumed = await Invitation.findOneAndUpdate(  
         { _id: inv._id, invitedUserId: authUser._id, status: "pending", expiresAt: { $gt: new Date() } },  
         { $set: { status: "accepted" } },  
-        { new: true }  
+        { returnDocument: "after" }  
       );  
       if (!consumed) return res.status(409).json({ error: "Invitation is no longer pending." });  
     
@@ -306,7 +306,7 @@ export function register(router) {
       const notif = await Notification.findOneAndUpdate(  
         { _id: req.params.id, userId: authUser._id },  // ObjectId scoping — prevents cross-user access  
         { $set: { read: true, status: "read" } },  
-        { new: true, lean: true }  
+        { returnDocument: "after", lean: true }  
       );  
       if (!notif) return res.status(404).json({ error: "Notification not found." });  
       res.json(notif);  
