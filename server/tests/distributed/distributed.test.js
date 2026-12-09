@@ -489,6 +489,19 @@ describe("Phase 5.1 — durable task-graph reconciliation across instances", () 
     while (Date.now() < end) { rows = await expectedCounts(teamId); if (allExact(rows)) return rows; await new Promise((r) => setTimeout(r, 250)); }
     return rows;
   }
+  // The reconciler writes task counts first and then advances reconciledRevision by CAS,
+  // so counts can be exact a moment before the revision catches up (observed under memory
+  // pressure, 2026-12-09). Wait (bounded) for that second write before asserting on it.
+  async function waitReconciled(teamId, ms = 5000) {
+    const end = Date.now() + ms;
+    let st;
+    while (Date.now() < end) {
+      st = await mongoose.connection.db.collection("coord_graph_state").findOne({ _id: teamId });
+      if (st && (st.reconciledRevision ?? 0) >= (st.revision ?? 0)) return st;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return st;
+  }
   async function seed(label, n = 8) {
     const owner = await fixtures.createUser(`Graph ${label}`);
     const W = await fixtures.createWorkspace(`G${label}`, { owner });
@@ -505,6 +518,7 @@ describe("Phase 5.1 — durable task-graph reconciliation across instances", () 
     assert.ok(results.every((r) => r.status < 300), JSON.stringify(results.map((r) => r.status)));
     const rows = await waitExact(W.teamId);
     assert.ok(allExact(rows), JSON.stringify(rows.filter((r) => String(r.expected) !== String(r.actual))));
+    await waitReconciled(W.teamId);
     const g = await call("A", "GET", `/api/teams/${W.teamId}/dependency-graph`, { token: owner.token });
     assert.equal(g.body.graphConsistency.consistent, true);
   });
@@ -529,7 +543,7 @@ describe("Phase 5.1 — durable task-graph reconciliation across instances", () 
       { _id: W.teamId }, { $inc: { revision: 1 }, $set: { leaseToken: "dead-worker", leaseUntil: new Date(Date.now() + 1500) } }, { upsert: true });
     const rows = await waitExact(W.teamId, 10_000);
     assert.ok(allExact(rows), "taken over after the dead lease expired");
-    const st = await mongoose.connection.db.collection("coord_graph_state").findOne({ _id: W.teamId });
+    const st = await waitReconciled(W.teamId);
     assert.ok(st.reconciledRevision >= st.revision);
   });
 
