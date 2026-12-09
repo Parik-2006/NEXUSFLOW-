@@ -111,10 +111,11 @@ export async function completeSprint(sprintId: string, payload: { carryOverActio
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    const errorObj: any = new Error(err.error || "Failed to complete Sprint");
-    errorObj.code = err.code;
-    errorObj.status = res.status;
-    errorObj.data = err;
+    // Phase 5.1: typed error contract (was `any`); callers read code/status/data.
+    const errorObj: Error & { code?: unknown; status: number; data: unknown } = Object.assign(
+      new Error(err.error || "Failed to complete Sprint"),
+      { code: err.code, status: res.status, data: err as unknown },
+    );
     throw errorObj;
   }
   return res.json();
@@ -598,9 +599,10 @@ export async function finalizeScrumPlan(teamId: string, token?: string | null) {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    const error: any = new Error(err.error || "Failed to finalize Scrum plan");
-    error.blockers = err.blockers || [];
-    error.readiness = err.readiness || null;
+    const error: Error & { blockers: unknown[]; readiness: unknown } = Object.assign(
+      new Error(err.error || "Failed to finalize Scrum plan"),
+      { blockers: Array.isArray(err.blockers) ? (err.blockers as unknown[]) : [], readiness: (err.readiness ?? null) as unknown },
+    );
     throw error;
   }
   return res.json();

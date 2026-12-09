@@ -30,8 +30,9 @@ export default function Index() {
       .then((redirectPath) => {
         if (redirectPath && redirectPath !== "/") router.replace(redirectPath as Href); // runtime string, validated as a same-app relative path by parseAuthSession
       })
-      .catch((e: any) => {
-        router.replace(`/login?auth_error=${encodeURIComponent(e?.message ? "exchange_failed" : "server_error")}` as any);
+      .catch((e: unknown) => {
+        const code = e instanceof Error && e.message ? "exchange_failed" : "server_error";
+        router.replace({ pathname: "/login", params: { auth_error: code } });
       })
       .finally(() => setChecking(false));
   }, [completeGoogleSignIn, router]);
