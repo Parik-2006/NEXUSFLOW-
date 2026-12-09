@@ -6,6 +6,7 @@
 import ChatMessage from "../models/ChatMessage.js";
 import Team from "../models/Team.js";
 import User from "../models/User.js";
+import { logger } from "../utils/logger.js";
 
 export function registerChatHandlers(io, socket) {
   const userId = socket.data?.user?.id || socket.data?.user?._id;
@@ -59,7 +60,8 @@ export function registerChatHandlers(io, socket) {
       io.to("chat:global").emit("chat:global:new", chatMsg);
       if (typeof callback === "function") callback({ success: true, data: chatMsg });
     } catch (e) {
-      if (typeof callback === "function") callback({ error: e.message });
+      logger.error("http:handler_error", { at: "socket/chatHandlers.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+      if (typeof callback === "function") callback({ error: "Message could not be sent.", code: "INTERNAL_ERROR" });
     }
   });
 
@@ -102,7 +104,8 @@ export function registerChatHandlers(io, socket) {
       io.to(`chat:team:${teamId}`).emit("chat:team:new", chatMsg);
       if (typeof callback === "function") callback({ success: true, data: chatMsg });
     } catch (e) {
-      if (typeof callback === "function") callback({ error: e.message });
+      logger.error("http:handler_error", { at: "socket/chatHandlers.js", name: e?.name, message: String(e?.message || "").slice(0, 300) }); // Phase 5.1: logged, never returned
+      if (typeof callback === "function") callback({ error: "Message could not be sent.", code: "INTERNAL_ERROR" });
     }
   });
 }

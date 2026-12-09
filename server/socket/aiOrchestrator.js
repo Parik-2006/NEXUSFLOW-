@@ -260,7 +260,8 @@ export function registerAiOrchestrator(io, socket) {
       ack?.({ ok: true });
     } catch (err) {
       console.error("[recommend:request] error:", err.message);
-      socket.emit("recommend:error", { message: err.message });
+      // Phase 5.1: never send internal error text to the client (logged above).
+      socket.emit("recommend:error", { message: "Recommendations are unavailable right now.", code: "INTERNAL_ERROR" });
       ack?.({ ok: false, error: "Request failed.", code: "INTERNAL_ERROR" });
     }
   });

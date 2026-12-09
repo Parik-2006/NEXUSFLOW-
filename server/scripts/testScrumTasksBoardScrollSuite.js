@@ -7,7 +7,9 @@ import "./_testDbGuard.js"; // Phase 1: blocks non-test databases (must stay fir
  * Verifies:
  *   1. Visible Left / Right Board Controls:
  *      - Dedicated left/right scroll buttons with recognizable arrow icons
- *      - Accessible labels: "Scroll task board left" and "Scroll task board right"
+ *      - Accessible labels: "Scroll Left" and "Scroll Right" (Phase 5.1: WCAG 2.5.3 Label in Name —
+ *        the name must contain the visible button text; the former labels "Scroll task board
+ *        left/right" did not, so that description moved to accessibilityHint)
  *      - Distinct from "To Do" / "Done" shortcuts and "Filter Blocked Only"
  *   2. Dynamic Horizontal Scroll Engine:
  *      - onScroll listener tracking boardScrollX
@@ -68,11 +70,11 @@ async function runSuite() {
   const panelCode = fs.readFileSync(panelPath, "utf-8");
 
   // 1.1 Dedicated Left / Right Controls with Accessible Labels
-  const hasLeftLabel = panelCode.includes('accessibilityLabel="Scroll task board left"');
-  report("Left board scroll control has explicit accessibilityLabel 'Scroll task board left'", hasLeftLabel);
+  const hasLeftLabel = panelCode.includes('accessibilityLabel="Scroll Left"') && panelCode.includes('accessibilityHint="Scrolls the Scrum board columns left"');
+  report("Left board scroll control has explicit accessibilityLabel 'Scroll Left' (+ hint)", hasLeftLabel);
 
-  const hasRightLabel = panelCode.includes('accessibilityLabel="Scroll task board right"');
-  report("Right board scroll control has explicit accessibilityLabel 'Scroll task board right'", hasRightLabel);
+  const hasRightLabel = panelCode.includes('accessibilityLabel="Scroll Right"') && panelCode.includes('accessibilityHint="Scrolls the Scrum board columns right"');
+  report("Right board scroll control has explicit accessibilityLabel 'Scroll Right' (+ hint)", hasRightLabel);
 
   const hasArrowIcons = panelCode.includes('name="arrow-back"') && panelCode.includes('name="arrow-forward"');
   report("Scroll controls render recognizable arrow icons (arrow-back, arrow-forward)", hasArrowIcons);

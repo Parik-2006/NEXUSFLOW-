@@ -180,8 +180,11 @@ async function runTestSuite() {
     report("ScrumTasksPanel defines dedicated scrollControls container in header", hasScrollControls);
 
     // 3.2 Distinct Buttons with recognizable arrow icons & accessible labels
-    const hasLeftScrollBtn = scrumTasksCode.includes('accessibilityLabel="Scroll task board left"');
-    const hasRightScrollBtn = scrumTasksCode.includes('accessibilityLabel="Scroll task board right"');
+    // Phase 5.1 (WCAG 2.5.3 Label in Name): the accessible name must contain the visible
+    // "Scroll Left/Right" text, so the exact expected labels changed from "Scroll task board
+    // left/right" (the longer description moved to accessibilityHint). Same strictness.
+    const hasLeftScrollBtn = scrumTasksCode.includes('accessibilityLabel="Scroll Left"') && scrumTasksCode.includes('accessibilityHint="Scrolls the Scrum board columns left"');
+    const hasRightScrollBtn = scrumTasksCode.includes('accessibilityLabel="Scroll Right"') && scrumTasksCode.includes('accessibilityHint="Scrolls the Scrum board columns right"');
     const hasScrollArrowIcons = scrumTasksCode.includes('name="arrow-back"') && scrumTasksCode.includes('name="arrow-forward"');
     report("Scroll controls feature dedicated 'Scroll Left' and 'Scroll Right' buttons with arrow icons", hasLeftScrollBtn && hasRightScrollBtn && hasScrollArrowIcons);
 
