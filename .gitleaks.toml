@@ -15,4 +15,7 @@ regexes = [
   '''^ghp_userLevelAccess[A-Za-z0-9]*$''',
   # Synthetic password used by the distributed password-reset test
   '''^NewValid12345$''',
+  # Alphabet-sequential fake AWS access key id (no secret key exists) used by
+  # the Phase 5.1 AI-context redaction test (reviewed 2026-12-09)
+  '''^AKIAABCDEFGHIJKLMNOP$''',
 ]
