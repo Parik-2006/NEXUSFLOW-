@@ -7,7 +7,7 @@ import GraphPanel from "@/components/workspace/GraphPanel";
 import ProjectLearningPanel from "@/components/workspace/ProjectLearningPanel";
 import CapabilityIntelligencePanel from "@/components/workspace/CapabilityIntelligencePanel";
 import { useTeamTasks } from "@/hooks/useTeamTasks";
-import { colors, spacing, radius, font } from "@/theme";
+import { colors, spacing, radius, font, readableText, flattenOver } from "@/theme";
 
 type InsightSubTab = "health" | "learning" | "capability" | "risks" | "dag";
 
@@ -268,7 +268,8 @@ const s = StyleSheet.create({
     color: "#8C6B1B",
   },
   provenanceBadgeTxtLive: {
-    color: colors.success,
+    // Phase 5.1 WCAG AA: the badge sits on a tinted card, so check against a darker composite.
+    color: readableText(colors.success, flattenOver(colors.success + "40")),
   },
   provenanceDesc: {
     fontSize: 11.5,

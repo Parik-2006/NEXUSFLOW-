@@ -22,7 +22,7 @@ import OpenRolesManagerModal from "@/components/workspace/OpenRolesManagerModal"
 import LeaderApplicationsPanel from "@/components/workspace/LeaderApplicationsPanel";
 import { WhyButton, AlgoExplainSheet, type AlgoEntry } from "@/components/AlgoExplain";
 import { API_BASE_URL } from "@/utils/api";
-import { colors, spacing, radius, font, avatarColor } from "@/theme";
+import { colors, spacing, radius, font, avatarColor, readableText, flattenOver } from "@/theme";
 import { errorMessage } from "../../types/api";
 
 const SKILLS = ["frontend", "backend", "devops", "design", "ml", "testing"] as const;
@@ -994,7 +994,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.warningSoft, borderWidth: 1, borderColor: colors.warning + "55",
     borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 12,
   },
-  warnTxt: { flex: 1, fontSize: 12, fontWeight: "600", color: colors.warning, lineHeight: 16 },
+  warnTxt: { flex: 1, fontSize: 12, fontWeight: "600", color: readableText(colors.warning, flattenOver(colors.warning + "33")), lineHeight: 16 }, // Phase 5.1 WCAG AA
   memberHead: { flexDirection: "row", alignItems: "center", gap: 10 },
   memberName: { fontSize: 15, fontWeight: "700", color: colors.text },
   selfBadge: { fontSize: 12, fontWeight: "600", color: colors.primary },

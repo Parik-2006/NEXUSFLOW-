@@ -31,7 +31,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/context/AuthContext";
 import { useToast, useConfirm } from "@/components/feedback";
-import { colors, spacing, radius, font } from "@/theme";
+import { colors, spacing, radius, font, readableText } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import DecisionPanel from "./DecisionPanel";
 import GuidancePanel from "./GuidancePanel";
@@ -705,7 +705,7 @@ export default function ProjectAdvisorPanel({ teamId }: { teamId: string }) {
                   <View style={s.domainTag}>
                     <Text style={s.domainTagText}>{projectData?.domain || "Software"}</Text>
                   </View>
-                  <Text style={font.caption}>Phase: <Text style={{ fontWeight: "700", color: colors.topo }}>{projectData?.currentPhase || "idea"}</Text></Text>
+                  <Text style={font.caption}>Phase: <Text style={{ fontWeight: "700", color: readableText(colors.topo) }}>{projectData?.currentPhase || "idea"}</Text></Text>
                 </View>
               </View>
               <View style={{ flexDirection: "row", gap: 6 }}>
@@ -1691,7 +1691,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: colors.topo,
+    backgroundColor: readableText(colors.topo, "#FFFFFF"), // Phase 5.1: white label reaches AA
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: radius.sm,

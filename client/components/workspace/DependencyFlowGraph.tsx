@@ -61,7 +61,7 @@ export default function DependencyFlowGraph({ nodes, edges, height = 480 }: {
                 <View key={n.id} style={[s.node, { borderLeftColor: tier.color }]}>
                   <Text style={s.nodeTitle} numberOfLines={2}>{n.title}</Text>
                   <View style={[s.tier, { backgroundColor: tier.bg }]}>
-                    <Text style={[s.tierTxt, { color: tier.color }]}>{tier.label}</Text>
+                    <Text style={[s.tierTxt, { color: tier.text }]}>{tier.label}</Text>
                   </View>
                 </View>
               );

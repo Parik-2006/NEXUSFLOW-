@@ -186,7 +186,7 @@ function DraggableCard({
 
       <View style={s.cardMeta}>
         <View style={[s.priority, { backgroundColor: m.bg }]}>
-          <Text style={[s.priorityTxt, { color: m.color }]}>{m.label}</Text>
+          <Text style={[s.priorityTxt, { color: m.text }]}>{m.label}</Text>
         </View>
         {task.requirementId ? (
           <View style={s.reqBadge}>

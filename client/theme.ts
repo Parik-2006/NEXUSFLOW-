@@ -76,11 +76,13 @@ export type WaterfallPhaseKey = keyof typeof WATERFALL_PHASE_META;
 // Priority tiers — consistent Critical=Red / High=Orange / Medium=Yellow /
 // Low=Green semantics across task cards, the graph, sprint, recommendations and
 // analytics. Muted/desaturated so they stay within the warm editorial system.
+// Phase 5.1 (WCAG AA): `color` stays the fill/accent; `text` is the same hue darkened
+// only as far as needed to read on `bg` (use it whenever the tier is rendered as text).
 export const PRIORITY_META = {
-  critical: { label: "CRITICAL", color: "#DC2626", bg: "#FCEBEA" },
-  high:     { label: "HIGH",     color: "#EA580C", bg: "#FBEFE4" },
-  medium:   { label: "MEDIUM",   color: "#CA8A04", bg: "#FAF4DF" },
-  low:      { label: "LOW",      color: "#16A34A", bg: "#E9F5EC" },
+  critical: { label: "CRITICAL", color: "#DC2626", bg: "#FCEBEA", text: readableText("#DC2626", "#FCEBEA") },
+  high:     { label: "HIGH",     color: "#EA580C", bg: "#FBEFE4", text: readableText("#EA580C", "#FBEFE4") },
+  medium:   { label: "MEDIUM",   color: "#CA8A04", bg: "#FAF4DF", text: readableText("#CA8A04", "#FAF4DF") },
+  low:      { label: "LOW",      color: "#16A34A", bg: "#E9F5EC", text: readableText("#16A34A", "#E9F5EC") },
 } as const;
 
 export type PriorityKey = keyof typeof PRIORITY_META;
@@ -242,8 +244,11 @@ export function contrastRatio(a: string, b: string): number {
  * Phase 5 (WCAG AA): an accent colour darkened in the same hue until it reaches
  * the minimum contrast against the background. Use ONLY where an accent is rendered as text;
  * fills, icons and badges keep the original palette.
+ * Phase 5.1: the default target is 4.6 (not exactly 4.5) because browsers composite
+ * translucent tints with 8-bit alpha, so the real background can be one step lighter
+ * than flattenOver() computes - axe measured 4.47:1 for an accent tuned to exactly 4.5.
  */
-export function readableText(hex: string, bg: string = colors.surface, min = 4.5): string {
+export function readableText(hex: string, bg: string = colors.surface, min = 4.6): string {
   if (!/^#[0-9a-fA-F]{6}$/.test(hex) || !/^#[0-9a-fA-F]{6}$/.test(bg)) return hex;
   let f = 1;
   let out = hex;

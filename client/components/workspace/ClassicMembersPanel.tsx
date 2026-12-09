@@ -16,7 +16,7 @@ import { Card, Button, Badge, Avatar, EmptyState, Field, Stepper } from "@/compo
 import { ModalSheet, useToast, useConfirm } from "@/components/feedback";
 import SkillMatrix from "@/components/workspace/SkillMatrix";
 import { WhyButton, AlgoExplainSheet, type AlgoEntry } from "@/components/AlgoExplain";
-import { colors, spacing, radius, font, avatarColor } from "@/theme";
+import { colors, spacing, radius, font, avatarColor, readableText, flattenOver } from "@/theme";
 
 const SKILLS = ["frontend", "backend", "devops", "design", "ml", "testing"];
 
@@ -563,7 +563,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.warning + "18",
     borderRadius: radius.sm,
   },
-  warnTxt: { fontSize: 12, color: colors.warning, flex: 1 },
+  warnTxt: { fontSize: 12, color: readableText(colors.warning, flattenOver(colors.warning + "33")), flex: 1 }, // Phase 5.1 WCAG AA
   sectionLabel: {
     fontSize: 11,
     fontWeight: "700",

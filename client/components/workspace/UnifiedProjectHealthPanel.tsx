@@ -29,7 +29,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/components/feedback";
 import { Card, Button, Badge, ProgressBar } from "@/components/ui";
-import { colors, spacing, radius, font } from "@/theme";
+import { colors, spacing, radius, font, readableText, flattenOver } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import { getSocket } from "@/services/socket";
 import { errorMessage } from "../../types/api";
@@ -337,11 +337,11 @@ export default function UnifiedProjectHealthPanel({
           <View style={s.scoreMeta}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <View style={[s.gradePill, { backgroundColor: gradeColor + "18", borderColor: gradeColor }]}>
-                <Text style={[s.gradeTxt, { color: gradeColor }]}>Grade {data.grade}</Text>
+                <Text style={[s.gradeTxt, { color: readableText(gradeColor, flattenOver(gradeColor + "33")) }]}>Grade {data.grade}</Text>
               </View>
               <View style={[s.statusPill, { backgroundColor: scoreColor + "15" }]}>
                 <View style={[s.statusDot, { backgroundColor: scoreColor }]} />
-                <Text style={[s.statusTxt, { color: scoreColor }]}>{data.status.replace("_", " ")}</Text>
+                <Text style={[s.statusTxt, { color: readableText(scoreColor, flattenOver(scoreColor + "33")) }]}>{data.status.replace("_", " ")}</Text>
               </View>
             </View>
 
@@ -458,7 +458,7 @@ export default function UnifiedProjectHealthPanel({
                 <View style={s.dimHead}>
                   <Text style={s.dimName} numberOfLines={1}>{dim.name}</Text>
                   <View style={[s.dimStatusBadge, { backgroundColor: dimColor + "15" }]}>
-                    <Text style={[s.dimStatusTxt, { color: dimColor }]}>{scored ? `${dim.score}%` : "No data"}</Text>
+                    <Text style={[s.dimStatusTxt, { color: readableText(dimColor, flattenOver(dimColor + "15")) }]}>{scored ? `${dim.score}%` : "No data"}</Text>
                   </View>
                 </View>
 

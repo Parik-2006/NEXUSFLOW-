@@ -154,8 +154,8 @@ export default function TaskCard({
           disabled={!onSetPriority}
         >
           <View style={[styles.priorityDot, { backgroundColor: tier.color }]} />
-          <Text style={[styles.priorityLabel, { color: tier.color }]}>{tier.label}</Text>
-          {!task.priorityLabel && <Text style={[styles.priorityScore, { color: tier.color }]}>{score}</Text>}
+          <Text style={[styles.priorityLabel, { color: tier.text }]}>{tier.label}</Text>
+          {!task.priorityLabel && <Text style={[styles.priorityScore, { color: tier.text }]}>{score}</Text>}
         </Pressable>
 
         {task.requirementId ? (

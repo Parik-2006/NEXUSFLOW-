@@ -48,7 +48,7 @@ import {
   fetchScrumCapacity,
   acceptScrumAssignment,
 } from "@/services/scrumApiService";
-import { colors, spacing, radius, font } from "@/theme";
+import { colors, spacing, radius, font, readableText } from "@/theme";
 import { errorMessage } from "../../types/api";
 
 type ScrumInsightSubTab = "health" | "analytics" | "capability" | "risks" | "dag";
@@ -641,7 +641,7 @@ export default function ScrumInsightsPanel({ teamId }: { teamId: string }) {
                               <Badge label="AWAITING SPRINT" variant="neutral" size="sm" />
                             )}
                           </View>
-                          <Text style={[s.factorScore, { color: col }]}>
+                          <Text style={[s.factorScore, { color: readableText(col) }]}>
                             {isAvailable ? `${scoreVal}%` : "N/A"}
                           </Text>
                         </View>

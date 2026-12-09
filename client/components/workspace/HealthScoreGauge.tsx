@@ -12,7 +12,7 @@
 import React from "react";
 import { View, Text, StyleSheet, Pressable, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, spacing, radius, font } from "@/theme";
+import { colors, spacing, radius, font, readableText } from "@/theme";
 
 export interface HealthScoreGaugeProps {
   score: number | null | undefined;
@@ -112,14 +112,14 @@ export default function HealthScoreGauge({
         <View style={styles.scoreMeta}>
           <View style={styles.badgeRow}>
             <View style={[styles.gradePill, { backgroundColor: colorScheme.soft, borderColor: colorScheme.border }]}>
-              <Text style={[styles.gradeTxt, { color: colorScheme.primary }]}>
+              <Text style={[styles.gradeTxt, { color: readableText(colorScheme.primary, colorScheme.soft) }]}>
                 {isAvailable ? `Grade ${grade}` : "Grade N/A"}
               </Text>
             </View>
 
             <View style={[styles.statusPill, { backgroundColor: colorScheme.soft }]}>
               <View style={[styles.statusDot, { backgroundColor: colorScheme.primary }]} />
-              <Text style={[styles.statusTxt, { color: colorScheme.primary }]}>{formattedStatus}</Text>
+              <Text style={[styles.statusTxt, { color: readableText(colorScheme.primary, colorScheme.soft) }]}>{formattedStatus}</Text>
             </View>
           </View>
 

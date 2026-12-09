@@ -25,7 +25,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTeamTasks, type Task } from "@/hooks/useTeamTasks";
 import { useTeam } from "@/hooks/useTeam";
 import { useDependencyGraph } from "@/hooks/useDependencyGraph";
-import { colors, spacing, radius, font, WATERFALL_PHASE_META, PRIORITY_META, taskPriorityKey } from "@/theme";
+import { colors, spacing, radius, font, WATERFALL_PHASE_META, PRIORITY_META, taskPriorityKey, readableText } from "@/theme";
 import { WhyButton, AlgoExplainSheet, type AlgoEntry } from "@/components/AlgoExplain";
 import { useWaterfallPlanLifecycle } from "@/hooks/useWaterfallPlanLifecycle";
 
@@ -308,7 +308,7 @@ export default function WaterfallTimelinePanel({ teamId, projectId, onNavigatePl
             <Text style={s.metricLabel}>ZERO-SLACK TASKS</Text>
           </View>
           <View style={s.metricBox}>
-            <Text style={[s.metricValue, { color: colors.success }]}>{overallProgress}%</Text>
+            <Text style={[s.metricValue, { color: readableText(colors.success, colors.bg) }]}>{overallProgress}%</Text>
             <Text style={s.metricLabel}>SCHEDULE PROGRESS</Text>
           </View>
           <View style={s.metricBox}>
@@ -439,7 +439,7 @@ export default function WaterfallTimelinePanel({ teamId, projectId, onNavigatePl
                   {phaseGateMap[pKey]?.status === "LOCKED" && (
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "#FEF2F2", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: "#FCA5A5" }}>
                       <Ionicons name="lock-closed" size={10} color="#DC2626" />
-                      <Text style={{ fontSize: 10, fontWeight: "600", color: "#DC2626" }}>LOCKED (PLANNED)</Text>
+                      <Text style={{ fontSize: 10, fontWeight: "600", color: readableText("#DC2626", "#FEF2F2") }}>LOCKED (PLANNED)</Text>
                     </View>
                   )}
                   {phaseGateMap[pKey]?.status === "CLEARED" && (
@@ -593,7 +593,7 @@ const s = StyleSheet.create({
   cpmBadgeText: {
     fontSize: 10,
     fontWeight: "700",
-    color: colors.warning,
+    color: readableText(colors.warning, colors.warningSoft), // Phase 5.1 WCAG AA
   },
   headerSubtitle: {
     ...font.body,
@@ -745,12 +745,12 @@ const s = StyleSheet.create({
     borderColor: colors.warning,
   },
   critFilterBtnActive: {
-    backgroundColor: colors.warning,
+    backgroundColor: readableText(colors.warning, "#FFFFFF"), // white label stays AA
   },
   critFilterBtnText: {
     fontSize: 11,
     fontWeight: "700",
-    color: colors.warning,
+    color: readableText(colors.warning, colors.warningSoft), // Phase 5.1 WCAG AA
   },
 
   // Gantt Lanes
@@ -844,7 +844,7 @@ const s = StyleSheet.create({
   critBadgeText: {
     fontSize: 9,
     fontWeight: "800",
-    color: colors.warning,
+    color: readableText(colors.warning, colors.warningSoft), // Phase 5.1 WCAG AA
   },
   taskTitle: {
     ...font.h3,

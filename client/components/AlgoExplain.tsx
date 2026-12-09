@@ -15,7 +15,7 @@ import React from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ModalSheet } from "@/components/feedback";
-import { colors, spacing, radius } from "@/theme";
+import { colors, spacing, radius, readableText } from "@/theme";
 
 export type AlgoKey =
   | "greedy" | "greedyRoi" | "knapsack" | "topo" | "dfs" | "bfs"
@@ -45,7 +45,7 @@ export function WhyButton({ onPress, label = "Why?", color = colors.primary }: {
   return (
     <Pressable onPress={onPress} style={[styles.why, { borderColor: color + "55" }]} hitSlop={6}>
       <Ionicons name="help-circle-outline" size={13} color={color} />
-      <Text style={[styles.whyTxt, { color }]}>{label}</Text>
+      <Text style={[styles.whyTxt, { color: readableText(color) }]}>{label}</Text>
     </Pressable>
   );
 }

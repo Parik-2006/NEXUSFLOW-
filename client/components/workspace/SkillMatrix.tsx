@@ -13,7 +13,7 @@
 import React from "react";
 import { View, Text, StyleSheet, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, spacing, radius, avatarColor } from "@/theme";
+import { colors, spacing, radius, avatarColor, readableText } from "@/theme";
 
 const SKILLS = ["frontend", "backend", "devops", "design", "ml", "testing"] as const;
 const SHORT: Record<string, string> = { frontend: "FE", backend: "BE", devops: "Ops", design: "UX", ml: "ML", testing: "QA" };
@@ -126,7 +126,7 @@ const s = StyleSheet.create({
   selfTag: { fontSize: 10, fontWeight: "600", color: colors.textMuted },
   scaleHint: { fontSize: 9, fontWeight: "700", color: colors.textFaint },
   editBtn: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: colors.primarySoft, marginLeft: 2 },
-  topSkill: { fontSize: 10, fontWeight: "700", color: colors.branch, marginTop: 1 },
+  topSkill: { fontSize: 10, fontWeight: "700", color: readableText(colors.branch), marginTop: 1 }, // Phase 5.1 WCAG AA
   skillCell: { flex: 1, alignItems: "center", gap: 3 },
   skillHead: { fontSize: 10, fontWeight: "800", color: colors.textFaint, letterSpacing: 0.3 },
   barTrack: { width: 14, height: 44, borderRadius: 3, backgroundColor: colors.border, overflow: "hidden", justifyContent: "flex-end" },

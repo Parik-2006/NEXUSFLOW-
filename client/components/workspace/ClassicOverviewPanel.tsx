@@ -24,6 +24,8 @@ import {
   taskPriorityKey,
   PRIORITY_META,
   type PriorityKey,
+  readableText,
+  flattenOver,
 } from "@/theme";
 import { API_BASE_URL } from "@/utils/api";
 import ClassicGuideBanner from "@/components/ClassicGuideBanner";
@@ -253,12 +255,12 @@ export default function ClassicOverviewPanel({
                   ]}
                 >
                   <Text
-                    style={[s.gradeScore, { color: gradeColor(health.grade) }]}
+                    style={[s.gradeScore, { color: readableText(gradeColor(health.grade), flattenOver(gradeColor(health.grade) + "1a")) }]}
                   >
                     {health.score}
                   </Text>
                   <Text
-                    style={[s.gradeLetter, { color: gradeColor(health.grade) }]}
+                    style={[s.gradeLetter, { color: readableText(gradeColor(health.grade), flattenOver(gradeColor(health.grade) + "1a")) }]}
                   >
                     grade {health.grade}
                   </Text>

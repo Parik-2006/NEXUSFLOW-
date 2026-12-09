@@ -37,6 +37,8 @@ import {
   deadlineMeta,
   deadlineScore,
   greedyBreakdown,
+  readableText,
+  flattenOver,
 } from "@/theme";
 
 type TaskView = "all" | "priority" | "deadline" | "progress";
@@ -733,7 +735,7 @@ function DeadlineCard({ task, onEdit }: { task: Task; onEdit: () => void }) {
           {task.title}
         </Text>
         <View style={[s.dlBadge, { backgroundColor: m.color + "1a" }]}>
-          <Text style={[s.dlBadgeTxt, { color: m.color }]}>{m.text}</Text>
+          <Text style={[s.dlBadgeTxt, { color: readableText(m.color, flattenOver(m.color + "1a")) }]}>{m.text}</Text>
         </View>
       </View>
       <View style={s.dlGrid}>
@@ -744,7 +746,7 @@ function DeadlineCard({ task, onEdit }: { task: Task; onEdit: () => void }) {
       </View>
       <View style={s.dlFooter}>
         <View style={[s.dlChip, { backgroundColor: tier.bg }]}>
-          <Text style={[s.dlChipTxt, { color: tier.color }]}>{tier.label}</Text>
+          <Text style={[s.dlChipTxt, { color: tier.text }]}>{tier.label}</Text>
         </View>
         <Text style={s.dlProgress}>{task.progress ?? 0}% done</Text>
         {m.overdue ? <Text style={s.dlOverdue}>⚠ overdue</Text> : null}
@@ -757,7 +759,7 @@ function DlStat({ label, value, color }: { label: string; value: string; color?:
   return (
     <View style={s.dlStat}>
       <Text style={s.dlStatLabel}>{label}</Text>
-      <Text style={[s.dlStatValue, color ? { color } : undefined]}>{value}</Text>
+      <Text style={[s.dlStatValue, color ? { color: readableText(color, colors.surfaceAlt) } : undefined]}>{value}</Text>
     </View>
   );
 }

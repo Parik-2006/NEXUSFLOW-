@@ -903,7 +903,7 @@ export default function ScrumTasksPanel({ teamId, onNavigatePlan }: ScrumTasksPa
               disabled={!canScrollLeft}
               style={[s.scrollArrowBtn, !canScrollLeft && s.scrollBtnDisabled]}
               accessibilityRole="button"
-              accessibilityLabel="Scroll task board left"
+              accessibilityLabel="Scroll Left" // WCAG 2.5.3: accessible name contains the visible text
               accessibilityHint="Scrolls the Scrum board columns left"
             >
               <Ionicons
@@ -919,7 +919,7 @@ export default function ScrumTasksPanel({ teamId, onNavigatePlan }: ScrumTasksPa
               disabled={!canScrollRight}
               style={[s.scrollArrowBtn, !canScrollRight && s.scrollBtnDisabled]}
               accessibilityRole="button"
-              accessibilityLabel="Scroll task board right"
+              accessibilityLabel="Scroll Right"
               accessibilityHint="Scrolls the Scrum board columns right"
             >
               <Text style={[s.scrollArrowBtnTxt, !canScrollRight && { color: colors.textMuted + "66" }]}>Scroll Right</Text>

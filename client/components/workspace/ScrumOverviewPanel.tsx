@@ -35,7 +35,7 @@ import { ScrumDigitalTwinCanvas } from "./LazyVisualizations"; // Phase 5.1: thr
 import ScrumGuideBanner from "@/components/ScrumGuideBanner";
 import ScrumSetupPlanPanel from "./ScrumSetupPlanPanel";
 import { fetchScrumOverview } from "@/services/scrumApiService";
-import { colors, spacing, radius, font } from "@/theme";
+import { colors, spacing, radius, font, readableText } from "@/theme";
 import { errorMessage } from "../../types/api";
 
 interface ScrumOverviewPanelProps {
@@ -620,7 +620,7 @@ const s = StyleSheet.create({
   domainBadgeTxt: {
     fontSize: 9,
     fontWeight: "700",
-    color: "#059669",
+    color: readableText("#059669", "#F0FDF4"), // Phase 5.1 WCAG AA
   },
   phaseBadge: {
     backgroundColor: colors.surfaceAlt,

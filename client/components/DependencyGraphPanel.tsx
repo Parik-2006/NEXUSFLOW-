@@ -60,7 +60,7 @@ export default function DependencyGraphPanel({ graph }: { graph: DependencyGraph
                 <View style={{ flex: 1, gap: 7 }}>
                   <View style={s.titleRow}>
                     <Text style={s.title} numberOfLines={2}>{node.title}</Text>
-                    <View style={[s.tier, { backgroundColor: tier.bg }]}><Text style={[s.tierTxt, { color: tier.color }]}>{tier.label}</Text></View>
+                    <View style={[s.tier, { backgroundColor: tier.bg }]}><Text style={[s.tierTxt, { color: tier.text }]}>{tier.label}</Text></View>
                   </View>
                   <View style={s.metaRow}>
                     <View style={s.metaItem}>

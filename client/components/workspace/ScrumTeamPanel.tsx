@@ -44,7 +44,7 @@ import LeaderApplicationsPanel from "@/components/workspace/LeaderApplicationsPa
 import { WhyButton, AlgoExplainSheet, type AlgoEntry } from "@/components/AlgoExplain";
 import { fetchScrumCapacity, acceptScrumAssignment } from "@/services/scrumApiService";
 import { API_BASE_URL } from "@/utils/api";
-import { colors, spacing, radius, font } from "@/theme";
+import { colors, spacing, radius, font, readableText } from "@/theme";
 import { errorMessage } from "../../types/api";
 
 const SKILLS = ["frontend", "backend", "devops", "design", "ml", "testing"] as const;
@@ -1223,7 +1223,7 @@ const s = StyleSheet.create({
     borderRadius: radius.md,
     padding: spacing.sm,
   },
-  warnTxt: { ...font.caption, color: colors.warning, flex: 1 },
+  warnTxt: { ...font.caption, color: readableText(colors.warning, colors.warningSoft), flex: 1 }, // Phase 5.1 WCAG AA
   sectionLabel: { ...font.caption, fontWeight: "700", color: colors.textMuted, letterSpacing: 0.8 },
   memberHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   memberName: { ...font.body, fontWeight: "700" as const, color: colors.text },
