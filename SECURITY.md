@@ -24,7 +24,7 @@ reports. You will receive an acknowledgement; fixes are prioritised by severity.
 | Errors | No stack traces, driver messages, connection strings or secret-like text in responses; Phase 5.1: no raw exception message in any 5xx response or socket acknowledgement (logged server-side instead); request correlation ids |
 | AI | Verified free-model registry, zero-cost assertion before every provider request, no paid fallback, bounded deadlines/attempts, secret redaction, untrusted-content delimiting, strict output schemas, truthful provenance. Phase 5.1: membership re-checked **after** generation (fresh, coalesced or cached) — a user removed mid-request receives no AI output and no private fallback context; repository indexing excludes credential files, key stores, DB dumps/backups and credential directories |
 | GitHub | AES-256-GCM owner-bound token encryption with key rotation; only the requesting user's credential is ever used |
-| Supply chain | `npm audit` in CI (server: no high/critical; client: no critical), gitleaks secret scanning, SHA-pinned GitHub Actions, least-privilege workflow tokens |
+| Supply chain | `npm audit` in CI (server production and client: no high/critical), gitleaks secret scanning, SHA-pinned GitHub Actions, least-privilege workflow tokens |
 
 ## Secret management
 
@@ -36,14 +36,24 @@ reports. You will receive an acknowledgement; fixes are prioritised by severity.
 - `GITHUB_TOKEN_ENCRYPTION_KEY` must be 32 random bytes and is never derived
   from other secrets; rotation uses `GITHUB_TOKEN_PREVIOUS_KEYS`.
 
-## Known vulnerability status (2026-11-30, branch `branch5.1`)
+## Known vulnerability status (2026-12-09, branch `branch5.1`)
 
-- Server: `npm audit` — 0 vulnerabilities.
+- Server: `npm audit --omit=dev` — 0 vulnerabilities. The critical MongoDB Node
+  driver advisories published 2026-12-08 were resolved by Mongoose 9.13 / driver
+  7.9.1 (requires MongoDB server ≥ 4.4). Dev-only: 3 entries from the test
+  harness `mongodb-memory-server` 11 (never shipped; upgrade to 12 tracked).
+  A `ws` override for `engine.io-client` keeps the socket client on a fixed `ws`.
 - Client: `npm audit` — 0 vulnerabilities. The former `expo-router@57` →
   `query-string@7` → `decode-uri-component@0.2.2` chain was resolved by the
   Expo SDK 58 upgrade (`expo-router@58.0.33`); malformed percent-encoded URLs
   are covered by tests (client routes and API, 22 cases). The `minimatch`
   override is still required (removing it re-introduces 3 moderate advisories).
+- Refresh cookie: always `Secure` when `NODE_ENV=production` (Phase 5.1 closure;
+  `SESSION_COOKIE_SECURE` can only enable it elsewhere — regression test
+  `tests/unit/phase51.sessionCookie.test.js`).
+- Error bodies: no handler or socket event returns internal exception text
+  (HTTP 5xx, chat acknowledgements and `recommend:error` return fixed messages
+  with `INTERNAL_ERROR`; detail is logged server-side).
 - Residual web-session risk: an XSS on the web origin could still use the
   in-memory access token for up to 15 minutes; the CSP (`script-src 'self'`)
   is the mitigation. Not verified on a live deployment.

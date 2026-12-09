@@ -40,7 +40,8 @@ instance is fully supported.
 |---|---|
 | Routing | `client/app/` file routes: `(auth)/` login, signup, forgot/reset password; `(tabs)/` dashboard, profile; `team/[teamId]` workspace; `auth/callback` (OAuth one-time code); `daa-insights`, `docs`, `global-chat`, `skill-graph`, `skill-verification`; branded `+not-found` |
 | Auth state | `context/AuthContext.tsx`; **native:** JWT in SecureStore; **web (Phase 5.1):** access JWT in memory only + HttpOnly rotating refresh cookie (`utils/webSession.ts`: single-flight refresh across tabs via the Web Locks API, proactive refresh at ~60 % of token life and on focus; legacy `localStorage` token purged); responses validated at runtime (`types/api.ts`) |
-| Toolchain | Expo SDK 58.1.0, React 19.3, React Native 0.88.1, expo-router 58 (typed routes; async route chunks on web) |
+| Toolchain | Expo SDK 58.1.2, React 19.3, React Native 0.88.2, expo-router 58 (typed routes; async route chunks on web) |
+| Heavy visuals (Phase 5.1) | `components/workspace/LazyVisualizations.tsx`: the three.js digital-twin canvases (one shared `ThreeCanvases` dynamic entry, so Metro does not hoist three.js into the common chunk) and the @xyflow/react dependency graph load on first render behind a labelled placeholder |
 | Domain types | `types/domain.ts` (canonical User/Team/Task/Project/Sprint/…), `types/socket.ts` (typed Socket.IO contract) |
 | Real-time | `services/socket.ts`: one socket per user identity (token refresh does not reconnect; the `auth` callback supplies the current token on each reconnect), ref-counted room registry re-joins rooms on every reconnect (server re-authorizes); `EXPO_PUBLIC_SOCKET_URL` when REST is proxied |
 | Design system | `theme.ts` (cream/beige canvas, muted teal/pine accents; WCAG-AA text tokens), `components/ui.tsx`, `components/feedback.tsx` |
@@ -64,7 +65,7 @@ instance is fully supported.
 | `socket/` | task, project-sync, chat and AI orchestrator handlers |
 | `services/omniRoute.js` + `services/ai/*` | Model registry, zero-cost policy, error classification, breakers, limits, cache, structured output, context guard; `aiCoordinator.js` (shared/memory state) |
 | `algorithms/` | DAA engines (see `docs/DAAIntegration.md`) |
-| `models/` | 44 Mongoose models |
+| `models/` | 44 Mongoose 9 models (async pre-hooks without `next`; `returnDocument` instead of `new`) |
 
 Route registration order and middleware chains of the modularised routers are
 verified against the pre-refactor inventory with

@@ -120,7 +120,7 @@ Formulas, complexity, guarantees and benchmarks: [`docs/DAAIntegration.md`](docs
 | Web | React Native Web |
 | Backend | Node.js + Express |
 | Real-Time | Socket.IO 4.8 (+ MongoDB adapter for multiple instances) |
-| Database | MongoDB + Mongoose |
+| Database | MongoDB ≥ 4.4 (replica set) + Mongoose 9 |
 | Authentication | JWT + Google OAuth |
 | AI | OmniRoute → verified free tiers only (Gemini, Groq, OpenRouter `:free`); fail-closed zero-cost policy |
 | Repository Integration | GitHub |
@@ -151,7 +151,7 @@ See [`RUN.md`](RUN.md). In short: `cd server && npm ci && npm run verify` and `c
 
 - Suitable for academic demonstration, local development and internal testing; **not yet declared public-production ready** (live AI/OAuth/SMTP smoke tests, native-device sign-in and production migrations are pending operator action).
 - AI features depend on free-tier provider availability; deterministic features never do.
-- `npm audit`: 0 vulnerabilities in client and server (Expo SDK 58).
+- `npm audit` (2026-12-09): 0 vulnerabilities in the client and in server production dependencies (Expo SDK 58, Mongoose 9 / MongoDB driver 7). The server's dev-only test harness (`mongodb-memory-server`) still reports 3.
 - Web sign-in uses an HttpOnly refresh cookie through a same-origin `/api` proxy (`client/vercel.json`); this has been verified locally only, not on a live deployment.
 - Kanban is experimental and Hybrid is backend-only; both stay disabled in production. Scrum is gated by `SCRUM_PRODUCTION_ENABLED`.
 

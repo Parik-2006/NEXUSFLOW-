@@ -12,6 +12,13 @@
 > credential migration must run *after* the new backend is live (§6); the web
 > frontend now proxies `/api` through Vercel (`client/vercel.json`, §8); a
 > release migration matrix (§5.1).
+>
+> **Phase 5.1 closure (2026-12-09):** Mongoose 8 → **9.13** (MongoDB Node driver
+> 6.20 → **7.9.1**) for the critical driver advisory GHSA-qmhq-mh7j-xr7c
+> published 2026-12-08 — *requires MongoDB server ≥ 4.4*; no data migration,
+> no schema change, and old and new backends can share the database (§6, §11).
+> Expo SDK 58 patch releases (expo 58.1.2, RN 0.88.2). Workspace 3D/graph
+> visualizations now load on demand (web).
 
 ---
 
@@ -21,9 +28,9 @@
 |---|---|
 | Node.js | **24.x** — pinned in `server/package.json` engines (hosts that honour engines, e.g. Render, would otherwise pick the newest matching major); toolchain minimum 20.19.4 |
 | npm | 10+ (verified with 11.19) |
-| Expo SDK / React / React Native | 58.1.0 / 19.3.0 / 0.88.1 (New Architecture only); expo-router 58.0.33; `app.json` `web.output: "single"` (static SPA export) |
-| MongoDB | Replica set required (transactions for archive/purge; change streams for the Socket.IO adapter). Atlas clusters are replica sets |
-| Backend packages | Express 4.22, Mongoose 8.24, Socket.IO 4.8, `@socket.io/mongo-adapter` 0.4.0 |
+| Expo SDK / React / React Native | 58.1.2 / 19.3.0 / 0.88.2 (New Architecture only); expo-router 58.0.35; expo-secure-store 58.0.4; `app.json` `web.output: "single"` (static SPA export) |
+| MongoDB | **Server 4.4 or newer** (MongoDB Node driver 7.x minimum). Replica set required (transactions for archive/purge; change streams for the Socket.IO adapter). Atlas clusters are replica sets |
+| Backend packages | Express 4.22, **Mongoose 9.13 (driver 7.9.1)**, Socket.IO 4.8, `@socket.io/mongo-adapter` 0.4.0 |
 
 ## 2. Environment variables
 
@@ -138,7 +145,7 @@ readable by the old backend again without discarding newer user activity.
 3. **Configuration.** Set all required variables (§2) in Render; set `TRUST_PROXY=1`; make sure `FRONTEND_URL` (plus `SESSION_ALLOWED_ORIGINS` for any additional web origin) lists the exact web origin(s); generate `GITHUB_TOKEN_ENCRYPTION_KEY` (+ id) if not already set; set `GITHUB_TOKEN_LEGACY_KEY` to the **old `ENCRYPTION_KEY` value** for the migration window. Decide `MONGO_AUTO_INDEX=false` for controlled index builds (recommended).
 4. **Migration preview** (from an operator machine with `MONGO_URI` pointing at production): run every script in §5 without flags; review.
 5. **Index creation** (`--apply-create`) during a quiet period; check Atlas index build progress. Phase 1 `--apply` may run here (old-backend compatible).
-6. **Backend release** (Render deploy of the release commit). Watch `/health/ready`. The new backend reads legacy CBC GitHub tokens through `GITHUB_TOKEN_LEGACY_KEY`, so GitHub keeps working before the migration.
+6. **Backend release** (Render deploy of the release commit). Watch `/health/ready`. The new backend reads legacy CBC GitHub tokens through `GITHUB_TOKEN_LEGACY_KEY`, so GitHub keeps working before the migration. The Mongoose 9 / driver 7 upgrade changes no stored data: confirm the cluster runs MongoDB ≥ 4.4 *before* this step (Atlas: cluster overview); during a rolling deploy old (Mongoose 8) and new instances can serve the same database.
 7. **Data migrations — only after step 6 is healthy:** Phase 4 GitHub token migration `--apply` (re-run dry run → expect 0 legacy), then Phase 3 backfill `--apply`. *(Phase 5 guide placed these before the backend release; that order would break GitHub for every user while the old backend is still serving — corrected in 5.1.)*
 8. **Frontend release** (Vercel) with the §2.2 web values (`EXPO_PUBLIC_API_URL` = web origin, `EXPO_PUBLIC_SOCKET_URL` = backend). Existing web users are signed out once (the legacy `localStorage` token is purged; they sign in again and receive the HttpOnly cookie).
 9. **Smoke tests** (§9).
@@ -161,7 +168,7 @@ readable by the old backend again without discarding newer user activity.
   - rewrites `/api/:path*` → `https://nexusflow-nxeg.onrender.com/api/:path*` (same-origin REST, first-party refresh cookie);
   - SPA fallback `/(.*)` → `/index.html` for deep links (`/team/<id>`, `/reset-password?token=…`, `/auth/callback`);
   - security headers: CSP (`script-src 'self'` — the export has no inline scripts; `connect-src` limited to self + the Render https/wss origin), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP `same-origin-allow-popups` (Google/GitHub OAuth pop-ups).
-  - **If the backend host or domain changes, update both the rewrite destination and the CSP `connect-src`.** Verified locally with the demo harness serving these exact headers (`DEMO_VERCEL_HEADERS=1`): 0 CSP violations across 9 screens; not verified on a live Vercel deployment.
+  - **If the backend host or domain changes, update both the rewrite destination and the CSP `connect-src`.** Verified locally with the demo harness serving these exact headers (`DEMO_VERCEL_HEADERS=1`): 0 CSP violations across 36 views (Phase 5.1 closure: every Waterfall/Classic/Scrum workspace tab; the CSP also blocked an injected inline script during testing); not verified on a live Vercel deployment.
 - Why a proxy: Safari blocks third-party cookies and partitioned-cookie (CHIPS) support is not universal, so a cross-site refresh cookie (`vercel.app` → `onrender.com`) would sign Safari users out on every reload. Same-origin `/api` avoids that without any paid service.
 - Sockets: connect directly to Render (`EXPO_PUBLIC_SOCKET_URL`); the server checks the handshake `Origin` against the allowlist and authenticates with the in-memory access token.
 - `EXPO_PUBLIC_API_URL` set per environment (preview vs production).
@@ -187,7 +194,7 @@ Watch `/health`, Render logs for `db:disconnected`, `ai:coordination_unavailable
 
 | Condition | Action |
 |---|---|
-| Backend errors after release, **before** step 7 | Redeploy the previous commit on Render. Schema changes up to that point are additive (new collections/indexes/flags); older code ignores them |
+| Backend errors after release, **before** step 7 | Redeploy the previous commit on Render. Schema changes up to that point are additive (new collections/indexes/flags); older code ignores them. Rolling back from Mongoose 9 to the branch5 Mongoose 8 build needs no data change, but re-introduces the critical driver advisory — treat it as temporary |
 | Backend rollback **after** the GitHub credential migration (step 7) | The old backend cannot read GCM credentials. Either (a) restore only `githubcredentials` + `githubintegrations` from the step-1 backup (rehearsed; tokens issued after the backup are lost → those users reconnect), or (b) accept that GitHub shows "reconnect required" until roll-forward |
 | Frontend rollback | Redeploy the previous Vercel deployment. Its build stores the JWT in `localStorage` and calls Render directly; users simply sign in again. Refresh sessions remain valid server-side until expiry |
 | Index migration problem | Recreate a dropped index with the key printed by `--apply-drop`; dropping new indexes is safe |
@@ -206,6 +213,8 @@ Watch `/health`, Render logs for `db:disconnected`, `ai:coordination_unavailable
 - [ ] Live smoke tests (§9) passed and recorded
 - [ ] Native sign-in verified on devices (if shipping native builds)
 - [x] Client advisory chain resolved (SDK 58; `npm audit` 0 in client and server on 2026-11-30)
+- [x] MongoDB driver advisories of 2026-12-08 resolved (Mongoose 9.13 / driver 7.9.1); on 2026-12-09: server production `npm audit` 0, client `npm audit` 0 (server dev-only: 3 entries from the `mongodb-memory-server` test harness)
+- [ ] Production cluster confirmed on MongoDB ≥ 4.4 (driver 7 minimum)
 - [ ] GitHub credential migration scheduled **after** the backend release (§5.1)
 - [ ] Web build uses `EXPO_PUBLIC_API_URL` = web origin and `EXPO_PUBLIC_SOCKET_URL` = backend; `FRONTEND_URL` / `SESSION_ALLOWED_ORIGINS` match the web origin
 - [ ] Live check on the deployed web origin: sign in, reload (session restored), log out (refresh refused), no CSP violations, sockets connect

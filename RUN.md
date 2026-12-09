@@ -6,7 +6,7 @@
 |---|---|
 | Node.js | 24.x (`server/package.json` engines; the toolchain minimum is 20.19.4, but only 24.x is tested) |
 | npm | 10+ |
-| MongoDB | a **replica set** (transactions are used for archive/purge). Local: `mongod --replSet rs0` then `rs.initiate()` once; or a MongoDB Atlas cluster |
+| MongoDB | **4.4 or newer** (MongoDB Node driver 7), as a **replica set** (transactions are used for archive/purge). Local: `mongod --replSet rs0` then `rs.initiate()` once; or a MongoDB Atlas cluster |
 | Expo | `npx expo` (no global install needed). Native runs need Android Studio / Xcode and a development build |
 
 On Windows, `start.bat` launches both apps (it pins `PORT=4000`; a user-level
