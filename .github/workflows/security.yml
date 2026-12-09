@@ -1,9 +1,9 @@
 # NEXUSFLOW — security checks (Phase 5, Tasks 14–15). Free tooling only.
 #
-# - npm audit: server production dependencies must have no high/critical
-#   advisories; client must have no critical (3 known high advisories in the
-#   expo-router -> query-string chain are tracked in the Phase 5 report and are
-#   resolved by the SDK 58 upgrade).
+# - npm audit: server production dependencies and all client dependencies
+#   must have no high/critical advisories (Phase 5.1: the client reached 0 after
+#   the SDK 58 upgrade and the ws override, so the client gate is now "high").
+#   Server dev-only advisories are reported, not gated (test tooling).
 # - gitleaks: secret scanning of the full history (no paid licence needed for
 #   personal-account repositories).
 # Triggered by pull_request (not pull_request_target): forked PRs get no
@@ -43,9 +43,9 @@ jobs:
       - name: Server — all dependencies (report)
         working-directory: server
         run: npm audit || true
-      - name: Client — fail on critical
+      - name: Client — fail on high/critical
         working-directory: client
-        run: npm audit --audit-level=critical
+        run: npm audit --audit-level=high
       - name: Client — full report
         working-directory: client
         run: npm audit || true
