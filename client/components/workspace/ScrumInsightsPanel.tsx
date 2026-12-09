@@ -28,7 +28,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useTeam } from "@/hooks/useTeam";
 import { useToast, ModalSheet } from "@/components/feedback";
 import { Card, SkeletonCard, ProgressBar, Badge, Button, EmptyState } from "@/components/ui";
-import DependencyFlowGraph from "@/components/workspace/DependencyFlowGraph";
+import { DependencyFlowGraph } from "@/components/workspace/LazyVisualizations"; // Phase 5.1: @xyflow/react loaded on demand
 import DependencyGraphPanel from "@/components/DependencyGraphPanel";
 import type { GraphNode, GraphEdge } from "@/hooks/useDependencyGraph";
 import HealthScoreGauge from "@/components/workspace/HealthScoreGauge";

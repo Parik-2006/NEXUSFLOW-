@@ -32,7 +32,8 @@ import { useAuth } from "@/context/AuthContext";
 import { Card, ProgressBar, AvatarStack, Badge, EmptyState, SkeletonCard, Button } from "@/components/ui";
 import { useToast, useConfirm } from "@/components/feedback";
 import { PieChart, type Datum } from "@/components/charts";
-import WaterfallPhaseCanvas, { PhaseNodeData } from "@/components/workspace/WaterfallPhaseCanvas";
+import type { PhaseNodeData } from "@/components/workspace/WaterfallPhaseCanvas";
+import { WaterfallPhaseCanvas } from "@/components/workspace/LazyVisualizations"; // Phase 5.1: three.js loaded on demand
 import PhaseGateModal from "@/components/workspace/PhaseGateModal";
 import ChangeImpactModal from "@/components/workspace/ChangeImpactModal";
 import WaterfallGuideBanner from "@/components/WaterfallGuideBanner";

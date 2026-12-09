@@ -20,7 +20,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/components/feedback";
 import { Badge, SkeletonCard } from "@/components/ui";
-import KanbanDigitalTwinCanvas from "./KanbanDigitalTwinCanvas";
+import { KanbanDigitalTwinCanvas } from "./LazyVisualizations"; // Phase 5.1: three.js loaded on demand
 import { fetchKanbanOverview } from "@/services/kanbanApiService";
 import { colors, spacing, radius, font } from "@/theme";
 import { errorMessage } from "../../types/api";

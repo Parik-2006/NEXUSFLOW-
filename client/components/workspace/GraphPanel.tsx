@@ -17,7 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTeamTasks, type Task } from "@/hooks/useTeamTasks";
 import { useTeam } from "@/hooks/useTeam";
 import { useDependencyGraph } from "@/hooks/useDependencyGraph";
-import DependencyFlowGraph from "@/components/workspace/DependencyFlowGraph";
+import { DependencyFlowGraph } from "@/components/workspace/LazyVisualizations"; // Phase 5.1: @xyflow/react loaded on demand
 import DependencyGraphPanel from "@/components/DependencyGraphPanel";
 import { Button, EmptyState, Badge } from "@/components/ui";
 import { ModalSheet, useToast } from "@/components/feedback";

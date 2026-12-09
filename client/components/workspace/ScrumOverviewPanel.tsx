@@ -31,7 +31,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useTeam } from "@/hooks/useTeam";
 import { useToast } from "@/components/feedback";
 import { Card, ProgressBar, Badge, SkeletonCard, Button } from "@/components/ui";
-import ScrumDigitalTwinCanvas from "./ScrumDigitalTwinCanvas";
+import { ScrumDigitalTwinCanvas } from "./LazyVisualizations"; // Phase 5.1: three.js loaded on demand
 import ScrumGuideBanner from "@/components/ScrumGuideBanner";
 import ScrumSetupPlanPanel from "./ScrumSetupPlanPanel";
 import { fetchScrumOverview } from "@/services/scrumApiService";
