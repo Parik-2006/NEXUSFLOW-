@@ -284,7 +284,9 @@ router.post("/auth/forgot-password", authLimits.forgotIp, authLimits.forgotAccou
     const minutes = resetTtlMinutes();
     // Invalidate this user's older active tokens only (never other users').
     await PasswordReset.updateMany({ userId: user._id, used: false }, { $set: { used: true, usedAt: new Date() } });
-    await revokeAllWebSessions(user._id, "password_reset"); // Phase 5.1: browser refresh sessions (all instances)
+    // Sessions are revoked when the reset is COMPLETED (below), not on request:
+    // anyone who knows an address can request a reset, and revoking here let them
+    // sign the owner out (release review 2026-12-10).
     await PasswordReset.create({
       userId: user._id,
       tokenHash: sha256hex(token),
@@ -342,6 +344,7 @@ router.post("/auth/reset-password", authLimits.resetIp, async (req, res) => {
     user.tokenVersion = (user.tokenVersion || 0) + 1; // revokes every existing session
     user.passwordChangedAt = new Date();
     await user.save();
+    await revokeAllWebSessions(user._id, "password_reset"); // browser refresh sessions, all instances (tokenVersion also invalidates them)
     await PasswordReset.updateMany({ userId: user._id, used: false }, { $set: { used: true, usedAt: new Date() } });
 
     const io = req.app.get("io");
