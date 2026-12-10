@@ -21,6 +21,7 @@ describe features, providers, auth flows or test counts that no longer exist.
 | Release checklist (Phase 5.1) | `NEXUSFLOW_RELEASE_CHECKLIST.md` |
 | Phase 5.1 changes and evidence | `NEXUSFLOW_PHASE_5_1_IMPLEMENTATION_REPORT.md` |
 | Phase 5.1 verification ledger (every command, commit, result) | `NEXUSFLOW_PHASE_5_1_VERIFICATION_LEDGER.md` |
+| Final release and handover (release workstream) | `NEXUSFLOW_FINAL_RELEASE_AND_HANDOVER_REPORT.md` |
 | Feature status and D-1…D-36 baseline (Phase 5) | `NEXUSFLOW_FINAL_ENGINEERING_AUDIT.md` (D-matrix re-verified in the Phase 5.1 acceptance audit) |
 
 Other current material: `../docs/MENTOR_DEMO_GUIDE.md`, `../docs/ProductVision.md`, `../docs/UserFlow.md` (product narrative; feature availability per the acceptance audit).

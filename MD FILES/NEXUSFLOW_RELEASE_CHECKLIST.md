@@ -11,14 +11,14 @@ action. Detailed procedures: `NEXUSFLOW_DEPLOYMENT_AND_MIGRATION_GUIDE.md`.
 | Item | Value |
 |---|---|
 | Branch | `branch5.1` (never merged; `main` untouched) |
-| Release-candidate commit | the latest `branch5.1` commit whose `CI` and `Security` runs are green — record the SHA here before releasing: `__________` |
+| Release-candidate commit | the latest `branch5.1` commit whose `CI` and `Security` runs are green — record the SHA here before releasing: **the `branch5.1` head carrying an `rv-<sha>` tag with green CI, Security and Release validation** — see `NEXUSFLOW_FINAL_RELEASE_AND_HANDOVER_REPORT.md` §B for the exact SHA and run ids (application code last changed in `bfd69a1`) |
 | Scope | web (Vercel) + one or more backend instances (Render) on a MongoDB replica set ≥ 4.4. Native builds are a separate release with their own gate (§10) |
 
 ## 1. CI requirements
 
 - [ ] `CI` green on the release-candidate SHA (server: syntax, unit, jest-compat, security, integration, distributed, DAA logic + zero-cost policy, route inventory; client: Expo compatibility, TypeScript, tests, web export, branding asset).
 - [ ] `Security` green on the same SHA (server production audit gated on high/critical; client audit gated on high/critical; gitleaks).
-- [ ] `Release validation` run manually (Actions → Release validation → Run workflow) on the same SHA and its artefacts reviewed. *Phase 5.1 could not trigger it (needs repository write access through the UI/API); the equivalent legacy and benchmark runs were executed locally — see the Phase 5.1 report.*
+- [ ] `Release validation` green on the same SHA. Trigger: push a tag `rv-<sha>` for the commit (`git tag -a rv-<sha> <sha> -m ... && git push origin rv-<sha>`); after the release merge, Actions → Release validation → Run workflow also works. The gate fails on any legacy FAIL/TIMEOUT (`--strict`, `pipefail`). Green on `bfd69a1` (run 48478165569).
 
 ## 2. Security requirements
 
