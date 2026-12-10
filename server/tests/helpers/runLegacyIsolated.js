@@ -47,6 +47,13 @@ const scripts = fs
   .sort();
 
 const replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+// Names from the developer server/.env, neutralised to "" so neither the
+// in-process API nor the scripts' own dotenv picks up developer values.
+const neutralDotenv = Object.fromEntries(
+  (fs.existsSync(path.join(serverDir, ".env")) ? fs.readFileSync(path.join(serverDir, ".env"), "utf8").split(String.fromCharCode(10)) : [])
+    .map((l) => (l.match(/^[ ]*(?:export[ ]+)?([A-Z0-9_]+)[ ]*=/) || [])[1]).filter(Boolean).map((k) => [k, ""])
+);
+const synthJwt = (await import("node:crypto")).randomBytes(48).toString("hex");
 const blank = Object.fromEntries(
   ["GEMINI_API_KEY", "GEMINI_KEY", "GROQ_API_KEY", "GROQ_KEY", "OPENROUTER_API_KEY", "OPENROUTER_KEY", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "OPENAI_API_KEY"].map((k) => [k, ""])
 );
@@ -54,9 +61,10 @@ const blank = Object.fromEntries(
 let liveServer = null;
 let liveUri = null;
 if (withServer) {
-  const dotenv = (await import("dotenv")).default;
-  dotenv.config({ path: path.join(serverDir, ".env") });
-  Object.assign(process.env, blank, { MONGO_URI: "", NODE_ENV: "test" });
+  // Hermetic (release validation, 2026-12-10): the developer server/.env is NOT
+  // loaded (it made local results differ from CI). Every variable it names is
+  // passed as empty (see neutralDotenv) and a synthetic JWT secret is used.
+  Object.assign(process.env, neutralDotenv, blank, { MONGO_URI: "", NODE_ENV: "test", JWT_SECRET: synthJwt });
   // Harness only: legacy scripts create many accounts from 127.0.0.1; lift the
   // per-IP auth limits (dedicated rate-limit tests cover the real defaults).
   for (const k of ["RATE_LIMIT_LOGIN_IP_MAX", "RATE_LIMIT_LOGIN_FAILURES_MAX", "RATE_LIMIT_SIGNUP_IP_MAX", "RATE_LIMIT_FORGOT_IP_MAX", "RATE_LIMIT_FORGOT_ACCOUNT_MAX", "RATE_LIMIT_RESET_IP_MAX", "RATE_LIMIT_OAUTH_IP_MAX"]) {
@@ -83,7 +91,7 @@ function run(file, idx) {
     const child = spawn(process.execPath, [path.join(scriptsDir, file)], {
       cwd: serverDir,
       env: {
-        ...process.env, ...blank, MONGO_URI_TEST: uri, NEXUSFLOW_TEST_SERVER: withServer ? "1" : "",
+        ...process.env, ...neutralDotenv, ...blank, JWT_SECRET: synthJwt, MONGO_URI_TEST: uri, NEXUSFLOW_TEST_SERVER: withServer ? "1" : "",
         ...(withServer ? { TEST_BASE: "http://localhost:4000" } : {}),
         ...(experimental ? { ENABLE_EXPERIMENTAL_METHODOLOGIES: "true", METHODOLOGY_RELEASE_CHANNEL: "development" } : {}),
         ...(mockAi ? { NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --import ${MOCK_AI_PRELOAD}`.trim() } : {}),
@@ -117,6 +125,10 @@ await Promise.all(
   Array.from({ length: concurrency }, async () => {
     while (next < scripts.length) {
       const i = next++;
+      // Server mode shares one database: start each script with clean AI
+      // circuit-breaker state, as an independent run would (breakers opened by
+      // the mock's deliberate 503s in one script must not leak into the next).
+      if (withServer) await (await import("mongoose")).default.connection.db.collection("coord_breakers").deleteMany({});
       const r = await run(scripts[i], i);
       results.push(r);
       console.log(`${r.status.padEnd(8)} ${r.file} (${r.secs}s)${r.status === "PASS" ? "" : "  :: " + r.tail}`);
