@@ -137,7 +137,7 @@ async function runDaaAiBoundarySuite() {
     const anyKey = Boolean(process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY || process.env.OPENROUTER_API_KEY);
     if (anyKey && cascadeResult?.success !== true) {
       // diagnostic only (release validation): which provider/error the cascade reported
-      console.log("  [diagnostic] cascade:", JSON.stringify({ error: cascadeResult?.error, telemetry: cascadeResult?.telemetry }).slice(0, 600));
+      console.log("  [diagnostic] cascade:", JSON.stringify({ error: cascadeResult?.error, status: cascadeResult?.status, message: cascadeResult?.message, telemetry: cascadeResult?.telemetry }).slice(0, 900));
     }
     if (anyKey) {
       assert(cascadeResult && cascadeResult.success === true, "AI query executed successfully through provider cascade");
