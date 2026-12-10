@@ -38,3 +38,12 @@ All suites run sequentially, one at a time.
 | 26 | 2026-12-09 | 24057aa | client: `expo install --check`, `expo-doctor`, `tsc --noEmit`, `npm test`, `expo export -p web` | pass | 20/20 doctor, 0 tsc errors, 34 tests, 22 JS files exported | 0 | 0 | |
 | 27 | 2026-12-09 | 24057aa | `npm audit` client / server `--omit=dev` | 0 / 0 | — | — | — | all severities 0 |
 | 28 | 2026-12-10 | 993c663 | GitHub Actions `CI` + `Security` (push) | success / success | — | — | — | all four jobs green (server, client, dependency audit, gitleaks). Release validation (`workflow_dispatch`) not triggered — needs repository credentials; operator action |
+
+## Release engineering (final workstream, from 2026-12-10)
+
+| # | Date | Commit | Command | Result | Passed | Failed | Blocked | Notes |
+|---|---|---|---|---|---|---|---|---|
+| 29 | 2026-12-10 | 8f7ae68 | GitHub API: runs for head_sha | CI run 48466700581 success; Security run 48466700592 success | — | — | — | https://github.com/Parik-2006/NEXUSFLOW-/actions/runs/48466700581 , …/48466700592 (resolves the 993c663-vs-8f7ae68 evidence question: both commits have green CI + Security) |
+| 30 | 2026-12-10 | 8f7ae68 | Release validation | **NOT RUNNABLE** | — | — | — | `workflow_dispatch` only, and the file is not on the default branch → GitHub offers no dispatch (UI or API). Added an `rv-*` tag trigger (e957982) |
+| 31 | 2026-12-10 | e957982 (tag rv-e957982) | Release validation run 48471139307 | **failure** | — | — | — | first run with the new strict gate (bash -eo pipefail + `--strict`); before e957982 the gate could not fail at all (runner always exited 0, `| tee` without pipefail) |
+| 32 | 2026-12-10 | 193574e (tag rv-193574e) | Release validation run 48474404166 | **failure** | server mode 76/81 | 5 | 0 | annotations: crashes in testWorkstream28Contracts, testWorkstream26SecurityHardening, testFixes1to5Integration, testChatMarkdownAndPresentation; testWorkstream29DaaAiBoundary provider assertions. **Correction to row 23:** the local 81/81 loaded the developer `server/.env` (e.g. `METHODOLOGY_RELEASE_CHANNEL=development`); it was not hermetic. Under investigation |

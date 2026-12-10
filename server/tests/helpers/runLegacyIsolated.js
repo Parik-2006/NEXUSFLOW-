@@ -104,7 +104,9 @@ function run(file, idx) {
       const tail = process.env.LEGACY_DETAIL === "2" ? lines.join("\n      ") : process.env.LEGACY_DETAIL === "1"
         ? failing.slice(0, 12).join("\n      ")
         : (failing.length ? failing.slice(0, 4).join(" | ") : lines.slice(-3).join(" | ")).slice(0, 500);
-      resolve({ file, status, code, secs: Math.round((Date.now() - started) / 1000), tail });
+      // last non-log lines (crash stacks end with a bare brace and the Node version)
+      const last = lines.filter((l) => l.trim() && !l.startsWith('{"ts"')).slice(-14).join(String.fromCharCode(10));
+      resolve({ file, status, code, secs: Math.round((Date.now() - started) / 1000), tail, last });
     });
   });
 }
@@ -127,9 +129,9 @@ const count = (s) => results.filter((r) => r.status === s).length;
 // In GitHub Actions, surface results as annotations (readable on the run page
 // and through the public checks API, unlike raw job logs). Bounded output.
 if (process.env.GITHUB_ACTIONS === "true") {
-  const esc = (s) => String(s).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A").slice(0, 900);
+  const esc = (s) => String(s).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A").slice(0, 2500);
   const bad = results.filter((r) => r.status === "FAIL" || r.status === "TIMEOUT");
-  for (const r of bad.slice(0, 9)) console.log(`::${strict ? "error" : "warning"} title=Legacy ${r.status} ${r.file}::${esc(r.tail)}`);
+  for (const r of bad.slice(0, 9)) console.log(`::${strict ? "error" : "warning"} title=Legacy ${r.status} ${r.file}::${esc(r.tail + " || last lines: " + (r.last || ""))}`);
   if (bad.length > 9) console.log(`::${strict ? "error" : "warning"} title=Legacy::${bad.length - 9} more failing scripts (see artifact)`);
   console.log(`::notice title=Legacy summary::${results.length} scripts, PASS ${count("PASS")}, FAIL ${count("FAIL")}, TIMEOUT ${count("TIMEOUT")}, BLOCKED ${count("BLOCKED")}${strict ? " (strict)" : ""}`);
 }
