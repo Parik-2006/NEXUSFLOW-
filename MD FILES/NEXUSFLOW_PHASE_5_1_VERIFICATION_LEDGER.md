@@ -37,3 +37,4 @@ All suites run sequentially, one at a time.
 | 25 | 2026-12-09 | 24057aa | `node --test --test-concurrency=1 tests/distributed/*.test.js` | pass | 37 | 0 | 0 | after the bounded wait for the reconciled revision; assertions unchanged |
 | 26 | 2026-12-09 | 24057aa | client: `expo install --check`, `expo-doctor`, `tsc --noEmit`, `npm test`, `expo export -p web` | pass | 20/20 doctor, 0 tsc errors, 34 tests, 22 JS files exported | 0 | 0 | |
 | 27 | 2026-12-09 | 24057aa | `npm audit` client / server `--omit=dev` | 0 / 0 | — | — | — | all severities 0 |
+| 28 | 2026-12-10 | 993c663 | GitHub Actions `CI` + `Security` (push) | success / success | — | — | — | all four jobs green (server, client, dependency audit, gitleaks). Release validation (`workflow_dispatch`) not triggered — needs repository credentials; operator action |
