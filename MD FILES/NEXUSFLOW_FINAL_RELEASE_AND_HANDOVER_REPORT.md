@@ -138,9 +138,19 @@ No paid operation performed. Services planned: Vercel Hobby, Render free (sleeps
 
 Per deployment guide §11. The previous Render and Vercel deployments must be identified before release. After the GitHub CBC → GCM migration the pre-Phase-4 backend cannot read credentials: restore only the two credential collections from the backup, or accept "reconnect required".
 
-## N. Verdict
+## N. Verdict (before production operations)
 
-**Not released. Ready for the approval-gated production runbook** (deployment guide §6.4). Release candidate: `c147ff4` (application code; CI 48573037113, Security 48573037050, Release validation 48573052411 — all success) plus documentation-only commits validated the same way (ledger). Open before go-live: Render variables (incl. `GITHUB_TOKEN_ENCRYPTION_KEY`, `FRONTEND_URL`, `NODE_ENV`), Vercel auto-deploy control, e-mail provider (else recovery stays unavailable), Scrum decision (`SCRUM_PRODUCTION_ENABLED`, default off; Kanban/Hybrid stay gated), GitHub OAuth App callback confirmation, and the production operations themselves.
+| Area | Status |
+|---|---|
+| Software implementation | **READY** — candidate `ffd1f32` (+ docs-only head), CI / Security / Release validation success |
+| Production branch | **READY, not integrated** — `main` = `69a5f9a`, fast-forward possible |
+| Backend deployment | NOT DEPLOYED (live backend is pre-Phase-1) |
+| Frontend deployment | NOT DEPLOYED (live frontend is the old build) |
+| Production database | confirmed (`nexusflow`, 8.0.40); backup / previews / migrations awaiting approval |
+| Hosted application | NOT VERIFIED |
+| Final web release | **NOT RELEASED** — awaiting operator approval of the production runbook (guide §6.4) and the operator-only dashboard steps (guide §6.5) |
+
+Email-based password recovery is intentionally not configured for the current production release; optional HTTPS and SMTP transports are retained, and the application displays an honest unavailable message.
 
 ## O. Approval still required
 

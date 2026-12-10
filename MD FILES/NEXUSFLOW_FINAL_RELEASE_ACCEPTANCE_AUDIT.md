@@ -140,3 +140,35 @@ demonstration, local development and internal testing, and is ready for staging
 once the listed configuration is in place. It is **not** yet ready for public
 production. Release validation, the live external checks and the production
 migrations are operator actions, set out in `NEXUSFLOW_RELEASE_CHECKLIST.md`.
+
+---
+
+## Production release acceptance — status before production operations (2026-12-10)
+
+Release candidate: `branch5.1` head (application code last changed in `ffd1f32`: CI 48591188191, Security 48591188418, Release validation 48591198058 — success; Release validation includes all 81 legacy scripts and the 14 Scrum suites under the release methodology configuration). Production operations have **not** been executed; they require the operator approval requested in the release session.
+
+| # | Criterion | Status | Evidence / reason |
+|---|---|---|---|
+| 1 | `main` contains the final implementation | NOT RUN | fast-forward possible (`origin/main` 69a5f9a is an ancestor); awaits approval |
+| 2 | Previous branches preserved | PASS | branch1–5.1, version1.0–4.0, sparkling-felidae untouched; no force-push ever used |
+| 3 | Required workflows pass | PASS (candidate) | ledger 57; to be repeated on `main` after the merge |
+| 4 | Backup + restore verified | NOT RUN | tooling rehearsed (ledger 45); production run awaits approval + write pause |
+| 5 | Migration previews reviewed | NOT RUN | awaits approval |
+| 6 | Production migrations completed | NOT RUN | GitHub credential migration expected no-op (0 credentials, ledger 52) |
+| 7 | Render backend deployed and healthy | NOT RUN | live backend is pre-Phase-1 (404 on /health/*) |
+| 8 | Vercel frontend deployed | NOT RUN | live frontend is the old build |
+| 9 | Google OAuth | BLOCKED (until deploy) | both callbacks registered (ledger 51); live sign-in needs the deployed release |
+| 10 | GitHub integration | NOT RUN | callback registered (operator screenshot); live connect needs deploy + test repository |
+| 11 | Classic | PASS (pre-production) | legacy/integration suites; hosted check NOT RUN |
+| 12 | Waterfall | PASS (pre-production) | same; hosted check NOT RUN |
+| 13 | Scrum enabled and working | PASS (pre-production) | release configuration: gate test + 14/14 Scrum suites in CI; hosted check NOT RUN |
+| 14 | Kanban/Hybrid gated | PASS | gate tests incl. exact release configuration |
+| 15 | Free AI policy | PASS | registry re-verified; live Gemini ok, Groq ok; OpenRouter rate-limited (external limitation) |
+| 16 | Honest AI unavailability | PASS | reason tests; advisor notice; decision/guidance provenance |
+| 17 | Non-AI functionality | PASS (pre-production) | suites; hosted NOT RUN |
+| 18 | Documentation accurate | PASS (pre-production) | guide §6.1–6.5, checklist, handover; final values after release |
+| 19 | No paid infrastructure | PASS | free tiers only; AI checks cost $0.00 (provider-reported route cost); no purchases |
+| 20 | Operator acceptance | NOT RUN | after hosted verification |
+| — | E-mail password recovery | NOT APPLICABLE (out of scope) | intentionally excluded; honest unavailable state |
+| — | Native Android/iOS | NOT APPLICABLE (out of scope) | — |
+| — | Multi-instance deployment | NOT APPLICABLE (out of scope) | architecture retained |
