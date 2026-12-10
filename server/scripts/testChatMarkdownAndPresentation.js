@@ -18,7 +18,7 @@ import { createRequire } from "module";
 import { Server as SocketIOServer } from "socket.io";
 
 const require = createRequire(import.meta.url);
-const { io: ClientIO } = require("../../client/node_modules/socket.io-client");
+const { io: ClientIO } = require("socket.io-client") /* server devDependency */;
 
 import User from "../models/User.js";
 import Team from "../models/Team.js";

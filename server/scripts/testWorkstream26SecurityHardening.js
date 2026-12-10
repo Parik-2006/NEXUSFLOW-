@@ -23,7 +23,7 @@ import mongoose from "mongoose";
 import http from "http";
 import express from "express";
 import jwt from "jsonwebtoken";
-import { io as ClientIO } from "../../client/node_modules/socket.io-client/build/esm/index.js";
+import { io as ClientIO } from "socket.io-client"; // server devDependency (was client/node_modules: not installed in server-only CI)
 
 import User from "../models/User.js";
 import Team from "../models/Team.js";

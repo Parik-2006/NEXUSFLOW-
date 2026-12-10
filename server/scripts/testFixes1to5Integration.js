@@ -25,7 +25,7 @@ import bcrypt from "bcryptjs";
 import http from "node:http";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const { io: ioClient } = require("../../client/node_modules/socket.io-client");
+const { io: ioClient } = require("socket.io-client") /* server devDependency */;
 import express from "express";
 import cors from "cors";
 import { Server } from "socket.io";
