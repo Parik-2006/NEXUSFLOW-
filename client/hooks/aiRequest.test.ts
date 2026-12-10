@@ -49,3 +49,15 @@ test("advisor chat parser never turns a malformed reply into an AI answer", () =
   assert.equal(errorFromBody({ error: "Denied" }), "Denied");
   assert.equal(errorFromBody({ error: { secret: 1 } }), undefined);
 });
+
+test("AI unavailable reasons: each server reason has a specific message; unknown reasons fall back", () => {
+  const cases: Record<string, RegExp> = {
+    quota_exhausted: /quota exhausted/i, rate_limited: /rate limit/i, provider_unavailable: /temporarily unavailable/i,
+    no_eligible_model: /no eligible free model/i, configuration_missing: /not configured/i, timeout: /timed out/i,
+  };
+  for (const [reason, re] of Object.entries(cases)) assert.match(describeAiStatus("unavailable", null, reason), re, reason);
+  assert.equal(describeAiStatus("unavailable", null, "<script>"), describeAiStatus("unavailable"));
+  const parsed = parseAdvisorChatResponse({ assistantMessage: { provider: "none", content: "x", status: "quota_exhausted", reason: "quota_exhausted" } }).assistantMessage;
+  assert.equal(parsed?.reason, "quota_exhausted");
+  assert.equal(parseAdvisorChatResponse({ assistantMessage: { provider: "groq", content: "hi", status: "ok", reason: "timeout" } }).assistantMessage?.reason, undefined);
+});

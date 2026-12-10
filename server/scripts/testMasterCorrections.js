@@ -369,8 +369,8 @@ async function runMasterTestSuite() {
     // ── SECTION 6: HARD $0 LLM COST POLICY VERIFICATION ───────────────────────
     console.log("\n[SECTION 6] Hard $0 Cost Policy Fail-Closed Guards");
 
-    const validGemini = validateZeroCostRoute("gemini", "gemini-2.5-flash");
-    assert(validGemini.cost === "$0.00", 'Gemini 2.5 Flash allowed at $0.00');
+    const validGemini = validateZeroCostRoute("gemini", "gemini-2.5-flash-lite");
+    assert(validGemini.cost === "$0.00", 'Gemini 2.5 Flash-Lite allowed at $0.00');
 
     // Phase 4 expectation change: the "openrouter/free" router has no official
     // pricing/selection documentation, so it is UNVERIFIED and must be blocked

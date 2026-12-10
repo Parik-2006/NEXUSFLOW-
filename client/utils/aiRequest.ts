@@ -59,6 +59,8 @@ export interface AdvisorAssistantMessage {
   provider?: string;
   model: string | null;
   status: string;
+  /** Stable reason when status is not "ok" (server: omniRoute.unavailableReason). */
+  reason?: string;
   feedback?: AdvisorFeedback;
 }
 export interface AdvisorFeedback { rating?: "helpful" | "unhelpful" | null; comment?: string }
@@ -93,6 +95,7 @@ export function parseAdvisorChatResponse(data: unknown): AdvisorChatResponse {
       provider,
       model: optStr(m.model) ?? null,
       status,
+      ...(status !== "ok" && optStr(m.reason) ? { reason: optStr(m.reason) } : {}),
       feedback: parseFeedback(m.feedback),
     };
   } else if (m !== undefined && m !== null) {
@@ -101,9 +104,29 @@ export function parseAdvisorChatResponse(data: unknown): AdvisorChatResponse {
   return { conversationId: optStr(data.conversationId), deduplicated: data.deduplicated === true, assistantMessage };
 }
 
-/** Human-readable text for a client status or a server AI status. */
-export function describeAiStatus(status: string, retryAfterMs?: number | null): string {
+export type AiUnavailableReason =
+  | "quota_exhausted" | "rate_limited" | "provider_unavailable" | "no_eligible_model"
+  | "configuration_missing" | "timeout";
+
+/** Title + explanation for each reason the server reports. No provider text, keys or infrastructure detail. */
+export const AI_REASON_TEXT: Record<AiUnavailableReason, { title: string; detail: string }> = {
+  quota_exhausted: { title: "Free-tier quota exhausted", detail: "The free AI quota for now has been used up. It resets automatically; NEXUSFLOW never switches to a paid model." },
+  rate_limited: { title: "Rate limit reached", detail: "Too many AI requests in a short time. Wait a moment and try again." },
+  provider_unavailable: { title: "AI provider temporarily unavailable", detail: "The free AI providers did not respond successfully. This is usually temporary." },
+  no_eligible_model: { title: "No eligible free model", detail: "No verified zero-cost AI model is available for this request at the moment." },
+  configuration_missing: { title: "AI not configured", detail: "AI provider configuration is missing on this server. An administrator can enable a free provider." },
+  timeout: { title: "Request timed out", detail: "The AI provider took too long to answer, so the request was stopped." },
+};
+
+export function aiReasonText(reason?: string | null): { title: string; detail: string } | null {
+  return reason && reason in AI_REASON_TEXT ? AI_REASON_TEXT[reason as AiUnavailableReason] : null;
+}
+
+/** Human-readable text for a client status or a server AI status (a known reason wins). */
+export function describeAiStatus(status: string, retryAfterMs?: number | null, reason?: string | null): string {
   const wait = retryAfterMs && retryAfterMs > 0 ? ` Try again in about ${Math.ceil(retryAfterMs / 1000)} s.` : " Please try again shortly.";
+  const known = status !== "ok" ? aiReasonText(reason) : null;
+  if (known) return `${known.title}. ${known.detail}`;
   switch (status) {
     case "timeout": case "deadline": return "The AI request took too long and was stopped. No answer was generated.";
     case "canceled": return "Request canceled.";

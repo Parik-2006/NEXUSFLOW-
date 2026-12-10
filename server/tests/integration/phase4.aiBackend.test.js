@@ -129,7 +129,7 @@ describe("Tasks 6, 7, 9 — AI conversations, structured output and injection bo
     const a = await req("POST", `/api/projects/${W.A.projectId}/ai/chat`, { token: W.ownerA.token, body });
     assert.equal(a.status, 200, JSON.stringify(a.body));
     assert.equal(a.body.assistantMessage.provider, "gemini");
-    assert.equal(a.body.assistantMessage.model, "gemini-2.5-flash");
+    assert.equal(a.body.assistantMessage.model, "gemini-2.5-flash-lite");
     assert.equal(a.body.assistantMessage.status, "ok");
     assert.equal(String(a.body.assistantMessage.replyTo), String(a.body.userMessage._id));
     const b = await req("POST", `/api/projects/${W.A.projectId}/ai/chat`, { token: W.ownerA.token, body: { ...body, conversationId: a.body.conversationId } });

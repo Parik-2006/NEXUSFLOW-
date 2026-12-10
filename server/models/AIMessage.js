@@ -114,6 +114,8 @@ const AIMessageSchema = new mongoose.Schema(
     // replyTo: the user message this assistant message answers
     model:           { type: String, default: null, maxlength: 120 },
     status:          { type: String, enum: ["ok", "unavailable", "rate_limited", "quota_exhausted", "deadline", "canceled", "policy_rejected", "invalid_request", "failed", null], default: null },
+    // Stable user-facing reason when status is not "ok" (see omniRoute.unavailableReason).
+    reason:          { type: String, enum: ["quota_exhausted", "rate_limited", "provider_unavailable", "no_eligible_model", "configuration_missing", "timeout", "policy_rejected", "invalid_request", "canceled", "access_revoked", null], default: null },
     clientRequestId: { type: String, default: null, maxlength: 64 },
     replyTo:         { type: mongoose.Schema.Types.ObjectId, ref: "AIMessage", default: null },
 

@@ -1339,7 +1339,7 @@ CRITICAL RULES:
 7. Format cleanly with markdown.`;
 
   // 9. Run AI Orchestrator with 3-tier fallback (OpenAI -> Gemini -> Deterministic)
-  const { replyText, provider, model, tokensUsed, status: aiStatus } = await orchestrateCopilotChat({
+  const { replyText, provider, model, tokensUsed, status: aiStatus, reason: aiReason } = await orchestrateCopilotChat({
     projectContext,
     systemPrompt: advisorSystemPrompt,
     conversationHistory: chronologicalHistory,
@@ -1360,6 +1360,7 @@ CRITICAL RULES:
     provider: provider || "none",
     model: provider && provider !== "none" ? model || null : null,
     status: aiStatus || (provider && provider !== "none" ? "ok" : "unavailable"),
+    reason: provider && provider !== "none" ? null : aiReason || null,
     replyTo: userMsgDoc._id,
     contextSnapshot: {
       phase: projectContext.currentPhase,

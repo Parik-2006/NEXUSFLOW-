@@ -204,7 +204,25 @@ async function recordUsage(evt) {
 export function recentUsage() { return usageRing.slice(); }
 
 // ── Main entry ───────────────────────────────────────────────────────────────
+/**
+ * Stable, user-facing reason for an unavailable result (no provider text, keys
+ * or infrastructure detail): quota_exhausted | rate_limited |
+ * provider_unavailable | no_eligible_model | configuration_missing | timeout |
+ * policy_rejected | invalid_request | canceled | access_revoked.
+ */
+export function unavailableReason(status, errors = []) {
+  if (status === "deadline") return "timeout";
+  if (["policy_rejected", "invalid_request", "canceled", "access_revoked", "rate_limited"].includes(status)) return status;
+  const kinds = errors.map((e) => e.kind);
+  if (kinds.includes("QUOTA_EXHAUSTED")) return "quota_exhausted";
+  if (kinds.includes("RATE_LIMIT")) return "rate_limited";
+  if (kinds.length && kinds.every((k) => k === "TIMEOUT")) return "timeout";
+  if (kinds.length && kinds.every((k) => k === "AUTH" || k === "PERMISSION")) return "configuration_missing";
+  if (kinds.length && kinds.every((k) => k === "MODEL_UNAVAILABLE" || k === "POLICY")) return "no_eligible_model";
+  return "provider_unavailable";
+}
 const unavailable = (status, message, extra = {}) => ({
+  reason: extra.reason || unavailableReason(status, extra.errors),
   content: null, provider: "none", model: "none", cost: "$0.00", tier: "tier_ai_unavailable",
   available: false, status, message, ...extra,
 });
@@ -235,7 +253,7 @@ export async function omniRouteGenerate(rawOpts = {}) {
   const meta = { requestId, operation, source: "unavailable", status: "unavailable", attempts: 0, elapsedMs: 0, cache: "bypass", errorCode: null, retryAfterMs: null };
   const finish = (result) => {
     meta.elapsedMs = aiDeps.now() - started;
-    return { ...result, meta: { ...meta } };
+    return { ...result, meta: { ...meta, reason: result.reason ?? meta.reason ?? null } };
   };
 
   // 1. Client-supplied model override must satisfy the policy BEFORE anything else.
@@ -246,6 +264,10 @@ export async function omniRouteGenerate(rawOpts = {}) {
       candidates = [e];
     } else {
       candidates = routableModels(capability);
+      if (!candidates.length) {
+        meta.status = "unavailable"; meta.errorCode = "AI_NO_ELIGIBLE_MODEL";
+        return finish(unavailable("unavailable", "No verified zero-cost AI model is currently eligible for this request. Deterministic features remain available.", { reason: "no_eligible_model" }));
+      }
       for (const e of candidates) assertZeroCostRoute(e.provider, e.model, opts); // billable request fields
     }
   } catch (err) {
@@ -267,7 +289,7 @@ export async function omniRouteGenerate(rawOpts = {}) {
   candidates = candidates.filter((e) => providerConfigured(e.provider) && inputChars <= (e.maxInputChars ?? CFG.maxInputChars));
   if (!candidates.length) {
     meta.status = "unavailable"; meta.errorCode = "AI_NOT_CONFIGURED";
-    return finish(unavailable("unavailable", "AI services are not configured. Deterministic features remain available."));
+    return finish(unavailable("unavailable", "AI services are not configured. Deterministic features remain available.", { reason: "configuration_missing" }));
   }
 
   // 3. Per-user / per-workspace usage limits (no provider call when limited).
@@ -420,6 +442,8 @@ async function runAttempts(candidates, norm, opts, meta, requestId, operation, j
   const status = meta.status === "canceled" || meta.status === "deadline" || meta.status === "invalid_request" ? meta.status
     : errors.some((e) => e.kind === "QUOTA_EXHAUSTED" || e.kind === "RATE_LIMIT") ? "quota_exhausted" : "unavailable";
   meta.status = status;
+  const reason = unavailableReason(status, errors);
+  meta.reason = reason;
   const messages = {
     canceled: "The AI request was canceled.",
     deadline: "The AI request timed out. Please try again.",
@@ -427,7 +451,13 @@ async function runAttempts(candidates, norm, opts, meta, requestId, operation, j
     quota_exhausted: "Free AI provider quota is currently exhausted. Please try again later.",
     unavailable: "AI services are currently unavailable across the configured free providers. Deterministic features remain available.",
   };
-  return unavailable(status, messages[status], { errors, retryAfterMs: meta.retryAfterMs });
+  const reasonMessages = {
+    rate_limited: "The free AI provider rate limit was reached. Please try again shortly.",
+    timeout: "The AI providers did not answer in time. Please try again.",
+    configuration_missing: "AI provider configuration is missing or invalid. Deterministic features remain available.",
+    no_eligible_model: "No verified zero-cost AI model is currently available. Deterministic features remain available.",
+  };
+  return unavailable(status, reasonMessages[reason] || messages[status], { errors, reason, retryAfterMs: meta.retryAfterMs });
 }
 
 /** Sanitised diagnostics: registry + breaker states (no keys, no prompts). */
@@ -452,7 +482,7 @@ async function legacySingle(provider, opts) {
   if (!r.content) throw new Error(`${provider} ${model} unavailable (${r.status}).`);
   return r;
 }
-export const executeGeminiFree = (opts = {}) => legacySingle("gemini", { model: "gemini-2.5-flash", ...opts });
+export const executeGeminiFree = (opts = {}) => legacySingle("gemini", { model: "gemini-2.5-flash-lite", ...opts });
 export const executeGroqFree = (opts = {}) => legacySingle("groq", { model: "openai/gpt-oss-20b", ...opts });
 export const executeOpenRouterFree = (opts = {}) => legacySingle("openrouter", { model: "openrouter/free", ...opts });
 export { findModel };

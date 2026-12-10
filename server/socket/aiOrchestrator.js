@@ -521,7 +521,7 @@ async function streamFromOmniRoute(io, socket, teamId, prompt) {
     // canceled and policy-rejected requests create nothing.
     if (status === "rate_limited" || status === "canceled" || status === "policy_rejected") {
       if (status !== "canceled") {
-        socket.emit("chat:stream", { id: `ai_status_${Date.now()}`, source: "system", status, text: omniResult.message, retryAfterMs: omniResult.retryAfterMs ?? null });
+        socket.emit("chat:stream", { id: `ai_status_${Date.now()}`, source: "system", status, reason: omniResult.reason ?? null, text: omniResult.message, retryAfterMs: omniResult.retryAfterMs ?? null });
       }
       return [];
     }

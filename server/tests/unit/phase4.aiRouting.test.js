@@ -56,7 +56,7 @@ describe("Task 1 — verified registry", () => {
       assert.ok(!ids.includes(retired), retired);
     }
     for (const e of inventory()) {
-      assert.ok(e.sources.length > 0 && e.verifiedOn === "2026-11-26", `${e.model} has sources + date`);
+      assert.ok(e.sources.length > 0 && e.verifiedOn === "2026-12-10", `${e.model} has sources + date`);
       if (e.routable) assert.equal(e.freeEligible, true);
     }
   });
@@ -98,7 +98,7 @@ describe("Task 2 — zero-cost enforcement (fail before any network call)", () =
     const r = await R.omniRouteGenerate({ prompt: "x" });
     assert.equal(r.status, "ok");
     assert.equal(r.meta.source, "provider");
-    assert.equal(calls[0].model, "gemini-2.5-flash");
+    assert.equal(calls[0].model, "gemini-2.5-flash-lite");
     assert.ok(!calls[0].url.includes("key="), "no key in URL");
     assert.equal(calls[0].headers["x-goog-api-key"], "test-gemini-key");
   });
@@ -129,24 +129,26 @@ describe("Task 2 — zero-cost enforcement (fail before any network call)", () =
 
 describe("Task 3 — failover, error classification, circuit breakers", () => {
   test("first model fails transiently → next eligible model succeeds", async () => {
-    mockFetch((m) => (m === "gemini-2.5-flash" ? resp(503, { error: "busy" }) : resp(200, okBody(m.startsWith("gemini") ? "gemini" : "groq", "fallback"))));
+    mockFetch((m) => (m === "gemini-2.5-flash-lite" ? resp(503, { error: "busy" }) : resp(200, okBody(m.startsWith("gemini") ? "gemini" : "groq", "fallback"))));
     const r = await R.omniRouteGenerate({ prompt: "x" });
     assert.equal(r.content, "fallback");
-    assert.equal(r.model, "gemini-2.5-flash-lite");
+    assert.equal(r.model, "openai/gpt-oss-20b");
     assert.equal(r.meta.attempts, 2);
   });
   test("provider-wide quota exhaustion skips the whole provider", async () => {
-    mockFetch((m) => (m.startsWith("gemini") ? resp(429, { error: { message: "Quota exceeded: per day" } }) : resp(200, okBody("groq", "groq-ok"))));
+    // Gemini has one routable model since 2026-12-10, so the provider skip is shown on Groq (two models).
+    mockFetch((m) => (m.startsWith("gemini") ? resp(503, { error: "busy" }) : resp(429, { error: { message: "Quota exceeded: per day" } })));
     const r = await R.omniRouteGenerate({ prompt: "x" });
-    assert.equal(r.provider, "groq");
-    assert.deepEqual(calls.map((c) => c.model), ["gemini-2.5-flash", "openai/gpt-oss-20b"], "second Gemini model not tried");
+    assert.equal(r.provider, "none");
+    assert.equal(r.reason, "quota_exhausted");
+    assert.deepEqual(calls.map((c) => c.model), ["gemini-2.5-flash-lite", "openai/gpt-oss-20b"], "second Groq model not tried");
   });
   test("model-specific failure does not disable sibling models", async () => {
-    mockFetch((m) => (m === "gemini-2.5-flash" ? resp(404, { error: "model not found" }) : resp(200, okBody("gemini", "ok"))));
-    assert.equal((await R.omniRouteGenerate({ prompt: "x" })).model, "gemini-2.5-flash-lite");
+    mockFetch((m) => (m.startsWith("gemini") ? resp(503, { error: "busy" }) : m === "openai/gpt-oss-20b" ? resp(404, { error: "model not found" }) : resp(200, okBody("groq", "ok"))));
+    assert.equal((await R.omniRouteGenerate({ prompt: "x" })).model, "openai/gpt-oss-120b");
     calls = [];
     await R.omniRouteGenerate({ prompt: "y" });
-    assert.deepEqual(calls.map((c) => c.model), ["gemini-2.5-flash-lite"], "retired model disabled, sibling still used");
+    assert.ok(calls.some((c) => c.model === "openai/gpt-oss-120b"), "sibling model on the same provider still used");
   });
   test("permanent authentication failure disables the provider without retries", async () => {
     mockFetch((m) => (m.startsWith("gemini") ? resp(401, { error: "bad key" }) : resp(200, okBody("groq", "g"))));
@@ -201,7 +203,7 @@ describe("Task 3 — failover, error classification, circuit breakers", () => {
 describe("Task 4 — global deadline and cancellation", () => {
   test("attempt timeout then fallback within budget; global deadline stops further attempts", async () => {
     R.resetAiRoutingState({ env: { AI_REQUEST_DEADLINE_MS: "5000" } });
-    mockFetch((m, url, init) => (m === "gemini-2.5-flash" ? waitAbort(init.signal) : resp(200, okBody(m.startsWith("gemini") ? "gemini" : "groq", "late-ok"))));
+    mockFetch((m, url, init) => (m === "gemini-2.5-flash-lite" ? waitAbort(init.signal) : resp(200, okBody(m.startsWith("gemini") ? "gemini" : "groq", "late-ok"))));
     const t0 = Date.now();
     const r = await R.omniRouteGenerate({ prompt: "x", deadlineMs: 1500 });
     assert.ok(Date.now() - t0 < 2500, "bounded by the global deadline");

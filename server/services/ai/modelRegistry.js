@@ -4,7 +4,9 @@
  * Single source of truth for which provider/model routes OmniRoute may use.
  *
  * Every entry records its verification status against OFFICIAL provider
- * documentation (see report §D for URLs). Verification date: 2026-11-26.
+ * documentation (see report §D for URLs). Verification date: 2026-12-10
+ * (re-check of the 2026-11-26 review; gemini-2.5-flash withdrawn — its free
+ * tier could no longer be confirmed on the official pricing page).
  *
  *   status        VERIFIED_AVAILABLE | CONDITIONALLY_AVAILABLE | VERIFIED_RETIRED
  *                 | FREE_ELIGIBILITY_UNVERIFIED | UNVERIFIED
@@ -19,7 +21,7 @@
  * suffix. There is no switch that enables a retired, paid or unverified model.
  */
 
-export const VERIFIED_ON = "2026-11-26";
+export const VERIFIED_ON = "2026-12-10";
 
 export const CAPABILITIES = Object.freeze([
   "chat", "json", "decomposition", "planning", "code", "research", "long_context", "classification", "explanation",
@@ -43,13 +45,13 @@ const SRC = {
 /** Base registry (order = routing preference within a provider). */
 const BASE = [
   // ── Google Gemini (Developer API / AI Studio key, no billing account linked) ──
-  { provider: "gemini", model: "gemini-2.5-flash", status: "CONDITIONALLY_AVAILABLE", freeEligible: true, enabled: true,
+  { provider: "gemini", model: "gemini-2.5-flash", status: "FREE_ELIGIBILITY_UNVERIFIED", freeEligible: false, enabled: false,
     capabilities: [...ALL_TEXT, "long_context"], maxInputChars: 60000, maxOutputTokens: 2048, timeoutMs: 12000,
-    note: "Free tier listed on the pricing page. Release notes restrict 2.5 access to projects that used it before; free tier ends if a billing account is linked.",
+    note: "2026-12-10: no free-tier entry could be confirmed on the official pricing page (was free on 2026-11-26). Not routable until re-verified.",
     sources: [SRC.geminiPricing, SRC.geminiChangelog] },
   { provider: "gemini", model: "gemini-2.5-flash-lite", status: "CONDITIONALLY_AVAILABLE", freeEligible: true, enabled: true,
     capabilities: [...ALL_TEXT], maxInputChars: 40000, maxOutputTokens: 2048, timeoutMs: 10000,
-    note: "Free tier listed on the pricing page; same 2.5-access condition as above.",
+    note: "Free tier (input and output free of charge) listed on the pricing page, re-checked 2026-12-10. Release notes restrict 2.5 access to projects that used it before; free tier ends if a billing account is linked.",
     sources: [SRC.geminiPricing, SRC.geminiChangelog] },
   { provider: "gemini", model: "gemini-3.1-flash-lite", status: "FREE_ELIGIBILITY_UNVERIFIED", freeEligible: false, enabled: false,
     capabilities: [...ALL_TEXT], maxInputChars: 40000, maxOutputTokens: 2048, timeoutMs: 10000,

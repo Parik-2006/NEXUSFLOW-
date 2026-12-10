@@ -92,7 +92,7 @@ class RoutedCloudProvider extends AIProvider {
 
 /** Google Gemini (free tier; registry-verified model). */
 export class GeminiProvider extends RoutedCloudProvider {
-  constructor(config = {}) { super("gemini", "gemini-2.5-flash", ["text", "structured_output"], config); }
+  constructor(config = {}) { super("gemini", "gemini-2.5-flash-lite", ["text", "structured_output"], config); }
 }
 
 /** Groq (base/free plan; registry-verified model). */
@@ -256,6 +256,6 @@ export async function executeAiQuery({ prompt, requiredModalities = ["text"], op
   const { omniRouteGenerate } = await import("./omniRoute.js");
   const r = await omniRouteGenerate({ prompt, operation, scope, signal });
   const telemetry = { chainAttempted: (r.errors || []).map((e) => e.provider).concat(r.content ? [r.provider] : []), successfulProvider: r.content ? r.provider : null, latencyMs: Date.now() - startTime, fallbackTriggered: (r.meta?.attempts || 0) > 1, requestId: r.meta?.requestId };
-  if (!r.content) return { success: false, error: "AI_UNAVAILABLE", status: r.status, message: r.message, telemetry };
+  if (!r.content) return { success: false, error: "AI_UNAVAILABLE", status: r.status, reason: r.reason, message: r.message, telemetry };
   return { success: true, result: { provider: r.provider, model: r.model, text: r.content, tokensUsed: r.tokensUsed ?? null, source: "provider" }, telemetry };
 }

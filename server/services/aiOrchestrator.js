@@ -165,6 +165,7 @@ export async function orchestrateCopilotChat({
     provider: "none",
     model: null,
     status: omniResult?.status || "unavailable",
+    reason: omniResult?.reason || "provider_unavailable",
     available: false,
     tokensUsed: { prompt: null, completion: null, total: null },
   };

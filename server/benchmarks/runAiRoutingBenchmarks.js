@@ -32,7 +32,7 @@ async function scenario(name, behave, opts = {}, { reset = true } = {}) {
 
 const results = [];
 results.push(await scenario("healthy first model", () => respond("ok")));
-results.push(await scenario("first model 503 → next eligible model", (m) => (m === "gemini-2.5-flash" ? fail(503) : respond("ok"))));
+results.push(await scenario("first model 503 → next eligible model", (m) => (m === "gemini-2.5-flash-lite" ? fail(503) : respond("ok"))));
 results.push(await scenario("provider-wide quota exhausted → skip provider", (m) => (m.startsWith("gemini") ? fail(429, "quota exceeded per day") : respond("ok"))));
 results.push(await scenario("permanent auth failure (401) → provider skipped", (m) => (m.startsWith("gemini") ? fail(401) : respond("ok"))));
 results.push(await scenario("every attempt hangs (deadline 2 s, scaled)", (m, init) => hang(init.signal), { deadlineMs: 2000 }));

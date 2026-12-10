@@ -36,6 +36,7 @@ import { API_BASE_URL } from "@/utils/api";
 import DecisionPanel from "./DecisionPanel";
 import GuidancePanel from "./GuidancePanel";
 import SafeMarkdownMessage from "@/components/chat/SafeMarkdownMessage";
+import AiUnavailableNotice from "@/components/ai/AiUnavailableNotice";
 import { errorMessage } from "../../types/api";
 
 const API = API_BASE_URL;
@@ -113,6 +114,7 @@ interface ChatTurn {
   provider?: "gemini" | "openrouter" | "deterministic" | string;
   model?: string | null;
   status?: string | null; // Phase 4: "ok" = provider answer; anything else = notice
+  reason?: string | null; // why no AI answer (shown by AiUnavailableNotice)
   feedback?: {
     rating?: "helpful" | "unhelpful" | null;
     comment?: string;
@@ -546,10 +548,11 @@ export default function ProjectAdvisorPanel({ teamId }: { teamId: string }) {
             _id: msg._id || `a_${Date.now()}`,
             role: "assistant",
             // Non-ok outcomes are shown as truthful notices, never as AI answers.
-            content: st === "ok" ? msg.content : describeAiStatus(st),
+            content: st === "ok" ? msg.content : describeAiStatus(st, null, msg.reason),
             provider: msg.provider,
             model: msg.model,
             status: st,
+            reason: msg.reason ?? null,
             feedback: msg.feedback,
           },
         ]);
@@ -567,7 +570,7 @@ export default function ProjectAdvisorPanel({ teamId }: { teamId: string }) {
       } else if (errorMessage(err, "") && errorMessage(err, "").includes("403")) {
         humanMsg = "You do not have authorization to access this project's Copilot.";
       } else if (errorMessage(err, "") && errorMessage(err, "").includes("rate limit")) {
-        humanMsg = "Free AI providers are temporarily rate-limited. NEXUSFLOW is using its local fallback.";
+        humanMsg = describeAiStatus("rate_limited", null, "rate_limited");
       } else if (errorMessage(err, "")) {
         humanMsg = errorMessage(err, "");
       }
@@ -909,12 +912,14 @@ export default function ProjectAdvisorPanel({ teamId }: { teamId: string }) {
                               <Text style={s.providerBadgeText}>
                                 {msg.status && msg.status !== "ok"
                                   ? "AI unavailable — no answer generated"
-                                  : msg.provider === "gemini" ? "Gemini (free tier)" : msg.provider === "groq" ? "Groq (free tier)" : msg.provider === "openrouter" ? "OpenRouter (free)" : msg.provider === "deterministic" ? "Deterministic" : "AI unavailable"}
+                                  : msg.provider === "gemini" ? "AI-generated · Gemini (free tier)" : msg.provider === "groq" ? "AI-generated · Groq (free tier)" : msg.provider === "openrouter" ? "AI-generated · OpenRouter (free)" : msg.provider === "deterministic" ? "Deterministic (not AI)" : "AI unavailable"}
                               </Text>
                             </View>
                           )}
                         </View>
-                        <SafeMarkdownMessage content={msg.content} isMe={isUser} />
+                        {!isUser && msg.status && msg.status !== "ok"
+                          ? <AiUnavailableNotice status={msg.status} reason={msg.reason} />
+                          : <SafeMarkdownMessage content={msg.content} isMe={isUser} />}
 
                         {!isUser && (
                           <View style={s.feedbackRow}>

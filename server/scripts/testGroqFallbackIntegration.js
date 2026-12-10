@@ -148,7 +148,7 @@ await test("Gemini Direct — gemini-2.5-flash-lite / gemini-2.5-flash", async (
     });
   } catch {
     result = await executeGeminiFree({
-      model: "gemini-2.5-flash",
+      model: "gemini-2.5-flash-lite",
       prompt: "What is 2+2? Reply with just the number.",
       maxTokens: 50,
       timeoutMs: 15000,
