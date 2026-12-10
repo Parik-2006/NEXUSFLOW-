@@ -188,6 +188,31 @@ No MongoDB Database Tools are needed: the scripts use the server's own driver.
 
 `start.bat` sets `NEXUSFLOW_LOCAL_DEV=1` and starts a persistent local MongoDB replica set (`server/scripts/devLocalDb.js`, data in `server/.local-db`, git-ignored, MongoDB binary from the mongodb-memory-server cache). In that mode the server ignores a remote `MONGO_URI` (the local `.env` currently points at the Atlas database `nexusflow`) and uses `mongodb://127.0.0.1:27017/nexusflow_dev` or `MONGO_URI_DEV` (must be local). `ALLOW_REMOTE_DB_IN_DEV=1` is the explicit, logged override. Hosting never sets the flag, so production behaviour is unchanged. Remaining local-to-production links: the OAuth redirect URIs in the local `.env` point at onrender.com (local Google/GitHub sign-in completes on the production backend) — use `http://localhost:4000/...` callbacks locally (the Google localhost callback is registered).
 
+### 6.4 Final production runbook (reconciled 2026-12-10 with §6 and the operator's sequence)
+
+Facts checked read-only on 2026-12-10: production database = Atlas `nexusflow` (the only application database on the cluster; MongoDB 8.0.40, 3-member replica set — driver 7 and transactions supported; 42 collections, ≈1,861 documents, ≈2 MB). `githubcredentials` and `githubintegrations` are **empty**, so the AES-GCM migration converts nothing today (it still runs, as a verified no-op). Until 2026-12-10 the local launcher also wrote to this database, so it may contain developer test data — the migration previews will show it; nothing is deleted.
+
+| # | Step | Command / action | Gate |
+|---|---|---|---|
+| 0 | Prerequisites | Render variables (§6.2); Google Vercel callback **registered (verified 2026-12-10)**; Brevo sender verified; **automatic deployment controlled**: Vercel production must not build `main` on push until step 13 (Project → Settings → Git → Ignored Build Step `exit 0`, or `"git": { "deploymentEnabled": { "main": false } }`), Render auto-deploy noted (if on, the merge in step 6 *is* the backend deploy) | operator |
+| 1 | Write pause | maintenance notice; Render service suspended (or scaled to 0) so the dump is consistent | operator |
+| 2 | Backup | `BACKUP_SOURCE_URI=… node scripts/ops/backupDatabase.js --out <outside repo>` → manifest `consistent: true` | must pass |
+| 3 | Restore check | `node scripts/devLocalDb.js`; `node scripts/ops/restoreVerify.js --backup <dir>` → all PASS, then drop `nexusflow_restore_check` | must pass, else STOP |
+| 4 | Previews (read-only) | `phase1MemberIdentityAudit.js`, `phase2RequirementReferenceAudit.js` (read-only by design, no apply mode), `phase3TaskGraphBackfill.js`, `phase4GitHubTokenMigration.js`, `phase5IndexMigration.js` — each without flags | review; unexpected conflicts → STOP |
+| 5 | Additive changes | `phase5IndexMigration.js --apply-create`; `phase1MemberIdentityAudit.js --apply` (flags placeholders only; ambiguous ownership never auto-assigned) | old backend compatible |
+| 6 | Preserve + merge | `git branch preserve/main-before-release origin/main && git push origin preserve/main-before-release`; fast-forward `main` to the release candidate (`git push origin <sha>:main`, no force) | candidate green on CI/Security/Release validation |
+| 7 | Backend | Render deploy of that commit (auto or manual); resume the service | — |
+| 8 | Readiness | `/health/ready` 200; `/health/live` 200 (old code answered 404 → proves the old build no longer serves); Render shows one live instance | must pass before 9 |
+| 9 | GitHub credentials | `phase4GitHubTokenMigration.js --apply`, re-run preview → 0 legacy | keep `GITHUB_TOKEN_LEGACY_KEY` |
+| 10 | Task graph | `phase3TaskGraphBackfill.js --apply`; second run → 0 changes | idempotency |
+| 11 | Integrity | re-run all previews; counts vs backup manifest (no unexplained loss) | — |
+| 12 | Google redirect | Render `GOOGLE_REDIRECT_URI` → `https://nexusflow-eta.vercel.app/api/auth/google/callback` (redeploy/restart) | immediately before 13 |
+| 13 | Frontend | Vercel production deployment of the same commit (re-enable Git deploys afterwards) | — |
+| 14 | Hosted acceptance | synthetic accounts: signup/login/reload/logout, Google sign-in, deep link, sockets, CSP, AI notice, password-recovery state, Classic/Waterfall workspaces | — |
+| 15 | Report | final release and handover report | — |
+
+Later (not in this release): index `--apply-drop`, removal of `GITHUB_TOKEN_LEGACY_KEY` / `ENCRYPTION_KEY`, credential rotation (SECURITY.md).
+
 ## 7. Render (backend) preparation — no live change made
 
 - Root directory `server`; build `npm ci`; start `node index.js`; Node 24.x (from `engines`, or set `NODE_VERSION`).

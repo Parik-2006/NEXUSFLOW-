@@ -74,7 +74,7 @@ MongoDB 8.0.
 
 | Item | Status |
 |---|---|
-| MongoDB version | Atlas free tier = 8.0 per Atlas docs (≥ 4.4 required). **Actual cluster version not yet confirmed** (needs production access) |
+| Production database | **confirmed read-only 2026-12-10:** Atlas `nexusflow`, the only application database on the cluster; MongoDB 8.0.40 (≥ 4.4 ✓), 3-member replica set, 42 collections, ≈1,861 documents, ≈2 MB. `githubcredentials` / `githubintegrations` empty → the AES-GCM migration is a verified no-op today |
 | Backup | PREPARED, not run on production: `scripts/ops/backupDatabase.js` (driver-based logical backup; no Database Tools needed; refuses to write inside the repo; manifest with counts before/after, indexes, SHA-256). Atlas free clusters have no snapshots. A live dump is not point-in-time consistent; the manifest flags any change during the dump — take it in a write pause |
 | Restore verification | PREPARED and rehearsed locally: `scripts/ops/restoreVerify.js` restores only into an empty local database and compares file hash, count, content hash and indexes per collection. Rehearsal 50/50 identical; corruption detected (ledger 45) |
 | Local development | isolated: `start.bat` uses a local persistent replica set; a remote `MONGO_URI` is ignored in local dev unless explicitly allowed (ledger 44). The local `.env` still names the production database for operator scripts |
@@ -101,9 +101,9 @@ When no free provider answers, every AI surface reports a stable reason — free
 
 | Service | Status |
 |---|---|
-| Google OAuth | Authorisation endpoint (2026-12-10): onrender + localhost callbacks registered; **Vercel callback not registered**. Required before the frontend release: add `https://nexusflow-eta.vercel.app/api/auth/google/callback` in Google Cloud Console and switch Render `GOOGLE_REDIRECT_URI` at step 8, otherwise every web Google sign-in fails (`state_mismatch`: binding cookie on the Vercel domain). Full sign-in with a test account: NOT RUN |
+| Google OAuth | Vercel callback **registered** (re-checked 2026-12-10: accepted; same-host wrong path rejected). Render `GOOGLE_REDIRECT_URI` must switch to it at the frontend step (runbook §6.4 step 12). Full sign-in with a test account: NOT RUN (hosted acceptance) |
 | GitHub OAuth | flow uses server-side state, so the onrender callback stays valid behind the proxy; registration not verifiable signed out → operator confirms in GitHub settings. Connect/sync with a test repo: NOT RUN. `GITHUB_TOKEN_ENCRYPTION_KEY` absent locally; must exist on Render before the backend release |
-| SMTP | PREPARED: variables documented, `scripts/ops/smtpCheck.js` (connect/auth; one test message with `--send`). No SMTP account configured → delivery NOT verified |
+| E-mail (password recovery) | Render free blocks outbound SMTP → **HTTPS transports implemented** (Brevo free 300/day, Resend; SMTP kept for other hosts), sanitized failure reasons, quota → unavailable until UTC midnight. Without a configured transport the API answers 503 `PASSWORD_RECOVERY_UNAVAILABLE` and the forgot-password screen says so. **No provider account configured → password recovery is classified UNAVAILABLE; no delivery verified** |
 | Credentials | retained by operator decision; residual exposure documented (SECURITY.md); nothing revoked, replaced, printed or committed |
 | Native | out of scope |
 
@@ -140,7 +140,7 @@ Per deployment guide §11. The previous Render and Vercel deployments must be id
 
 ## N. Verdict
 
-Prepared and verified for release, **not released**. Candidate: the `branch5.1` head tagged `rv-<sha>` with green CI, Security and Release validation (ledger 47). Remaining before go-live: operator configuration (§6.2 of the deployment guide: Google redirect URI, Render variables incl. `GITHUB_TOKEN_ENCRYPTION_KEY`, `FRONTEND_URL`, SMTP), and the approval-gated production steps (backup + restore verification, migration previews, merge, deploys, migrations, hosted acceptance).
+**Not released. Ready for the approval-gated production runbook** (deployment guide §6.4). Release candidate: `c147ff4` (application code; CI 48573037113, Security 48573037050, Release validation 48573052411 — all success) plus documentation-only commits validated the same way (ledger). Open before go-live: Render variables (incl. `GITHUB_TOKEN_ENCRYPTION_KEY`, `FRONTEND_URL`, `NODE_ENV`), Vercel auto-deploy control, e-mail provider (else recovery stays unavailable), Scrum decision (`SCRUM_PRODUCTION_ENABLED`, default off; Kanban/Hybrid stay gated), GitHub OAuth App callback confirmation, and the production operations themselves.
 
 ## O. Approval still required
 
