@@ -30,7 +30,7 @@ export function register(router) {
   //  
   // Centralized decision endpoint that evaluates options using existing DAA  
   // algorithms (Greedy, Knapsack, Branch & Bound, Merge Sort, Topo Sort).  
-  // AI (OpenAI) is ONLY called for qualitative text explanation — it does NOT  
+  // AI (free providers via OmniRoute) is ONLY called for qualitative text explanation — it does NOT  
   // calculate any scores. All numerical scores are deterministic.  
   //  
   // Decision Types:  
@@ -162,7 +162,7 @@ export function register(router) {
     
       // ── Deterministic engine evaluation ───────────────────────────────────  
       // This runs BEFORE the AI call so the page can degrade gracefully  
-      // if OpenAI is unavailable.  
+      // if no free AI provider answers.  
       const engineResult = evaluateDecision({  
         decisionType,  
         question,  
@@ -171,7 +171,7 @@ export function register(router) {
         ctx,  
         tasks: allTasks,  
         members,  
-        aiQualitative: null, // filled in below if OpenAI is available  
+        aiQualitative: null, // filled in below if a free AI provider answers  
         priorityContext,  
       });  
     
@@ -286,7 +286,7 @@ export function register(router) {
   // TopoSort phase dependency ordering, 0/1 Knapsack Hackathon Mode slicing,  
   // team skill gap analysis, explainable readiness score, and next action advice.  
   //  
-  // AI (OpenAI) only provides qualitative semantic summaries; all scores,  
+  // AI (free providers via OmniRoute) only provides qualitative semantic summaries; all scores,  
   // algorithms, and optimization remain deterministic.  
   router.post("/teams/:teamId/project-guidance", requireAuth, async (req, res) => {  
     const TIMEOUT_MS = 12000;  

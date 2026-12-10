@@ -28,6 +28,7 @@ action. Detailed procedures: `NEXUSFLOW_DEPLOYMENT_AND_MIGRATION_GUIDE.md`.
 - [x] [verified] gitleaks full-history scan clean with the reviewed synthetic-fixture allowlist.
 - [ ] Re-run `npm audit` on release day (new advisories appear continuously — two critical MongoDB driver advisories were published the day before this checklist was written).
 - [ ] Production secrets generated fresh and stored only in Render settings (`JWT_SECRET` ≥ 32 random bytes, `GITHUB_TOKEN_ENCRYPTION_KEY`); none in `EXPO_PUBLIC_*`.
+- [ ] Credentials retained by operator decision (2026-12-10): residual exposure accepted and documented (SECURITY.md); rotation recommended after release.
 
 ## 3. Configuration requirements
 
@@ -36,12 +37,16 @@ action. Detailed procedures: `NEXUSFLOW_DEPLOYMENT_AND_MIGRATION_GUIDE.md`.
 - [ ] Multi-instance only: `SOCKET_ADAPTER=mongo`, change streams available on the Atlas tier, `COORDINATION_STORE=mongo` (default).
 - [ ] Vercel web build: `EXPO_PUBLIC_API_URL` = the web origin (same-origin `/api` rewrite), `EXPO_PUBLIC_SOCKET_URL` = the Render origin; `client/vercel.json` rewrite destination and CSP `connect-src` match the Render host.
 - [ ] Methodology gates as intended: `SCRUM_PRODUCTION_ENABLED` decided explicitly; `ENABLE_EXPERIMENTAL_METHODOLOGIES` unset (Kanban/Hybrid stay unavailable in production regardless — verified).
-- [ ] AI keys: free-tier only, no billing linked to the provider accounts (operator responsibility; the code refuses non-registry/paid routes).
+- [ ] AI keys: free-tier only, no billing linked to the provider accounts (operator responsibility; the code refuses non-registry/paid routes). Registry re-verified 2026-12-10: Gemini `gemini-2.5-flash-lite`, Groq `gpt-oss-20b/120b` routable; `gemini-2.5-flash` withdrawn. Optional `OPENROUTER_FREE_MODELS=google/gemma-4-26b-a4b-it:free`.
+- [ ] Google Cloud Console: authorised redirect URI `https://nexusflow-eta.vercel.app/api/auth/google/callback` **added** (currently rejected: redirect_uri_mismatch). Render `GOOGLE_REDIRECT_URI` switched to it **at the frontend release** (guide §6.2).
+- [ ] GitHub OAuth App callback = `https://nexusflow-nxeg.onrender.com/api/github/auth/callback` (confirm in GitHub settings; not verifiable signed out).
+- [ ] SMTP_* set on Render; `node scripts/ops/smtpCheck.js` passes; one test message accepted and **seen in the inbox**.
+- [ ] Local development isolated: `start.bat` uses the local dev database (guide §6.3); nobody runs local tools with `ALLOW_REMOTE_DB_IN_DEV=1` against production.
 
 ## 4. Backup and restore
 
-- [ ] Atlas snapshot (or `mongodump`) taken; restore point recorded.
-- [ ] Snapshot test-restored into a separate non-production cluster; collection counts compared.
+- [ ] Logical backup with `scripts/ops/backupDatabase.js` (guide §6.1) in a write pause; manifest `consistent: true`; stored outside the repository, offline.
+- [ ] `scripts/ops/restoreVerify.js` into an empty local database: every collection PASS (file hash, count, content hash, indexes); restore-check database dropped afterwards.
 - [x] [verified] Procedure rehearsed on synthetic legacy data (`phase51.migrationRehearsal.test.js`: logical backup, restore into a separate database, counts / ciphertext / archive state / indexes compared).
 
 ## 5. Migration previews (read-only)

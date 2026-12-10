@@ -140,7 +140,7 @@ readable by the old backend again without discarding newer user activity.
 
 ## 6. Safe release order
 
-1. **Backup.** Atlas snapshot (or `mongodump`) of the production database; record the restore point; **test-restore it into a separate, non-production cluster** and compare collection counts.
+1. **Backup.** Atlas free clusters have no snapshots, so take a logical backup (§6.1) of the production database; record the restore point; **test-restore it into a separate, local database** and compare counts, content hashes and indexes (`restoreVerify.js` does all three).
 2. **Pre-deployment verification.** CI green on the release commit (`CI`, `Security`); run `Release validation` manually; review its artefacts.
 3. **Configuration.** Set all required variables (§2) in Render; set `TRUST_PROXY=1`; make sure `FRONTEND_URL` (plus `SESSION_ALLOWED_ORIGINS` for any additional web origin) lists the exact web origin(s); generate `GITHUB_TOKEN_ENCRYPTION_KEY` (+ id) if not already set; set `GITHUB_TOKEN_LEGACY_KEY` to the **old `ENCRYPTION_KEY` value** for the migration window. Decide `MONGO_AUTO_INDEX=false` for controlled index builds (recommended).
 4. **Migration preview** (from an operator machine with `MONGO_URI` pointing at production): run every script in §5 without flags; review.
@@ -151,6 +151,42 @@ readable by the old backend again without discarding newer user activity.
 9. **Smoke tests** (§9).
 10. **Index cleanup** (`--apply-drop`) only after a stable period.
 11. Remove `GITHUB_TOKEN_LEGACY_KEY` / old `ENCRYPTION_KEY`.
+
+### 6.1 Backup and restore runbook (prepared and rehearsed 2026-12-10; not yet run on production)
+
+No MongoDB Database Tools are needed: the scripts use the server's own driver.
+
+1. Pause writes if a point-in-time copy is required: announce a short maintenance window (or scale Render to 0 / suspend the service). A live dump is **not** point-in-time consistent; the manifest records `changedDuringDump` per collection and `consistent` overall.
+2. Back up (operator machine, from `server/`), to a folder **outside** the repository (the script refuses paths inside it):
+   `BACKUP_SOURCE_URI=<production URI> node scripts/ops/backupDatabase.js --out <folder outside the repo>`
+   Output: one gzip canonical-EJSON file per collection (types preserved: ObjectId, Date, Decimal128, Long, Binary) + `manifest.json` (counts before/after, indexes, SHA-256 per file, MongoDB version). Keep it offline/encrypted; never commit or upload it.
+3. Verify by restoring into an **empty local** database (refuses remote or non-empty targets):
+   `node scripts/devLocalDb.js` (other window), then `node scripts/ops/restoreVerify.js --backup <backup dir>`
+   → `PASS` per collection (file hash, count, content hash, index names); exit 0 only if all match. Drop `nexusflow_restore_check` afterwards. Restored data stays local and is never sent to any AI provider.
+4. Rehearsal (local, synthetic data): 50/50 collections identical including Decimal128 / Long / Binary / nested values; a corrupted file is reported `FAIL … file CORRUPT` with exit 1; in-repo output and remote/non-empty targets are refused.
+5. Restore in an emergency: restore into a new empty database the same way (`--target` with a local URI only by design); for production, restore selectively per §11 — never overwrite the whole database over newer legitimate activity.
+
+### 6.2 Release configuration (verified 2026-12-10)
+
+| Setting | Where | Value / action | When |
+|---|---|---|---|
+| `FRONTEND_URL` | Render | `https://nexusflow-eta.vercel.app` (local `.env` has `localhost:8081` — do not copy it) | before step 6 |
+| `NODE_ENV` | Render | `production` (enables Secure cookies, production methodology gates) | before step 6 |
+| `GITHUB_TOKEN_ENCRYPTION_KEY` (+ `_ID`) | Render | 32 random bytes, generated once (`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`); **absent in the local .env** — confirm on Render | before step 6 |
+| `GITHUB_TOKEN_LEGACY_KEY` | Render | the current `ENCRYPTION_KEY` value, for the migration window | before step 6 |
+| `OPENROUTER_FREE_MODELS` | Render (optional) | `google/gemma-4-26b-a4b-it:free` (zero-priced on 2026-12-10; the live check hit its rate limit) — leave empty to use Gemini + Groq only | any time |
+| `SMTP_HOST/PORT/SECURE/USER/PASS/FROM` | Render | a free SMTP account (Gmail app password, Brevo free, …); check with `node scripts/ops/smtpCheck.js` then `SMTP_TEST_TO=<your address> … --send` | before smoke tests |
+| Google authorised redirect URI | Google Cloud Console → Credentials → the web OAuth client | **add** `https://nexusflow-eta.vercel.app/api/auth/google/callback` (keep the onrender one) | any time before step 8 (adding is harmless) |
+| `GOOGLE_REDIRECT_URI` | Render | switch to `https://nexusflow-eta.vercel.app/api/auth/google/callback` | **together with step 8** |
+| `NEXUSFLOW_LOCAL_DEV` / `ALLOW_REMOTE_DB_IN_DEV` | — | never set on Render (local launcher only) | — |
+
+**Why the Google redirect must change.** The new web build starts Google sign-in at `<web origin>/api/auth/google` (same-origin proxy). The login-CSRF binding cookie `nf_oauth_bind` is therefore set on the Vercel domain, and the callback must arrive on that same domain. With the current `GOOGLE_REDIRECT_URI` (onrender.com) the cookie is missing at the callback and every web Google sign-in ends in `state_mismatch`. Checked 2026-12-10 against Google's authorisation endpoint: onrender callback **accepted**, localhost callback **accepted**, Vercel callback **rejected (redirect_uri_mismatch)** — so it must be added before the switch. Switch only at step 8: the old frontend (until then) starts sign-in on onrender.com and needs the old value.
+
+**GitHub.** The GitHub connect flow uses a server-stored single-use state (no browser cookie), so its callback can stay on onrender.com (`GITHUB_REDIRECT_URI`). Its registration could not be verified without signing in (GitHub sends unauthenticated requests to its login page for any redirect); confirm in GitHub → Settings → Developer settings → OAuth Apps that the callback URL is `https://nexusflow-nxeg.onrender.com/api/github/auth/callback`.
+
+### 6.3 Local development (isolated from production)
+
+`start.bat` sets `NEXUSFLOW_LOCAL_DEV=1` and starts a persistent local MongoDB replica set (`server/scripts/devLocalDb.js`, data in `server/.local-db`, git-ignored, MongoDB binary from the mongodb-memory-server cache). In that mode the server ignores a remote `MONGO_URI` (the local `.env` currently points at the Atlas database `nexusflow`) and uses `mongodb://127.0.0.1:27017/nexusflow_dev` or `MONGO_URI_DEV` (must be local). `ALLOW_REMOTE_DB_IN_DEV=1` is the explicit, logged override. Hosting never sets the flag, so production behaviour is unchanged. Remaining local-to-production links: the OAuth redirect URIs in the local `.env` point at onrender.com (local Google/GitHub sign-in completes on the production backend) — use `http://localhost:4000/...` callbacks locally (the Google localhost callback is registered).
 
 ## 7. Render (backend) preparation — no live change made
 
@@ -179,10 +215,11 @@ readable by the old backend again without discarding newer user activity.
 
 | Check | Command / steps | Bounds |
 |---|---|---|
-| Gemini / Groq / OpenRouter | `NEXUSFLOW_ALLOW_LIVE_AI=1 node scripts/testOmniRouteZeroCostPolicy.js --live` or `node scripts/aiLiveSmokeTest.js` | free-tier keys only, no billing linked, synthetic prompt, ≤ 1 request per provider |
+| Gemini / Groq / OpenRouter | `NEXUSFLOW_ALLOW_LIVE_AI=1 node scripts/testOmniRouteZeroCostPolicy.js --live` or `node scripts/aiLiveSmokeTest.js` | free-tier keys only, no billing linked, synthetic prompt, ≤ 1 request per provider. Run 2026-12-10 from the operator machine (local keys): Gemini `gemini-2.5-flash-lite` ok, Groq `openai/gpt-oss-20b` ok, OpenRouter `google/gemma-4-26b-a4b-it:free` 429 rate limit (not retried) |
 | GitHub OAuth + sync | connect a test repository from a test account; run sync twice (second = incremental, 1 request) | public test repo |
 | Google web OAuth | sign in on the deployed web app; verify `/auth/callback` exchange | test Google account |
 | Native Google (Android / iOS) | development build (`npx expo run:android|ios` / EAS), Google iOS/Android client ids + SHA-1, `GOOGLE_NATIVE_REDIRECT_SCHEME=nexusflow` | physical or emulator device |
+| SMTP | `node scripts/ops/smtpCheck.js` (connect + auth), `SMTP_TEST_TO=<own address> node scripts/ops/smtpCheck.js --send` (one message) | operator mailbox |
 | SMTP password reset | request reset for a test account; open link; confirm old sessions revoked | test mailbox |
 | Health | `curl https://<api>/health/ready` → 200 | — |
 

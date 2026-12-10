@@ -262,7 +262,7 @@ export function validateAnalyzerOutput(data) {
 
 // ── 3. Heuristic / Deterministic Fallback Analyzer ───────────────────────────
 /**
- * When OpenAI API key is unavailable or the external API call fails,
+ * When no free AI provider answers (OmniRoute: Gemini / Groq / OpenRouter :free),
  * this function provides a deterministic, domain-aware analysis fallback.
  */
 export function generateHeuristicAnalysis(projectContext) {
@@ -1338,7 +1338,7 @@ CRITICAL RULES:
 6. Provide a clear 4-part structure: Direct Answer, Project-Specific Reasoning, Recommended Action, and Next Step.
 7. Format cleanly with markdown.`;
 
-  // 9. Run AI Orchestrator with 3-tier fallback (OpenAI -> Gemini -> Deterministic)
+  // 9. AI Orchestrator: free providers only (OmniRoute); no answer -> truthful unavailable status (never a fabricated reply)
   const { replyText, provider, model, tokensUsed, status: aiStatus, reason: aiReason } = await orchestrateCopilotChat({
     projectContext,
     systemPrompt: advisorSystemPrompt,

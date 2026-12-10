@@ -36,12 +36,37 @@ reports. You will receive an acknowledgement; fixes are prioritised by severity.
 - `GITHUB_TOKEN_ENCRYPTION_KEY` must be 32 random bytes and is never derived
   from other secrets; rotation uses `GITHUB_TOKEN_PREVIOUS_KEYS`.
 
+### Residual exposure: retained credentials (operator decision, 2026-12-10)
+
+The operator chose to keep the existing credentials (AI provider keys, OAuth
+client secrets, `ENCRYPTION_KEY`, `JWT_SECRET`, database user) instead of
+rotating them before release, although some have been present on developer
+machines and in local tooling. Residual risk until rotation: anyone who
+obtained a copy could call the AI providers on the project's free quota
+(exhausting it; no billing is linked, so no charge), impersonate the OAuth
+clients' token exchange, forge sessions (`JWT_SECRET`), decrypt legacy GitHub
+tokens (`ENCRYPTION_KEY`) or read/write the database. Nothing was revoked or
+replaced automatically and no value was printed, committed or transmitted
+during release work. Recommended order when rotating: database user →
+`JWT_SECRET` (signs everyone out) → OAuth client secrets → AI keys; the
+AES-256-GCM GitHub token migration (deployment guide §6 step 7) stays required
+and is what allows `ENCRYPTION_KEY` to be retired afterwards.
+
+### AI data handling
+
+Only zero-priced models are routable (`server/services/ai/modelRegistry.js`,
+re-verified 2026-12-10). On the Gemini free tier, Google's pricing page states
+prompts are "Used to improve our products: Yes"; project text sent to AI
+features may therefore be processed under the free-tier terms. Do not enter
+confidential data in AI features, or disable a provider with `AI_DISABLED_MODELS`.
+
 ## Known vulnerability status (2026-12-09, branch `branch5.1`)
 
 - Server: `npm audit --omit=dev` — 0 vulnerabilities. The critical MongoDB Node
   driver advisories published 2026-12-08 were resolved by Mongoose 9.13 / driver
   7.9.1 (requires MongoDB server ≥ 4.4). Dev-only: 3 entries from the test
-  harness `mongodb-memory-server` 11 (never shipped; upgrade to 12 tracked).
+  harness `mongodb-memory-server` 11 — resolved 2026-12-10 by the upgrade to 12
+  (`npm audit` server all = 0).
   A `ws` override for `engine.io-client` keeps the socket client on a fixed `ws`.
 - Client: `npm audit` — 0 vulnerabilities. The former `expo-router@57` →
   `query-string@7` → `decode-uri-component@0.2.2` chain was resolved by the

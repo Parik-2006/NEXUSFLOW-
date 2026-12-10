@@ -1,9 +1,10 @@
 # NEXUSFLOW — Final Release and Handover Report
 
-**Status: CHECKPOINT 1 — release prepared, production operations NOT started.**
-This document records the final release workstream. Everything here up to
-§N was done without production access: no production database connection, no
-merge into `main`, no deployment, and no live provider, OAuth or SMTP call. The
+**Status: RELEASE PREPARED (2026-12-10) — production operations NOT started.**
+This document records the final release workstream. No production database
+connection, merge into `main` or deployment has been made. Live calls made:
+three operator-approved AI requests (one per free provider) and unauthenticated
+OAuth authorisation-endpoint checks (§H). The
 production phase (backup, migrations, merge, deployment, hosted verification)
 waits for the operator approval requested in §O. This report will be updated
 with the actual outcome; until then **NEXUSFLOW has not been released**.
@@ -28,7 +29,7 @@ This workstream so far:
 **Release scope proposed:** production web app (Vercel) + one Render backend
 instance + MongoDB Atlas. Native Android/iOS out of scope.
 
-## B. Git status (at checkpoint)
+## B. Git status
 
 | Item | Value |
 |---|---|
@@ -67,38 +68,43 @@ MongoDB 8.0.
 | Cross-browser | Chromium 153, Firefox 159, WebKit 27.2: no credential in web storage, reload restores, CSRF 403, logout → refresh refused, 0 CSP violations. WebKit is not Safari |
 | Secrets | gitleaks full history clean; allowlist = 4 anchored exact values (synthetic fixtures). Production web bundle: 0 key patterns, 0 server variable values |
 | TypeScript | explicit `any` (AST) 343 → **339**; auth context, API client, session, socket, AI-chat, task-search and GitHub-context boundaries have none. The rest is presentation code (Scrum panels); < 150 not pursued |
-| **Finding:** developer `.env` | the local `server/.env` `MONGO_URI` targets the Atlas database `nexusflow`, apparently production. `start.bat` therefore writes to production data. Test suites are protected by the DB guard. Recommendation: a separate dev database or local replica set |
+| **Fixed:** developer `.env` | the local `server/.env` `MONGO_URI` targets the Atlas database `nexusflow` (apparently production). `start.bat` now runs local development against a local database and the server ignores the remote URI in local-dev mode unless `ALLOW_REMOTE_DB_IN_DEV=1` |
 
-## E. Database (at checkpoint)
+## E. Database
 
 | Item | Status |
 |---|---|
 | MongoDB version | Atlas free tier = 8.0 per Atlas docs (≥ 4.4 required). **Actual cluster version not yet confirmed** (needs production access) |
-| Backup | NOT STARTED. Atlas free clusters have no cloud snapshots → logical `mongodump`. **MongoDB Database Tools are not installed on this machine** (free; install needs approval). A live dump is not point-in-time consistent unless writes are paused (maintenance window) or `--oplog` is supported by the tier — to be decided |
-| Restore verification | NOT STARTED (needs a separate non-production database: a second free cluster is not allowed in the same Atlas project; use a local replica set or another free project) |
-| Migration previews / applies | NOT STARTED |
-| Production backend today | `https://nexusflow-nxeg.onrender.com` answers 404 on `/health/live`, `/health/ready`, `/health`, so it runs **pre-Phase-1 code** (consistent with `main`). It can read only CBC GitHub tokens, which confirms the release order: backend → GitHub token migration → task-graph backfill → frontend |
+| Backup | PREPARED, not run on production: `scripts/ops/backupDatabase.js` (driver-based logical backup; no Database Tools needed; refuses to write inside the repo; manifest with counts before/after, indexes, SHA-256). Atlas free clusters have no snapshots. A live dump is not point-in-time consistent; the manifest flags any change during the dump — take it in a write pause |
+| Restore verification | PREPARED and rehearsed locally: `scripts/ops/restoreVerify.js` restores only into an empty local database and compares file hash, count, content hash and indexes per collection. Rehearsal 50/50 identical; corruption detected (ledger 45) |
+| Local development | isolated: `start.bat` uses a local persistent replica set; a remote `MONGO_URI` is ignored in local dev unless explicitly allowed (ledger 44). The local `.env` still names the production database for operator scripts |
+| Migration previews / applies | NOT STARTED (need approval) |
+| Production backend today | `https://nexusflow-nxeg.onrender.com` answers 404 on `/health/*` → pre-Phase-1 code; release order stays backend → GitHub token migration → task-graph backfill → frontend |
 
 ## F. DAA
 
 Unchanged in this workstream; reference, seeded and logic suites pass (unit 150+, logic 142). Formulas and guarantees: `docs/DAAIntegration.md`.
 
-## G. AI (mocked only so far)
+## G. AI
 
-| Provider | Registry route (verified 2026-11-26) | Live status |
-|---|---|---|
-| Gemini | gemini-2.5-flash, -flash-lite (CONDITIONALLY_AVAILABLE: free tier ends if billing is linked; 2.5 access limited to projects that used it) | NOT RUN, needs approval. Local key present |
-| Groq | openai/gpt-oss-20b, -120b | NOT RUN, needs approval. Local key present |
-| OpenRouter | `:free` variants only (OPENROUTER_FREE_MODELS); `openrouter/free` disabled | NOT RUN, needs approval. Free accounts: 50 free requests per day, and failed requests count |
+Registry re-verified 2026-12-10 against official pages (ledger 42). Routable: Gemini `gemini-2.5-flash-lite`, Groq `openai/gpt-oss-20b`, `openai/gpt-oss-120b`; OpenRouter only operator-listed `:free` ids. `gemini-2.5-flash` withdrawn (no free-tier entry found). No OpenAI (or other paid) provider route exists in the code.
+
+| Provider | Live check 2026-12-10 (one request each, operator-approved) |
+|---|---|
+| Gemini `gemini-2.5-flash-lite` | **ok** ("OK", 1.6 s, $0.00) |
+| Groq `openai/gpt-oss-20b` | **ok** ("OK", 0.35 s, $0.00) |
+| OpenRouter `google/gemma-4-26b-a4b-it:free` | **429 rate limited** — not retried; free-route connectivity unconfirmed. Free accounts: 50 free requests/day, 20/min |
+
+When no free provider answers, every AI surface reports a stable reason — free-tier quota exhausted, rate limit reached, provider temporarily unavailable, no eligible free model, configuration missing, request timed out — shown in a themed notice (advisor chat) or as "Deterministic (not AI) · <reason>" (decision, guidance). Provider error text, keys and infrastructure are never shown. Answers are labelled "AI-generated · <provider> (free tier)". Gemini free tier: prompts "used to improve our products" (SECURITY.md).
 
 ## H. External integrations
 
 | Service | Status |
 |---|---|
-| Google OAuth | mocked tests only; local client id + redirect `…onrender.com/api/auth/google/callback` present |
-| GitHub OAuth | mocked tests only; local client id present; **`GITHUB_TOKEN_ENCRYPTION_KEY` absent locally** (Render value unknown) |
-| SMTP | **not configured** (no SMTP variable in local `.env`); live password-reset e-mail is BLOCKED until a free SMTP account is provided |
-| Atlas / Render / Vercel | dashboards not accessible from this session; Render and Vercel auto-deploy settings unknown |
+| Google OAuth | Authorisation endpoint (2026-12-10): onrender + localhost callbacks registered; **Vercel callback not registered**. Required before the frontend release: add `https://nexusflow-eta.vercel.app/api/auth/google/callback` in Google Cloud Console and switch Render `GOOGLE_REDIRECT_URI` at step 8, otherwise every web Google sign-in fails (`state_mismatch`: binding cookie on the Vercel domain). Full sign-in with a test account: NOT RUN |
+| GitHub OAuth | flow uses server-side state, so the onrender callback stays valid behind the proxy; registration not verifiable signed out → operator confirms in GitHub settings. Connect/sync with a test repo: NOT RUN. `GITHUB_TOKEN_ENCRYPTION_KEY` absent locally; must exist on Render before the backend release |
+| SMTP | PREPARED: variables documented, `scripts/ops/smtpCheck.js` (connect/auth; one test message with `--send`). No SMTP account configured → delivery NOT verified |
+| Credentials | retained by operator decision; residual exposure documented (SECURITY.md); nothing revoked, replaced, printed or committed |
 | Native | out of scope |
 
 ## I. Deployment (at checkpoint)
@@ -132,13 +138,10 @@ No paid operation performed. Services planned: Vercel Hobby, Render free (sleeps
 
 Per deployment guide §11. The previous Render and Vercel deployments must be identified before release. After the GitHub CBC → GCM migration the pre-Phase-4 backend cannot read credentials: restore only the two credential collections from the backup, or accept "reconnect required".
 
-## N. Verdict at checkpoint
+## N. Verdict
 
-Prepared and verified for release, **not released**. Gate 3 (Release
-validation) now passes. Gates 23 (live services) and 24 (production
-configuration + migrations) need the approvals below.
+Prepared and verified for release, **not released**. Candidate: the `branch5.1` head tagged `rv-<sha>` with green CI, Security and Release validation (ledger 47). Remaining before go-live: operator configuration (§6.2 of the deployment guide: Google redirect URI, Render variables incl. `GITHUB_TOKEN_ENCRYPTION_KEY`, `FRONTEND_URL`, SMTP), and the approval-gated production steps (backup + restore verification, migration previews, merge, deploys, migrations, hosted acceptance).
 
-## O. Approval requested (Checkpoint 1)
+## O. Approval still required
 
-See the session's checkpoint message for the itemised operations and the exact
-targets to confirm.
+Production backup, migration previews and applies, the merge into `main`, and the Render/Vercel deployments have not been approved. The operator's 2026-12-10 instruction approved the live AI checks and release preparation and kept the production approval requirements in force.

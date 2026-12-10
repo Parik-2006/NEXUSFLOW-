@@ -420,7 +420,7 @@ export function register(router) {
             : "Standalone subtask.";  
           alternatives = subs.slice(1, 5).map((t) => (parent ? `${parent.title}: ${t}` : t));  
         } else {  
-          // Pick the first fresh subtask from OpenAI response  
+          // Pick the first fresh subtask from the AI response  
           const existingLower = tasks.map((t) => (t.title || "").toLowerCase());  
           const freshSub = aiResult.subtasks.find(  
             (s) => !existingLower.some((e) => e.includes((s.title || "").toLowerCase()))  
