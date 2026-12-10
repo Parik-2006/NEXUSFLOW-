@@ -17,7 +17,7 @@
 
 import type { ScrollViewInstance } from "react-native";
 import React, { useState, useEffect, useCallback } from "react";
-import { aiFetch, describeAiStatus, newClientRequestId } from "@/utils/aiRequest";
+import { aiFetch, describeAiStatus, errorFromBody, newClientRequestId, parseAdvisorChatResponse } from "@/utils/aiRequest";
 import {
   View,
   Text,
@@ -526,30 +526,31 @@ export default function ProjectAdvisorPanel({ teamId }: { teamId: string }) {
         if (r.status === "canceled") { setChatError(describeAiStatus("canceled")); return; }
         if (r.status === "http_error") {
           const code = r.httpStatus;
-          throw new Error(code === 401 ? "Your session has expired. Please log in again." : code === 403 || code === 404 ? "You do not have access to this project's Copilot." : r.data?.error || describeAiStatus("failed"));
+          throw new Error(code === 401 ? "Your session has expired. Please log in again." : code === 403 || code === 404 ? "You do not have access to this project's Copilot." : errorFromBody(r.data) || describeAiStatus("failed"));
         }
         throw new Error(describeAiStatus(r.status));
       }
-      const data = r.data;
+      const data = parseAdvisorChatResponse(r.data);
 
       if (data.conversationId) setConversationId(data.conversationId);
       if (data.deduplicated && !data.assistantMessage) {
         setChatError("Your previous request is still being processed. Please wait a moment and retry.");
         return;
       }
-      if (data.assistantMessage) {
-        const st = data.assistantMessage.status || (data.assistantMessage.provider && data.assistantMessage.provider !== "none" ? "ok" : "unavailable");
+      const msg = data.assistantMessage;
+      if (msg) {
+        const st = msg.status;
         setChatMessages((prev) => [
           ...prev,
           {
-            _id: data.assistantMessage._id || `a_${Date.now()}`,
+            _id: msg._id || `a_${Date.now()}`,
             role: "assistant",
             // Non-ok outcomes are shown as truthful notices, never as AI answers.
-            content: st === "ok" ? data.assistantMessage.content : describeAiStatus(st),
-            provider: data.assistantMessage.provider,
-            model: data.assistantMessage.model ?? null,
+            content: st === "ok" ? msg.content : describeAiStatus(st),
+            provider: msg.provider,
+            model: msg.model,
             status: st,
-            feedback: data.assistantMessage.feedback || null,
+            feedback: msg.feedback,
           },
         ]);
         if (st === "ok") failedRequestIdRef.current = null;

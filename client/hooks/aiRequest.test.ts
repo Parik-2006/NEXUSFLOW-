@@ -1,7 +1,7 @@
 /** Phase 4 (Tasks 4 / 9): client AI request deadline, cancellation and truthful states. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aiFetch, describeAiStatus, newClientRequestId } from "../utils/aiRequest";
+import { aiFetch, describeAiStatus, errorFromBody, newClientRequestId, parseAdvisorChatResponse } from "../utils/aiRequest";
 
 const hang: typeof fetch = ((_: any, init: any) => new Promise((_r, rej) => init.signal.addEventListener("abort", () => rej(new Error("aborted"))))) as any;
 const ok = (status: number, body: unknown): typeof fetch => (async () => ({ ok: status < 400, status, json: async () => body })) as any;
@@ -32,4 +32,20 @@ test("client request ids are valid idempotency keys", () => {
   const id = newClientRequestId();
   assert.match(id, /^[A-Za-z0-9._:-]{8,64}$/);
   assert.notEqual(id, newClientRequestId());
+});
+
+test("advisor chat parser keeps provider answers and their provenance", () => {
+  const r = parseAdvisorChatResponse({ conversationId: "c1", assistantMessage: { _id: "m1", content: "Hello", provider: "groq", model: "llama", status: "ok", feedback: { rating: "helpful" } } });
+  assert.equal(r.conversationId, "c1");
+  assert.deepEqual(r.assistantMessage, { _id: "m1", content: "Hello", provider: "groq", model: "llama", status: "ok", feedback: { rating: "helpful", comment: undefined } });
+});
+
+test("advisor chat parser never turns a malformed reply into an AI answer", () => {
+  assert.equal(parseAdvisorChatResponse("not json").assistantMessage?.status, "invalid_output");
+  assert.equal(parseAdvisorChatResponse({ assistantMessage: { provider: "gemini", status: "ok", content: { html: "<b>" } } }).assistantMessage?.status, "invalid_output");
+  assert.equal(parseAdvisorChatResponse({ assistantMessage: "text" }).assistantMessage?.status, "invalid_output");
+  assert.equal(parseAdvisorChatResponse({ assistantMessage: { provider: "none", content: "" } }).assistantMessage?.status, "unavailable");
+  assert.equal(parseAdvisorChatResponse({ deduplicated: true }).assistantMessage, null);
+  assert.equal(errorFromBody({ error: "Denied" }), "Denied");
+  assert.equal(errorFromBody({ error: { secret: 1 } }), undefined);
 });

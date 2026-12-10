@@ -18,7 +18,7 @@ export function newClientRequestId(): string {
 export async function aiFetch(
   url: string,
   { token, body, signal, timeoutMs = CLIENT_AI_DEADLINE_MS, fetchImpl = fetch }: { token: string; body: unknown; signal?: AbortSignal; timeoutMs?: number; fetchImpl?: typeof fetch }
-): Promise<{ status: AiClientStatus; httpStatus?: number; data?: any }> {
+): Promise<{ status: AiClientStatus; httpStatus?: number; data?: unknown }> {
   const ctl = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, timeoutMs);
@@ -42,6 +42,63 @@ export async function aiFetch(
     clearTimeout(timer);
     signal?.removeEventListener("abort", onAbort);
   }
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const optStr = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
+
+/** Server error text from an error body, if it is a string. */
+export function errorFromBody(data: unknown): string | undefined {
+  return isObj(data) ? optStr(data.error) : undefined;
+}
+
+export interface AdvisorAssistantMessage {
+  _id?: string;
+  /** Only meaningful when status is "ok"; otherwise the UI shows a truthful notice. */
+  content: string;
+  provider?: string;
+  model: string | null;
+  status: string;
+  feedback?: AdvisorFeedback;
+}
+export interface AdvisorFeedback { rating?: "helpful" | "unhelpful" | null; comment?: string }
+export interface AdvisorChatResponse {
+  conversationId?: string;
+  deduplicated: boolean;
+  assistantMessage: AdvisorAssistantMessage | null;
+}
+
+function parseFeedback(v: unknown): AdvisorFeedback | undefined {
+  if (!isObj(v)) return undefined;
+  const rating = v.rating === "helpful" || v.rating === "unhelpful" ? v.rating : null;
+  return { rating, comment: optStr(v.comment) };
+}
+
+/**
+ * Validates POST /api/projects/:id/ai/chat. Anything that is not the expected
+ * shape becomes status "invalid_output" — never shown as an AI answer.
+ */
+export function parseAdvisorChatResponse(data: unknown): AdvisorChatResponse {
+  if (!isObj(data)) return { deduplicated: false, assistantMessage: { content: "", model: null, status: "invalid_output" } };
+  const m = data.assistantMessage;
+  let assistantMessage: AdvisorAssistantMessage | null = null;
+  if (isObj(m)) {
+    const provider = optStr(m.provider);
+    const declared = optStr(m.status);
+    let status = declared || (provider && provider !== "none" ? "ok" : "unavailable");
+    if (status === "ok" && typeof m.content !== "string") status = "invalid_output";
+    assistantMessage = {
+      _id: optStr(m._id),
+      content: typeof m.content === "string" ? m.content : "",
+      provider,
+      model: optStr(m.model) ?? null,
+      status,
+      feedback: parseFeedback(m.feedback),
+    };
+  } else if (m !== undefined && m !== null) {
+    assistantMessage = { content: "", model: null, status: "invalid_output" };
+  }
+  return { conversationId: optStr(data.conversationId), deduplicated: data.deduplicated === true, assistantMessage };
 }
 
 /** Human-readable text for a client status or a server AI status. */

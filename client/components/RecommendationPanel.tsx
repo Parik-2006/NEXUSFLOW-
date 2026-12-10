@@ -215,7 +215,7 @@ export default function RecommendationPanel({ teamId }: { teamId: string }) {
               · Algorithm: {searchResult.algorithm}
               · {searchResult.complexity.time}
             </Text>
-            {searchResult.tasks.map((t: any) => (
+            {searchResult.tasks.map((t) => (
               <View key={t._id} style={styles.searchResultRow}>
                 <View style={[styles.dot, { backgroundColor: STATUS_COLOR[t.status as string] ?? colors.textFaint }]} />
                 <Text style={styles.searchResultTitle}>{t.title}</Text>

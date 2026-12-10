@@ -66,7 +66,8 @@ export type RecommendationResult = {
 };
 
 export type SearchResult = {
-  tasks        : any[];
+  /** Matched tasks of the caller's workspace (server: Boyer–Moore–Horspool over title/description). */
+  tasks        : Array<{ _id: string; title: string; status: string }>;
   query        : string;
   algorithm    : string;
   complexity   : { time: string; space: string };

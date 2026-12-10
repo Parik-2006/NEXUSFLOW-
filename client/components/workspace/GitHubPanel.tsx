@@ -152,7 +152,7 @@ export default function GitHubPanel({
     repoFullName?: string;
   } | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
-  const [contextSnapshot, setContextSnapshot] = useState<any | null>(null);
+  const [contextSnapshot, setContextSnapshot] = useState<{ assembledContext: string } | null>(null);
   const [loadingSnapshot, setLoadingSnapshot] = useState(false);
 
   // Fetch status and summary
@@ -390,7 +390,8 @@ export default function GitHubPanel({
       });
       if (res.ok) {
         const data = await res.json();
-        setContextSnapshot(data.context || null);
+        const ctx: unknown = data?.context;
+        setContextSnapshot(ctx && typeof ctx === "object" && typeof (ctx as { assembledContext?: unknown }).assembledContext === "string" ? { assembledContext: (ctx as { assembledContext: string }).assembledContext } : null);
       }
     } catch {
       // non-fatal
