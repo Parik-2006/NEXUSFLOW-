@@ -31,7 +31,13 @@ const { connectWithRetry, markStartupComplete, gracefulShutdown } = await import
 export { getFrontendUrl } from "./app.js";
 
 const PORT = process.env.PORT ?? 4000;
-const MONGO_URI = process.env.MONGO_URI ?? "mongodb://localhost:27017/nexusflow";
+// Local-development isolation: the local launcher (start.bat) sets
+// NEXUSFLOW_LOCAL_DEV=1. In that mode the server never uses a remote database
+// from .env (which may be production) unless ALLOW_REMOTE_DB_IN_DEV=1 is set
+// explicitly; it uses MONGO_URI_DEV or the local dev database instead.
+// Hosting (Render) never sets NEXUSFLOW_LOCAL_DEV, so production is unaffected.
+const { resolveDatabaseUri } = await import("./utils/devDatabaseGuard.js");
+const MONGO_URI = resolveDatabaseUri(process.env, logger);
 const num = (v, d, lo, hi) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : d);
 const CONNECT_ATTEMPTS = num(process.env.MONGO_CONNECT_ATTEMPTS, 5, 1, 20);
 const CONNECT_TIMEOUT_MS = num(process.env.MONGO_CONNECT_TIMEOUT_MS, 10_000, 1_000, 60_000);

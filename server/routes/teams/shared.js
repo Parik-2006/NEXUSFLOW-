@@ -59,7 +59,8 @@ export const tierFromScore = (s) => (s >= 80 ? "critical" : s >= 55 ? "high" : s
 // Phase 4: one bounded deadline (no separate unenforced timer), scope and
 // client-disconnect cancellation come from the request context; output is
 // parsed with the strict structured-output parser (no repair by guessing).
-export async function callOmniRouteStructured(systemPrompt, userMessage, timeoutMs = 20_000) {
+/** `outcome` (optional object) receives { reason } when no usable AI answer came back. */
+export async function callOmniRouteStructured(systemPrompt, userMessage, timeoutMs = 20_000, outcome = null) {
   try {
     const { omniRouteGenerate } = await import("../../services/omniRoute.js");
     const { parseModelJson } = await import("../../services/ai/structuredOutput.js");
@@ -74,13 +75,15 @@ ${UNTRUSTED_CONTENT_RULES}`,
       deadlineMs: timeoutMs,
       operation: "task_advisor",
     });
-    if (!result || !result.content) return null;
+    if (!result || !result.content) { if (outcome) outcome.reason = result?.reason || "provider_unavailable"; return null; }
     try {
       return parseModelJson(result.content);
     } catch {
+      if (outcome) outcome.reason = "invalid_output";
       return null;
     }
   } catch {
+    if (outcome) outcome.reason = "provider_unavailable";
     return null;
   }
 }

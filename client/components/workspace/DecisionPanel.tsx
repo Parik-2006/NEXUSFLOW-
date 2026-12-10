@@ -32,6 +32,7 @@
  */
 
 import React, { useState, useCallback, useEffect, useMemo } from "react";
+import AiProvenancePill from "@/components/ai/AiProvenancePill";
 import {
   View,
   Text,
@@ -112,6 +113,7 @@ interface DecisionResult {
   daaAlgorithmsUsed: string[];
   weightExplanation: string;
   aiEnhanced: boolean;
+  aiUnavailableReason?: string | null;
   rankedTasks?: any[];
   mode?: string;
   modeLabel?: string;
@@ -831,12 +833,7 @@ export default function DecisionPanel({ teamId }: { teamId: string }) {
               <Text style={s.contextStripTxt}>
                 {result.projectContext.projectTitle} · {result.projectContext.domain} · {result.projectContext.taskCount} tasks · {result.projectContext.memberCount} members
               </Text>
-              {result.aiEnhanced && (
-                <View style={s.aiPill}>
-                  <Ionicons name="sparkles" size={10} color={colors.accentDark} />
-                  <Text style={s.aiPillTxt}>AI-enhanced</Text>
-                </View>
-              )}
+              <AiProvenancePill aiEnhanced={result.aiEnhanced} reason={result.aiUnavailableReason} />
             </View>
           )}
 

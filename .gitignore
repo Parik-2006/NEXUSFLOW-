@@ -33,3 +33,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Local development database (server/scripts/devLocalDb.js)
+server/.local-db/

@@ -27,6 +27,11 @@ for /f "tokens=5" %%P in ('netstat -ano ^| findstr /r /c:":8081 .*LISTENING"') d
     taskkill /f /pid %%P >nul 2>&1
 )
 
+REM Local development isolation: the server ignores a remote MONGO_URI from
+REM server\.env (which may be production) and uses the local dev database below.
+REM To deliberately use the remote database, set ALLOW_REMOTE_DB_IN_DEV=1 first.
+set "NEXUSFLOW_LOCAL_DEV=1"
+
 REM --- Backend (server) ---
 if not exist "%ROOT%server\node_modules" (
     echo Installing server dependencies...
@@ -34,6 +39,9 @@ if not exist "%ROOT%server\node_modules" (
     call npm install
     popd
 )
+REM Local dev database (persistent, server\.local-db) unless one already listens on 27017.
+netstat -ano | findstr /r /c:":27017 .*LISTENING" >nul || start "NexusFlow Dev DB" /D "%ROOT%server" cmd /k "node scripts/devLocalDb.js"
+timeout /t 5 /nobreak >nul
 start "NexusFlow Server" /D "%ROOT%server" cmd /k "echo Local backend running at http://localhost:4000 && echo. && npm run dev"
 
 REM --- Frontend (client) ---

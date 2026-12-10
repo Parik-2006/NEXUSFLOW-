@@ -212,7 +212,7 @@ export function recentUsage() { return usageRing.slice(); }
  */
 export function unavailableReason(status, errors = []) {
   if (status === "deadline") return "timeout";
-  if (["policy_rejected", "invalid_request", "canceled", "access_revoked", "rate_limited"].includes(status)) return status;
+  if (["policy_rejected", "invalid_request", "canceled", "access_revoked", "rate_limited", "quota_exhausted"].includes(status)) return status;
   const kinds = errors.map((e) => e.kind);
   if (kinds.includes("QUOTA_EXHAUSTED")) return "quota_exhausted";
   if (kinds.includes("RATE_LIMIT")) return "rate_limited";
@@ -440,7 +440,8 @@ async function runAttempts(candidates, norm, opts, meta, requestId, operation, j
   }
 
   const status = meta.status === "canceled" || meta.status === "deadline" || meta.status === "invalid_request" ? meta.status
-    : errors.some((e) => e.kind === "QUOTA_EXHAUSTED" || e.kind === "RATE_LIMIT") ? "quota_exhausted" : "unavailable";
+    : errors.some((e) => e.kind === "QUOTA_EXHAUSTED") ? "quota_exhausted"
+    : errors.some((e) => e.kind === "RATE_LIMIT") ? "rate_limited" : "unavailable";
   meta.status = status;
   const reason = unavailableReason(status, errors);
   meta.reason = reason;
@@ -449,6 +450,7 @@ async function runAttempts(candidates, norm, opts, meta, requestId, operation, j
     deadline: "The AI request timed out. Please try again.",
     invalid_request: "The AI provider rejected this request.",
     quota_exhausted: "Free AI provider quota is currently exhausted. Please try again later.",
+    rate_limited: "The free AI provider rate limit was reached. Please try again shortly.",
     unavailable: "AI services are currently unavailable across the configured free providers. Deterministic features remain available.",
   };
   const reasonMessages = {

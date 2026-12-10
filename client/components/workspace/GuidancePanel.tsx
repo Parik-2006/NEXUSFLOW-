@@ -19,6 +19,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from "react";
+import AiProvenancePill from "@/components/ai/AiProvenancePill";
 import {
   View,
   Text,
@@ -166,6 +167,7 @@ interface GuidancePayload {
   };
   daaAlgorithmsUsed: string[];
   aiEnhanced?: boolean;
+  aiUnavailableReason?: string | null;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -301,6 +303,7 @@ export default function GuidancePanel({ teamId }: { teamId: string }) {
               <Text style={s.domainTxt}>{guidance.projectUnderstanding.domain}</Text>
             </View>
             <Text style={s.heroTitle}>{guidance.projectUnderstanding.title}</Text>
+            <AiProvenancePill aiEnhanced={guidance.aiEnhanced} reason={guidance.aiUnavailableReason} />
           </View>
           <Pressable style={s.refreshBtn} onPress={() => fetchGuidance()} disabled={loading}>
             {loading ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name="refresh" size={16} color={colors.primary} />}

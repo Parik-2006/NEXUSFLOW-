@@ -44,7 +44,8 @@ export function register(router) {
   //              tradeoffs, risks, reason, nextAction, confidence, daaAlgorithmsUsed } }  
   router.post("/teams/:teamId/decide", requireAuth, async (req, res) => {  
     const TIMEOUT_MS = 12000;  
-    let timedOut = false;  
+    let timedOut = false;
+    const aiOutcome = {}; // receives the reason when the optional AI layer gives no answer  
     const timer = setTimeout(() => {  
       timedOut = true;  
       if (!res.headersSent) {  
@@ -221,7 +222,7 @@ export function register(router) {
     
             const aiResult = await callOmniRouteStructured(  
               systemPrompt,  
-              `Explain the decision recommendation for the technology choice.`  
+              `Explain the decision recommendation for the technology choice.`, undefined, aiOutcome  
             );  
     
             if (aiResult) {  
@@ -257,7 +258,7 @@ export function register(router) {
       if (!res.headersSent) {  
         res.json({  
           success: true,  
-          decision: { ...engineResult, aiEnhanced: false },  
+          decision: { ...engineResult, aiEnhanced: false, aiUnavailableReason: aiOutcome.reason ?? null },  
         });  
       }  
     } catch (e) {  
@@ -289,7 +290,8 @@ export function register(router) {
   // algorithms, and optimization remain deterministic.  
   router.post("/teams/:teamId/project-guidance", requireAuth, async (req, res) => {  
     const TIMEOUT_MS = 12000;  
-    let timedOut = false;  
+    let timedOut = false;
+    const aiOutcome = {}; // receives the reason when the optional AI layer gives no answer  
     const timer = setTimeout(() => {  
       timedOut = true;  
       if (!res.headersSent) {  
@@ -351,7 +353,7 @@ export function register(router) {
           const aiResult = await callOmniRouteStructured(  
             systemPrompt,  
             `Explain the project scope and problem for: ${ctx.projectTitle}`,  
-            8000  
+            8000, aiOutcome  
           );  
     
           if (aiResult && !timedOut) {  
@@ -383,7 +385,7 @@ export function register(router) {
       if (!res.headersSent) {  
         res.json({  
           success: true,  
-          guidance: { ...baselineGuidance, aiEnhanced: false },  
+          guidance: { ...baselineGuidance, aiEnhanced: false, aiUnavailableReason: aiOutcome.reason ?? null },  
         });  
       }  
     } catch (err) {  

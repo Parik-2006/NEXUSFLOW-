@@ -54,3 +54,17 @@ describe("unavailable reasons", () => {
     assert.equal(r.provider, "groq"); assert.equal(r.content, "ok"); assert.equal(r.reason, undefined);
   });
 });
+
+describe("structured helper used by Decision / Guidance", () => {
+  test("reports why the optional AI layer gave no answer", async () => {
+    const { callOmniRouteStructured } = await import("../../routes/teams/shared.js");
+    R.aiDeps.fetch = async () => resp(429, { error: { message: "Quota exceeded: per day" } });
+    const out = {};
+    assert.equal(await callOmniRouteStructured("sys", "user", 5000, out), null);
+    assert.equal(out.reason, "quota_exhausted");
+    R.aiDeps.fetch = async (url) => resp(200, url.includes("generativelanguage") ? { candidates: [{ content: { parts: [{ text: "not json" }] } }] } : { choices: [{ message: { content: "not json" } }] });
+    const out2 = {};
+    assert.equal(await callOmniRouteStructured("sys", "user", 5000, out2), null);
+    assert.ok(["invalid_output", "provider_unavailable"].includes(out2.reason), out2.reason);
+  });
+});
