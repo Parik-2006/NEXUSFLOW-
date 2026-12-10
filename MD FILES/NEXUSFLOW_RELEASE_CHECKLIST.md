@@ -36,11 +36,11 @@ action. Detailed procedures: `NEXUSFLOW_DEPLOYMENT_AND_MIGRATION_GUIDE.md`.
 - [ ] Render: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `FRONTEND_URL` = exact web origin, `TRUST_PROXY=1`, `SESSION_ALLOWED_ORIGINS` only if more than one web origin, `MONGO_AUTO_INDEX=false` (recommended), health check `/health/ready`.
 - [ ] Multi-instance only: `SOCKET_ADAPTER=mongo`, change streams available on the Atlas tier, `COORDINATION_STORE=mongo` (default).
 - [ ] Vercel web build: `EXPO_PUBLIC_API_URL` = the web origin (same-origin `/api` rewrite), `EXPO_PUBLIC_SOCKET_URL` = the Render origin; `client/vercel.json` rewrite destination and CSP `connect-src` match the Render host.
-- [ ] Methodology gates as intended: `SCRUM_PRODUCTION_ENABLED` decided explicitly; `ENABLE_EXPERIMENTAL_METHODOLOGIES` unset (Kanban/Hybrid stay unavailable in production regardless — verified).
+- [ ] Methodology gates (decided 2026-12-10): `SCRUM_PRODUCTION_ENABLED=true` (Classic, Waterfall, Scrum on); `METHODOLOGY_RELEASE_CHANNEL` and `ENABLE_EXPERIMENTAL_METHODOLOGIES` unset (Kanban, Hybrid stay blocked — hard-blocked whenever `NODE_ENV=production`). Exact configuration tested (integration gate test; Scrum suites 14/14 under the release configuration).
 - [ ] AI keys: free-tier only, no billing linked to the provider accounts (operator responsibility; the code refuses non-registry/paid routes). Registry re-verified 2026-12-10: Gemini `gemini-2.5-flash-lite`, Groq `gpt-oss-20b/120b` routable; `gemini-2.5-flash` withdrawn. Optional `OPENROUTER_FREE_MODELS=google/gemma-4-26b-a4b-it:free`.
 - [ ] Google Cloud Console: authorised redirect URI `https://nexusflow-eta.vercel.app/api/auth/google/callback` **added** (currently rejected: redirect_uri_mismatch). Render `GOOGLE_REDIRECT_URI` switched to it **at the frontend release** (guide §6.2).
 - [ ] GitHub OAuth App callback = `https://nexusflow-nxeg.onrender.com/api/github/auth/callback` (confirm in GitHub settings; not verifiable signed out).
-- [ ] E-mail: `EMAIL_TRANSPORT=brevo`, `BREVO_API_KEY`, verified `MAIL_FROM` set on Render (SMTP is blocked on Render free); `node scripts/ops/mailCheck.js --send` accepted and the message **seen in the inbox**. Otherwise password recovery stays classified UNAVAILABLE (the app says so).
+- [x] E-mail transport: **excluded from this release (operator decision 2026-12-10)**; no e-mail variables on Render; password recovery reports UNAVAILABLE honestly. Not a release blocker.
 - [ ] Local development isolated: `start.bat` uses the local dev database (guide §6.3); nobody runs local tools with `ALLOW_REMOTE_DB_IN_DEV=1` against production.
 
 ## 4. Backup and restore
@@ -82,7 +82,7 @@ action. Detailed procedures: `NEXUSFLOW_DEPLOYMENT_AND_MIGRATION_GUIDE.md`.
 - [ ] Gemini, Groq, OpenRouter (free routes only; ≤ 1 synthetic request each).
 - [ ] Google web OAuth sign-in and one-time exchange.
 - [ ] GitHub OAuth, own-credential connect, sync twice (second incremental), disconnect.
-- [ ] SMTP password reset: e-mail arrives, link opens `/reset-password`, single use, expiry, other sessions revoked.
+- [ ] Password recovery: forgot-password shows the unavailable banner; API answers 503 `PASSWORD_RECOVERY_UNAVAILABLE` (email delivery out of scope).
 - [ ] Native (only if shipping native): development build, Google Android/iOS client ids, SecureStore session, deep-link callback, logout — on physical devices.
 
 ## 11. Health checks and monitoring

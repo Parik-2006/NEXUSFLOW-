@@ -51,6 +51,8 @@ jobs:
         run: node tests/helpers/runLegacyIsolated.js 1 testMasterCorrections.js testNexusflowAiHub.js --mock-ai --strict | tee legacy-mock-ai.txt
       - name: Legacy scripts — all 81 against the isolated running server (mocked AI; Kanban/Hybrid enabled in this harness only) — must all pass
         run: node tests/helpers/runLegacyIsolated.js 1 --with-server --mock-ai --experimental-methodologies --strict | tee legacy-with-server.txt
+      - name: Scrum suites under the RELEASE methodology configuration (production channel + SCRUM_PRODUCTION_ENABLED=true) — must all pass
+        run: node tests/helpers/runLegacyIsolated.js 1 $(ls scripts | grep -iE '^test.*scrum.*[.]js$' | xargs) --with-server --mock-ai --production-methodologies --strict | tee legacy-scrum-release.txt
       - name: Benchmarks (synthetic)
         run: npm run bench && npm run bench:queries
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

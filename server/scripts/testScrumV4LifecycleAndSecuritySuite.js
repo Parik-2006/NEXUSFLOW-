@@ -138,6 +138,7 @@ async function main() {
     process.env.METHODOLOGY_RELEASE_CHANNEL = "production";
     process.env.NODE_ENV = "development";
     process.env.ENABLE_EXPERIMENTAL_METHODOLOGIES = "true";
+    delete process.env.SCRUM_PRODUCTION_ENABLED; // scenario: release flag absent (do not inherit the caller's)
 
     assert.strictEqual(getReleaseChannel(), "production");
     assert.strictEqual(isScrumDevelopmentEnabled(), false);

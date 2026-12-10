@@ -103,7 +103,7 @@ When no free provider answers, every AI surface reports a stable reason — free
 |---|---|
 | Google OAuth | Vercel callback **registered** (re-checked 2026-12-10: accepted; same-host wrong path rejected). Render `GOOGLE_REDIRECT_URI` must switch to it at the frontend step (runbook §6.4 step 12). Full sign-in with a test account: NOT RUN (hosted acceptance) |
 | GitHub OAuth | flow uses server-side state, so the onrender callback stays valid behind the proxy; registration not verifiable signed out → operator confirms in GitHub settings. Connect/sync with a test repo: NOT RUN. `GITHUB_TOKEN_ENCRYPTION_KEY` absent locally; must exist on Render before the backend release |
-| E-mail (password recovery) | Render free blocks outbound SMTP → **HTTPS transports implemented** (Brevo free 300/day, Resend; SMTP kept for other hosts), sanitized failure reasons, quota → unavailable until UTC midnight. Without a configured transport the API answers 503 `PASSWORD_RECOVERY_UNAVAILABLE` and the forgot-password screen says so. **No provider account configured → password recovery is classified UNAVAILABLE; no delivery verified** |
+| E-mail (password recovery) | **Intentionally excluded from the current production release (operator decision 2026-12-10).** Email-based password recovery is not configured; the application states honestly that it is unavailable (API 503 `PASSWORD_RECOVERY_UNAVAILABLE`, identical for every address, no token created; banner on the forgot-password screen). Optional HTTPS (Brevo, Resend) and SMTP transports are retained for future use. Sign-up, password login and Google sign-in are unaffected |
 | Credentials | retained by operator decision; residual exposure documented (SECURITY.md); nothing revoked, replaced, printed or committed |
 | Native | out of scope |
 
@@ -126,9 +126,9 @@ When no free provider answers, every AI surface reports a stable reason — free
 | Cross-browser | 3/3 engines pass |
 | Earlier full sequential pass (Phase 5.1) | ledger rows 24–27 (not repeated for unchanged code) |
 
-## K. Feature availability (proposed for this release)
+## K. Feature availability (final decisions, 2026-12-10)
 
-Classic, Waterfall: available. Scrum: behind `SCRUM_PRODUCTION_ENABLED` (operator decides). Kanban: development only. Hybrid: experimental backend only. Both stay refused in production even with the experimental flag (tested). AI features: optional and truthful when unavailable.
+Classic, Waterfall, **Scrum: enabled** (`SCRUM_PRODUCTION_ENABLED=true`; exact configuration tested — integration gate test, Scrum suites 14/14 under the release configuration, also run by Release validation). Kanban, Hybrid: disabled in production (hard-blocked when `NODE_ENV=production`, even with the experimental flag or a stray development channel — tested). AI: optional, free routes only, truthful when unavailable. E-mail password recovery: out of scope (unavailable, stated honestly). Web only; native and multi-instance deployment out of scope.
 
 ## L. Cost
 

@@ -175,7 +175,7 @@ No MongoDB Database Tools are needed: the scripts use the server's own driver.
 | `GITHUB_TOKEN_ENCRYPTION_KEY` (+ `_ID`) | Render | 32 random bytes, generated once (`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`); **absent in the local .env** — confirm on Render | before step 6 |
 | `GITHUB_TOKEN_LEGACY_KEY` | Render | the current `ENCRYPTION_KEY` value, for the migration window | before step 6 |
 | `OPENROUTER_FREE_MODELS` | Render (optional) | `google/gemma-4-26b-a4b-it:free` (zero-priced on 2026-12-10; the live check hit its rate limit) — leave empty to use Gemini + Groq only | any time |
-| `EMAIL_TRANSPORT=brevo`, `BREVO_API_KEY`, `MAIL_FROM` | Render | **SMTP cannot work on Render free web services (outbound 25/465/587 blocked — render.com/docs/free).** Use Brevo's HTTPS API: free plan 300 e-mails/day, no card, after Brevo approves the account; `MAIL_FROM` must be a sender verified in Brevo. (Resend: free 100/day but only to the account owner unless a domain is verified.) Check with `node scripts/ops/mailCheck.js`, then `MAIL_TEST_TO=<your address> node scripts/ops/mailCheck.js --send` and confirm the inbox. Without it, password recovery is reported **unavailable** (HTTP 503 `PASSWORD_RECOVERY_UNAVAILABLE`, banner on the forgot-password screen) | before smoke tests |
+| E-mail transport | Render | **None — excluded from this release by operator decision (2026-12-10).** Leave `EMAIL_TRANSPORT`, `BREVO_API_KEY`, `RESEND_API_KEY`, `SMTP_*` unset. Password recovery then answers 503 `PASSWORD_RECOVERY_UNAVAILABLE` (same for every address, no token created) and the forgot-password screen says it is unavailable. Optional transports (Brevo/Resend over HTTPS, SMTP — blocked on Render free) stay in the code for future use | — |
 | Google authorised redirect URI | Google Cloud Console → Credentials → the web OAuth client | **add** `https://nexusflow-eta.vercel.app/api/auth/google/callback` (keep the onrender one) | any time before step 8 (adding is harmless) |
 | `GOOGLE_REDIRECT_URI` | Render | switch to `https://nexusflow-eta.vercel.app/api/auth/google/callback` | **together with step 8** |
 | `NEXUSFLOW_LOCAL_DEV` / `ALLOW_REMOTE_DB_IN_DEV` | — | never set on Render (local launcher only) | — |
@@ -194,7 +194,7 @@ Facts checked read-only on 2026-12-10: production database = Atlas `nexusflow` (
 
 | # | Step | Command / action | Gate |
 |---|---|---|---|
-| 0 | Prerequisites | Render variables (§6.2); Google Vercel callback **registered (verified 2026-12-10)**; Brevo sender verified; **automatic deployment controlled**: Vercel production must not build `main` on push until step 13 (Project → Settings → Git → Ignored Build Step `exit 0`, or `"git": { "deploymentEnabled": { "main": false } }`), Render auto-deploy noted (if on, the merge in step 6 *is* the backend deploy) | operator |
+| 0 | Prerequisites | Render variables (§6.5); Google Vercel callback **registered (verified 2026-12-10)**; **automatic deployment controlled** (§6.5): Vercel production must not build `main` on push until step 13; Render auto-deploy noted (if on, the merge in step 6 *is* the backend deploy) | operator |
 | 1 | Write pause | maintenance notice; Render service suspended (or scaled to 0) so the dump is consistent | operator |
 | 2 | Backup | `BACKUP_SOURCE_URI=… node scripts/ops/backupDatabase.js --out <outside repo>` → manifest `consistent: true` | must pass |
 | 3 | Restore check | `node scripts/devLocalDb.js`; `node scripts/ops/restoreVerify.js --backup <dir>` → all PASS, then drop `nexusflow_restore_check` | must pass, else STOP |
@@ -212,6 +212,43 @@ Facts checked read-only on 2026-12-10: production database = Atlas `nexusflow` (
 | 15 | Report | final release and handover report | — |
 
 Later (not in this release): index `--apply-drop`, removal of `GITHUB_TOKEN_LEGACY_KEY` / `ENCRYPTION_KEY`, credential rotation (SECURITY.md).
+
+### 6.5 Final production configuration (operator decisions, 2026-12-10)
+
+**Render (backend, service `nexusflow-nxeg`)** — names exactly as the code reads them; never paste values into tickets or chat.
+
+| Variable | Value | Note |
+|---|---|---|
+| `NODE_ENV` | `production` | production channel: Secure cookies, Kanban/Hybrid hard-blocked |
+| `FRONTEND_URL` | `https://nexusflow-eta.vercel.app` | CORS / session Origin allowlist, OAuth + reset redirects |
+| `MONGO_URI` | existing value (Atlas `nexusflow`) | confirmed read-only 2026-12-10 |
+| `JWT_SECRET` | existing value (≥ 32 bytes) | retained by operator decision (SECURITY.md residual risk) |
+| `TRUST_PROXY` | `1` | Render = one proxy hop (code default on Render is also 1) |
+| `COORDINATION_STORE` | `mongo` (or unset — same default) | |
+| `MONGO_AUTO_INDEX` | `false` | indexes built by `phase5IndexMigration.js --apply-create` (runbook step 5) |
+| `SCRUM_PRODUCTION_ENABLED` | `true` | Scrum enabled in production |
+| `METHODOLOGY_RELEASE_CHANNEL` | **unset** (or `production`) | the local `.env` has `development` — do not copy it |
+| `ENABLE_EXPERIMENTAL_METHODOLOGIES` | **unset** | ignored in production anyway |
+| `GITHUB_TOKEN_ENCRYPTION_KEY` | **new** 32 random bytes, base64 / base64url / 64 hex: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` | required before step 7; keep a secure copy — losing it makes stored GitHub credentials unreadable |
+| `GITHUB_TOKEN_ENCRYPTION_KEY_ID` | `k1` | 1–16 chars `[A-Za-z0-9_-]` |
+| `GITHUB_TOKEN_LEGACY_KEY` | the current `ENCRYPTION_KEY` value | migration window; remove later, not now |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | existing | |
+| `GOOGLE_REDIRECT_URI` | keep `https://nexusflow-nxeg.onrender.com/api/auth/google/callback` until runbook step 12, then `https://nexusflow-eta.vercel.app/api/auth/google/callback` | both registered with Google (verified) |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | existing | |
+| `GITHUB_REDIRECT_URI` | `https://nexusflow-nxeg.onrender.com/api/github/auth/callback` | registered (operator screenshot: local + production callbacks, no wildcard, Device Flow off) |
+| `GEMINI_API_KEY` / `GROQ_API_KEY` / `OPENROUTER_API_KEY` | existing free-tier keys | no billing linked (operator) |
+| `OPENROUTER_FREE_MODELS` | `google/gemma-4-26b-a4b-it:free` or unset | only `:free` ids are accepted by the registry |
+| e-mail variables | **unset** | out of scope (§6.2) |
+| `NEXUSFLOW_LOCAL_DEV` / `ALLOW_REMOTE_DB_IN_DEV` | **never set** | local launcher only |
+
+**Vercel (project serving `nexusflow-eta.vercel.app`)** — Root directory `client`; install `npm ci`; build `npx expo export --platform web`; output `dist`; production branch `main`; environment (Production): `EXPO_PUBLIC_API_URL=https://nexusflow-eta.vercel.app`, `EXPO_PUBLIC_SOCKET_URL=https://nexusflow-nxeg.onrender.com` (both public by design; no server secrets in `EXPO_PUBLIC_*`). `client/vercel.json` supplies the `/api` rewrite, SPA fallback and CSP.
+
+**Automatic deployment control (before the merge).**
+- Vercel: Project → Settings → Git → *Ignored Build Step* = "Don't build anything" (or command `exit 0`) until runbook step 13; then restore "Automatic" and deploy the `main` commit (Deployments → Redeploy / Create deployment). Preview deployments of other branches are not production.
+- Render: Service → Settings → *Auto-Deploy*: note the value. If **On** (deploys on commit to `main`), the merge in step 6 triggers the backend deploy — acceptable only after steps 1–5. If **Off**, use *Manual Deploy → Deploy latest commit* at step 7. Record the currently live deploy (Events tab) for rollback before step 6.
+- After the release: Vercel and Render auto-deploy from `main` (normal policy); releases are cut by fast-forwarding `main` to a commit with green CI, Security and Release validation.
+
+**Users after cutover.** The old build kept a JWT in browser storage; the new build purges it and uses the HttpOnly refresh cookie, so every existing web user signs in once more.
 
 ## 7. Render (backend) preparation — no live change made
 
@@ -244,8 +281,8 @@ Later (not in this release): index `--apply-drop`, removal of `GITHUB_TOKEN_LEGA
 | GitHub OAuth + sync | connect a test repository from a test account; run sync twice (second = incremental, 1 request) | public test repo |
 | Google web OAuth | sign in on the deployed web app; verify `/auth/callback` exchange | test Google account |
 | Native Google (Android / iOS) | development build (`npx expo run:android|ios` / EAS), Google iOS/Android client ids + SHA-1, `GOOGLE_NATIVE_REDIRECT_SCHEME=nexusflow` | physical or emulator device |
-| SMTP | `node scripts/ops/smtpCheck.js` (connect + auth), `SMTP_TEST_TO=<own address> node scripts/ops/smtpCheck.js --send` (one message) | operator mailbox |
-| SMTP password reset | request reset for a test account; open link; confirm old sessions revoked | test mailbox |
+| E-mail | out of release scope; when a transport is added later: `node scripts/ops/mailCheck.js` (`--send` with `MAIL_TEST_TO`) | operator mailbox |
+| Password recovery | without a transport: forgot-password shows the unavailable banner; API 503 `PASSWORD_RECOVERY_UNAVAILABLE` | — |
 | Health | `curl https://<api>/health/ready` → 200 | — |
 
 ## 10. Monitoring

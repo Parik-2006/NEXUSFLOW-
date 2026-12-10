@@ -10,7 +10,11 @@
 | Expo | `npx expo` (no global install needed). Native runs need Android Studio / Xcode and a development build |
 
 On Windows, `start.bat` launches both apps (it pins `PORT=4000`; a user-level
-`PORT` variable would otherwise override `server/.env`).
+`PORT` variable would otherwise override `server/.env`). It also starts a
+persistent **local development database** (`server/scripts/devLocalDb.js`,
+data in `server/.local-db`) and sets `NEXUSFLOW_LOCAL_DEV=1`, so the server
+never uses a remote `MONGO_URI` (e.g. production) from `.env` unless you set
+`ALLOW_REMOTE_DB_IN_DEV=1` explicitly.
 
 ## 1. Server
 
@@ -25,7 +29,7 @@ Optional features and their variables (see `server/.env.example`):
 
 | Feature | Variables |
 |---|---|
-| Password-reset e-mail | `SMTP_*`, `FRONTEND_URL` |
+| Password-reset e-mail (optional; off in the current production release) | `EMAIL_TRANSPORT` + `BREVO_API_KEY` / `RESEND_API_KEY` + `MAIL_FROM`, or `SMTP_*` (not on Render free); without one, recovery reports unavailable |
 | Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` |
 | GitHub integration | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI`, `GITHUB_TOKEN_ENCRYPTION_KEY` (32 bytes) + `_ID` |
 | AI assistance (free tiers only) | `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` — without keys, AI features report "unavailable" and every deterministic (DAA) feature keeps working |

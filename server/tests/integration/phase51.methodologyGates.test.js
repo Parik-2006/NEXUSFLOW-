@@ -68,6 +68,18 @@ test("NODE_ENV=production alone is treated as the production channel", async () 
   assert.ok([200, 201].includes((await createTeam("CLASSIC")).status));
 });
 
+test("final release configuration: NODE_ENV=production + SCRUM_PRODUCTION_ENABLED=true (no channel variable)", async () => {
+  mode({ NODE_ENV: "production", SCRUM_PRODUCTION_ENABLED: "true", ENABLE_EXPERIMENTAL_METHODOLOGIES: "true" });
+  for (const m of ["CLASSIC", "WATERFALL", "SCRUM"]) assert.ok([200, 201].includes((await createTeam(m)).status), m);
+  for (const m of ["KANBAN", "HYBRID"]) {
+    const r = await createTeam(m);
+    assert.equal(r.status, 403, m); assert.equal(r.body.error, "METHODOLOGY_UNAVAILABLE");
+  }
+  // A development channel value copied from a local .env must not unlock Kanban/Hybrid in production.
+  mode({ NODE_ENV: "production", SCRUM_PRODUCTION_ENABLED: "true", METHODOLOGY_RELEASE_CHANNEL: "development", ENABLE_EXPERIMENTAL_METHODOLOGIES: "true" });
+  for (const m of ["KANBAN", "HYBRID"]) assert.equal((await createTeam(m)).status, 403, `${m} with stray development channel`);
+});
+
 test("registry endpoint reports the same availability the API enforces (production)", async () => {
   mode({ METHODOLOGY_RELEASE_CHANNEL: "production", ENABLE_EXPERIMENTAL_METHODOLOGIES: "true" });
   const r = await req("GET", "/api/methodologies");

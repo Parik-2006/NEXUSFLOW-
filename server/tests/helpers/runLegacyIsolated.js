@@ -35,6 +35,10 @@ const experimental = process.argv.includes("--experimental-methodologies");
 //                                reported, not failed). Without it the runner only
 //                                classifies and always exits 0.
 const strict = process.argv.includes("--strict");
+//   --production-methodologies   server uses the RELEASE methodology configuration
+//                                (production channel + SCRUM_PRODUCTION_ENABLED=true:
+//                                Classic/Waterfall/Scrum on, Kanban/Hybrid gated)
+const productionMethodologies = process.argv.includes("--production-methodologies");
 const MOCK_AI_PRELOAD = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "mockAiProvider.mjs")).href;
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const concurrency = withServer ? 1 : Number(args[0] || 3);
@@ -73,6 +77,7 @@ if (withServer) {
   // Harness-only: the isolated test server runs on the development channel so
   // experimental methodologies can be exercised; .env / production untouched.
   if (experimental) Object.assign(process.env, { ENABLE_EXPERIMENTAL_METHODOLOGIES: "true", METHODOLOGY_RELEASE_CHANNEL: "development" });
+  if (productionMethodologies) Object.assign(process.env, { ENABLE_EXPERIMENTAL_METHODOLOGIES: "", METHODOLOGY_RELEASE_CHANNEL: "production", SCRUM_PRODUCTION_ENABLED: "true" });
   if (mockAi) await import(MOCK_AI_PRELOAD);
   liveUri = replSet.getUri("legacy_live_test");
   assertSafeTestUri(liveUri, { productionUri: "" });
