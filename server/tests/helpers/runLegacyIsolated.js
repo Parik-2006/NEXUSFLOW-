@@ -124,5 +124,14 @@ await Promise.all(
 if (liveServer) await new Promise((r) => liveServer.close(() => r()));
 await replSet.stop();
 const count = (s) => results.filter((r) => r.status === s).length;
+// In GitHub Actions, surface results as annotations (readable on the run page
+// and through the public checks API, unlike raw job logs). Bounded output.
+if (process.env.GITHUB_ACTIONS === "true") {
+  const esc = (s) => String(s).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A").slice(0, 900);
+  const bad = results.filter((r) => r.status === "FAIL" || r.status === "TIMEOUT");
+  for (const r of bad.slice(0, 9)) console.log(`::${strict ? "error" : "warning"} title=Legacy ${r.status} ${r.file}::${esc(r.tail)}`);
+  if (bad.length > 9) console.log(`::${strict ? "error" : "warning"} title=Legacy::${bad.length - 9} more failing scripts (see artifact)`);
+  console.log(`::notice title=Legacy summary::${results.length} scripts, PASS ${count("PASS")}, FAIL ${count("FAIL")}, TIMEOUT ${count("TIMEOUT")}, BLOCKED ${count("BLOCKED")}${strict ? " (strict)" : ""}`);
+}
 console.log(`\nLEGACY SUMMARY: ${results.length} scripts — PASS ${count("PASS")}, FAIL ${count("FAIL")}, TIMEOUT ${count("TIMEOUT")}, BLOCKED ${count("BLOCKED")}`);
 process.exit(strict && (count("FAIL") || count("TIMEOUT")) ? 1 : 0);
