@@ -26,6 +26,12 @@ npx playwright install chromium-headless-shell   # or reuse an existing cache
    - `node a11y.mjs` — axe-core WCAG 2.0/2.1/2.2 A+AA on public, authenticated and every
      workspace tab (Waterfall, Classic, Scrum), overflow/auth at 320–1920 px, keyboard-only login.
 
+   - `node crossbrowser.mjs` — the web session in Chromium, Firefox and WebKit
+     (`npx playwright install firefox webkit`): UI login, no credential in web storage,
+     cookie attributes, reload restore, deep link, Socket.IO, CSRF refusal, logout.
+     WebKit is Safari's engine, not Safari; Playwright's WebKit on Windows does not
+     report SameSite reliably.
+
 Automated checks only: they are not a screen-reader test and do not prove WCAG conformance.
 
 `../countExplicitAny.cjs` counts explicit `any` keyword nodes in the client with the
