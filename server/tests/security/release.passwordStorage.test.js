@@ -8,7 +8,10 @@ import mongoose from "mongoose";
 import { startTestEnvironment } from "../helpers/testEnv.js";
 
 let env;
-before(async () => { env = await startTestEnvironment(); });
+before(async () => {
+  env = await startTestEnvironment();
+  (await import("../../utils/mailer.js")).setMailTransportForTests({ sendMail: async () => ({}) }); // synthetic transport; nothing is sent
+});
 after(async () => env?.stop());
 
 const PW = "Synthetic-pass-42";

@@ -40,7 +40,7 @@ action. Detailed procedures: `NEXUSFLOW_DEPLOYMENT_AND_MIGRATION_GUIDE.md`.
 - [ ] AI keys: free-tier only, no billing linked to the provider accounts (operator responsibility; the code refuses non-registry/paid routes). Registry re-verified 2026-12-10: Gemini `gemini-2.5-flash-lite`, Groq `gpt-oss-20b/120b` routable; `gemini-2.5-flash` withdrawn. Optional `OPENROUTER_FREE_MODELS=google/gemma-4-26b-a4b-it:free`.
 - [ ] Google Cloud Console: authorised redirect URI `https://nexusflow-eta.vercel.app/api/auth/google/callback` **added** (currently rejected: redirect_uri_mismatch). Render `GOOGLE_REDIRECT_URI` switched to it **at the frontend release** (guide §6.2).
 - [ ] GitHub OAuth App callback = `https://nexusflow-nxeg.onrender.com/api/github/auth/callback` (confirm in GitHub settings; not verifiable signed out).
-- [ ] SMTP_* set on Render; `node scripts/ops/smtpCheck.js` passes; one test message accepted and **seen in the inbox**.
+- [ ] E-mail: `EMAIL_TRANSPORT=brevo`, `BREVO_API_KEY`, verified `MAIL_FROM` set on Render (SMTP is blocked on Render free); `node scripts/ops/mailCheck.js --send` accepted and the message **seen in the inbox**. Otherwise password recovery stays classified UNAVAILABLE (the app says so).
 - [ ] Local development isolated: `start.bat` uses the local dev database (guide §6.3); nobody runs local tools with `ALLOW_REMOTE_DB_IN_DEV=1` against production.
 
 ## 4. Backup and restore

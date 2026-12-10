@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Pressable } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -8,6 +8,7 @@ import NexusFlowLogo from "@/components/branding/NexusFlowLogo";
 import { useToast } from "@/components/feedback";
 import { colors, spacing, radius, font, shadow, layout } from "@/theme";
 import { errorMessage } from "../../types/api";
+import { API_BASE_URL } from "@/utils/api";
 
 export default function ForgotPassword() {
   const router = useRouter();
@@ -17,6 +18,21 @@ export default function ForgotPassword() {
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  // Server-reported availability of e-mail recovery (configuration / free quota only).
+  const [unavailable, setUnavailable] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch(`${API_BASE_URL}/api/auth/password-recovery-status`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((st: unknown) => {
+        if (!alive || !st || typeof st !== "object") return;
+        const o = st as { available?: unknown; message?: unknown };
+        if (o.available === false) setUnavailable(typeof o.message === "string" ? o.message : "Password recovery by e-mail is not available right now.");
+      })
+      .catch(() => { /* status unknown: the request itself reports problems */ });
+    return () => { alive = false; };
+  }, []);
 
   const handleRequest = async () => {
     if (!email.trim()) {
@@ -30,7 +46,7 @@ export default function ForgotPassword() {
     try {
       await forgotPassword(email.trim());
       setSuccessMsg("If an account with that email exists, a reset link has been sent.");
-      toast("Reset link sent", "success");
+      toast("Request received", "success");
     } catch (e) {
       const msg = errorMessage(e, "") ?? "Failed to send reset link.";
       setErrorMsg(msg);
@@ -51,6 +67,12 @@ export default function ForgotPassword() {
               Enter your email and we'll send you a reset link.
             </Text>
 
+            {unavailable && (
+              <View style={s.infoBanner} accessibilityRole="alert">
+                <Ionicons name="mail-unread-outline" size={16} color={colors.primary} />
+                <Text style={s.infoTxt}>{unavailable} Signing in with Google still works if your account uses it.</Text>
+              </View>
+            )}
             {errorMsg && (
               <View style={s.errorBanner}>
                 <Ionicons name="alert-circle" size={16} color={colors.danger} />
@@ -75,7 +97,7 @@ export default function ForgotPassword() {
                 value={email}
                 onChangeText={(v) => { setEmail(v); setErrorMsg(null); }}
               />
-              <Button title="Send Reset Link" icon="send" onPress={handleRequest} loading={busy} />
+              <Button title="Send Reset Link" icon="send" onPress={handleRequest} loading={busy} disabled={Boolean(unavailable)} />
             </View>
 
             <Pressable style={s.backBtn} onPress={() => router.back()} hitSlop={8}>
@@ -99,6 +121,8 @@ const s = StyleSheet.create({
   cardSub: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
   errorBanner: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.dangerSoft, padding: spacing.sm, borderRadius: radius.md, marginTop: spacing.sm, borderWidth: 1, borderColor: colors.danger + "33" },
   errorTxt: { fontSize: 12.5, color: colors.danger, fontWeight: "600", flex: 1 },
+  infoBanner: { flexDirection: "row", alignItems: "flex-start", gap: 8, backgroundColor: colors.surfaceAlt, padding: spacing.sm, borderRadius: radius.md, marginTop: spacing.sm, borderWidth: 1, borderColor: colors.primaryBorder },
+  infoTxt: { fontSize: 12.5, color: colors.text, flex: 1, lineHeight: 18 },
   successBanner: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.successSoft || colors.success + "22", padding: spacing.sm, borderRadius: radius.md, marginTop: spacing.sm, borderWidth: 1, borderColor: colors.success + "44" },
   successTxt: { fontSize: 12.5, color: colors.success, fontWeight: "600", flex: 1 },
   backBtn: { alignItems: "center", justifyContent: "center", paddingVertical: 12, borderRadius: radius.md, marginTop: spacing.md },

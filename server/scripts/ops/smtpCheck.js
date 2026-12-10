@@ -1,5 +1,6 @@
 /**
- * Opt-in SMTP check (never run automatically).
+ * Opt-in SMTP check (never run automatically). SMTP only — Render free web
+ * services block outbound SMTP; production uses an HTTPS API (scripts/ops/mailCheck.js).
  *
  *   node scripts/ops/smtpCheck.js                         → connection + authentication only (no e-mail sent)
  *   SMTP_TEST_TO=<operator-owned address> node scripts/ops/smtpCheck.js --send   → also sends ONE test message

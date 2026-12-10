@@ -11,6 +11,7 @@ before(async () => {
   env = await startTestEnvironment();
   req = makeClient(env.baseUrl);
   limits = await import("../../utils/rateLimiter.js");
+  (await import("../../utils/mailer.js")).setMailTransportForTests({ sendMail: async () => ({}) }); // recovery available
 });
 after(async () => env?.stop());
 beforeEach(() => limits.resetAllRateLimiters());

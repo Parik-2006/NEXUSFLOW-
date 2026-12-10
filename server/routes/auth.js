@@ -16,7 +16,7 @@ import {
   clearRefreshCookie, requireSessionCsrf, wantsCookieSession, REFRESH_COOKIE,
 } from "../services/sessionService.js";
 import { validatePassword } from "../utils/passwordPolicy.js";
-import { sendPasswordResetEmail } from "../utils/mailer.js";
+import { sendPasswordResetEmail, mailerStatus } from "../utils/mailer.js";
 import { logger } from "../utils/logger.js";
 import {
   GOOGLE_AUTH_URL,
@@ -268,10 +268,27 @@ router.post("/auth/exchange", authLimits.oauthIp, exchangeCsrf, async (req, res)
 });
 
 // ── PASSWORD RECOVERY ──────────────────────────────────────────────────────
+// Whether e-mail password recovery can work right now (server configuration /
+// provider quota only — says nothing about any account).
+const RECOVERY_UNAVAILABLE = {
+  not_configured: "Password recovery by e-mail is not available on this server yet. Contact the workspace administrator.",
+  quota_exhausted: "Password recovery e-mails are temporarily unavailable (the free sending quota is used up). Please try again tomorrow.",
+};
+router.get("/auth/password-recovery-status", authLimits.forgotIp, (_req, res) => {
+  const st = mailerStatus();
+  res.json(st.available ? { available: true } : { available: false, reason: st.reason, message: RECOVERY_UNAVAILABLE[st.reason] || RECOVERY_UNAVAILABLE.not_configured });
+});
+
 router.post("/auth/forgot-password", authLimits.forgotIp, authLimits.forgotAccount, async (req, res) => {
   const normalizedEmail = String(req.body?.email || "").toLowerCase().trim();
   if (!normalizedEmail || !EMAIL_REGEX.test(normalizedEmail) || normalizedEmail.length > 254) {
     return res.status(400).json({ error: "A valid email address is required." });
+  }
+  // Honest unavailability (identical for every address, so it reveals nothing
+  // about accounts): never imply a link was sent when no e-mail can be sent.
+  const st = mailerStatus();
+  if (!st.available) {
+    return res.status(503).json({ error: RECOVERY_UNAVAILABLE[st.reason] || RECOVERY_UNAVAILABLE.not_configured, code: "PASSWORD_RECOVERY_UNAVAILABLE", reason: st.reason });
   }
   // Identical response for every valid address, sent BEFORE any account
   // lookup or e-mail work, so neither content nor timing reveals existence.

@@ -82,15 +82,23 @@ describe("request", () => {
     assert.equal((await req("GET", `/api/auth/reset-password/validate?token=${second}`)).body.valid, true);
     assert.equal((await req("POST", "/api/auth/reset-password/validate", { body: { token: otherToken } })).body.valid, true);
   });
-  test("missing SMTP configuration: generic success, nothing claimed, no crash", async () => {
+  test("no e-mail transport: recovery reported unavailable (same for every address), nothing created, no crash", async () => {
     mailer.setMailTransportForTests(null);
+    const saved = {};
+    for (const k of ["EMAIL_TRANSPORT", "BREVO_API_KEY", "RESEND_API_KEY", "SMTP_HOST", "SMTP_USER", "SMTP_PASS", "SMTP_FROM", "MAIL_FROM"]) { saved[k] = process.env[k]; delete process.env[k]; }
     try {
       const u = await createUser("Reset NoSmtp");
-      const r = await requestReset(u.user.email);
-      assert.equal(r.status, 200);
-      assert.match(r.body.message, /If an account/);
-      assert.ok(await waitFor(() => PasswordReset.exists({ userId: u.user._id })));
+      const known = await requestReset(u.user.email);
+      const unknown = await requestReset(`nobody.${Date.now()}@test.local`);
+      assert.equal(known.status, 503);
+      const strip = ({ requestId, ...b }) => b; // per-request correlation id
+      assert.deepEqual(strip(known.body), strip(unknown.body), "identical for existing and unknown accounts");
+      assert.equal(known.body.code, "PASSWORD_RECOVERY_UNAVAILABLE");
+      assert.doesNotMatch(JSON.stringify(known.body), /sent|If an account/i, "never implies an e-mail was sent");
+      await new Promise((r) => setTimeout(r, 150));
+      assert.equal(await PasswordReset.exists({ userId: u.user._id }), null);
     } finally {
+      for (const [k, v] of Object.entries(saved)) if (v !== undefined) process.env[k] = v;
       mailer.setMailTransportForTests(mockTransport);
     }
   });

@@ -139,16 +139,23 @@ async function runTests() {
       if (res.status !== 400) throw new Error(`Expected 400, got ${res.status}`);
     });
 
+    // 200 generic success when an e-mail transport is configured; otherwise an
+    // honest 503 PASSWORD_RECOVERY_UNAVAILABLE (release 2026-12-10). Either way
+    // the answer must not depend on whether the account exists.
+    let forgotKnown;
     await test("Forgot password endpoint exists", async () => {
       const res = await call("POST", "/api/auth/forgot-password", tokenA, { email: userA.email });
-      if (res.status !== 200) throw new Error(`Expected 200, got ${res.status}: ${JSON.stringify(res.data)}`);
-      if (!res.data.success) throw new Error("Expected success");
+      forgotKnown = res;
+      if (res.status === 200 && res.data.success) return;
+      if (res.status === 503 && res.data.code === "PASSWORD_RECOVERY_UNAVAILABLE") return;
+      throw new Error(`Expected 200 success or 503 PASSWORD_RECOVERY_UNAVAILABLE, got ${res.status}: ${JSON.stringify(res.data)}`);
     });
 
     await test("Forgot password doesn't reveal non-existent user", async () => {
       const res = await call("POST", "/api/auth/forgot-password", tokenA, { email: "nobody@test.com" });
-      if (res.status !== 200) throw new Error(`Expected 200, got ${res.status}`);
-      if (!res.data.success) throw new Error("Expected success");
+      if (res.status !== forgotKnown?.status) throw new Error(`Status differs from an existing account: ${res.status} vs ${forgotKnown?.status}`);
+      const strip = (d) => { const { requestId, ...rest } = d || {}; return JSON.stringify(rest); };
+      if (strip(res.data) !== strip(forgotKnown?.data)) throw new Error("Body differs from an existing account");
     });
 
     // ── PHASE 2: TEAM MEMBERSHIP & PERMISSIONS ───────────────────────────
