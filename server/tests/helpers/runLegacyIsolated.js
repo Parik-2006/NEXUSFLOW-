@@ -31,6 +31,10 @@ const withServer = process.argv.includes("--with-server");
 //                                (non-production channel; production gates untouched)
 const mockAi = process.argv.includes("--mock-ai");
 const experimental = process.argv.includes("--experimental-methodologies");
+//   --strict                     exit 1 if any script FAILs or TIMEOUTs (BLOCKED is
+//                                reported, not failed). Without it the runner only
+//                                classifies and always exits 0.
+const strict = process.argv.includes("--strict");
 const MOCK_AI_PRELOAD = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "mockAiProvider.mjs")).href;
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const concurrency = withServer ? 1 : Number(args[0] || 3);
@@ -121,4 +125,4 @@ if (liveServer) await new Promise((r) => liveServer.close(() => r()));
 await replSet.stop();
 const count = (s) => results.filter((r) => r.status === s).length;
 console.log(`\nLEGACY SUMMARY: ${results.length} scripts — PASS ${count("PASS")}, FAIL ${count("FAIL")}, TIMEOUT ${count("TIMEOUT")}, BLOCKED ${count("BLOCKED")}`);
-process.exit(0);
+process.exit(strict && (count("FAIL") || count("TIMEOUT")) ? 1 : 0);

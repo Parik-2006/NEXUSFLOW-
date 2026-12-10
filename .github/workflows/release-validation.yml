@@ -1,5 +1,10 @@
 # NEXUSFLOW — release validation (Phase 5, Task 14). Manual only.
 #
+# Triggers: manual dispatch, or pushing a release-candidate tag `rv-*` (added at
+# release time: GitHub only offers workflow_dispatch for workflows present on the
+# default branch, and this file is not on main until the release merge). A tag
+# runs it on exactly the tagged commit. Same permissions, no secrets.
+#
 # Runs the slower legacy regression scripts and the synthetic benchmarks on
 # isolated in-memory databases with mocked/blank AI keys. It prepares evidence
 # for a release decision; it NEVER deploys and uses no secrets.
@@ -7,6 +12,9 @@ name: Release validation
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - "rv-*"
 
 permissions:
   contents: read
@@ -18,6 +26,8 @@ jobs:
     defaults:
       run:
         working-directory: server
+        # explicit bash = -eo pipefail, so "| tee" no longer hides a failing command
+        shell: bash
     env:
       GEMINI_API_KEY: ""
       GROQ_API_KEY: ""
@@ -35,12 +45,12 @@ jobs:
       - run: npm ci
       - name: Synthetic JWT secret for the legacy live-API harness (never a real secret)
         run: echo "JWT_SECRET=$(openssl rand -hex 48)" > .env
-      - name: Legacy scripts — isolated database
+      - name: Legacy scripts — isolated database (classification only; AI and server-dependent scripts are expected to FAIL/BLOCK here)
         run: node tests/helpers/runLegacyIsolated.js 4 | tee legacy-isolated.txt
       - name: Legacy scripts — mocked AI provider (PASS here is NOT live connectivity)
-        run: node tests/helpers/runLegacyIsolated.js 1 testMasterCorrections.js testNexusflowAiHub.js --mock-ai | tee legacy-mock-ai.txt
-      - name: Legacy scripts — isolated running server
-        run: node tests/helpers/runLegacyIsolated.js 1 --with-server | tee legacy-with-server.txt
+        run: node tests/helpers/runLegacyIsolated.js 1 testMasterCorrections.js testNexusflowAiHub.js --mock-ai --strict | tee legacy-mock-ai.txt
+      - name: Legacy scripts — all 81 against the isolated running server (mocked AI; Kanban/Hybrid enabled in this harness only) — must all pass
+        run: node tests/helpers/runLegacyIsolated.js 1 --with-server --mock-ai --experimental-methodologies --strict | tee legacy-with-server.txt
       - name: Benchmarks (synthetic)
         run: npm run bench && npm run bench:queries
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
