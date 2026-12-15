@@ -1,0 +1,269 @@
+{
+  "generatedAt": "2026-12-15T17:30:30.257Z",
+  "node": "v24.20.0",
+  "platform": "win32/x64",
+  "reps": 20,
+  "note": "synthetic in-memory stack on one machine; not production performance",
+  "sizes": [
+    {
+      "tasks": 100,
+      "edges": 148,
+      "http": {
+        "GET tasks": {
+          "median": 34.3,
+          "p95": 65.7,
+          "n": 20,
+          "status": 200,
+          "responseKB": 40.3
+        },
+        "GET dependency-graph": {
+          "median": 35.4,
+          "p95": 54.2,
+          "n": 20,
+          "status": 200,
+          "responseKB": 53.3
+        },
+        "GET execution-order": {
+          "median": 31.4,
+          "p95": 50.1,
+          "n": 20,
+          "status": 200,
+          "responseKB": 51.7
+        },
+        "GET tasks/analytics": {
+          "median": 34.6,
+          "p95": 49.8,
+          "n": 20,
+          "status": 200,
+          "responseKB": 42.5
+        },
+        "POST sprint-optimize 80h": {
+          "median": 37.5,
+          "p95": 54.4,
+          "n": 20,
+          "status": 200,
+          "responseKB": 23.2
+        },
+        "GET dashboard/summary": {
+          "median": 41.3,
+          "p95": 74.5,
+          "n": 20,
+          "status": 200,
+          "responseKB": 0.5
+        }
+      },
+      "inProcess": {
+        "graphReconcileMs": {
+          "cold": 166.8,
+          "warm": 12.8
+        },
+        "priorityRankMs": {
+          "median": 7.4,
+          "p95": 13.6,
+          "n": 5
+        },
+        "bmhSearchAllTitlesMs": {
+          "median": 0.1,
+          "p95": 0.2,
+          "n": 20
+        }
+      },
+      "rssMB": 167
+    },
+    {
+      "tasks": 500,
+      "edges": 813,
+      "http": {
+        "GET tasks": {
+          "median": 65.6,
+          "p95": 99.2,
+          "n": 20,
+          "status": 200,
+          "responseKB": 204
+        },
+        "GET dependency-graph": {
+          "median": 77.9,
+          "p95": 120.2,
+          "n": 20,
+          "status": 200,
+          "responseKB": 272.7
+        },
+        "GET execution-order": {
+          "median": 71.9,
+          "p95": 95.3,
+          "n": 20,
+          "status": 200,
+          "responseKB": 265.8
+        },
+        "GET tasks/analytics": {
+          "median": 77.1,
+          "p95": 132.4,
+          "n": 20,
+          "status": 200,
+          "responseKB": 212.5
+        },
+        "POST sprint-optimize 80h": {
+          "median": 63.1,
+          "p95": 92.6,
+          "n": 20,
+          "status": 200,
+          "responseKB": 105
+        },
+        "GET dashboard/summary": {
+          "median": 62.3,
+          "p95": 82.3,
+          "n": 20,
+          "status": 200,
+          "responseKB": 0.6
+        }
+      },
+      "inProcess": {
+        "graphReconcileMs": {
+          "cold": 504.6,
+          "warm": 36.4
+        },
+        "priorityRankMs": {
+          "median": 59.4,
+          "p95": 74.1,
+          "n": 5
+        },
+        "bmhSearchAllTitlesMs": {
+          "median": 0.1,
+          "p95": 0.2,
+          "n": 20
+        }
+      },
+      "rssMB": 234
+    },
+    {
+      "tasks": 1000,
+      "edges": 1495,
+      "http": {
+        "GET tasks": {
+          "median": 86.8,
+          "p95": 143.2,
+          "n": 20,
+          "status": 200,
+          "responseKB": 404.7
+        },
+        "GET dependency-graph": {
+          "median": 126.5,
+          "p95": 208.9,
+          "n": 20,
+          "status": 200,
+          "responseKB": 534
+        },
+        "GET execution-order": {
+          "median": 97.2,
+          "p95": 173.8,
+          "n": 20,
+          "status": 200,
+          "responseKB": 519.6
+        },
+        "GET tasks/analytics": {
+          "median": 99.8,
+          "p95": 158.3,
+          "n": 20,
+          "status": 200,
+          "responseKB": 420.5
+        },
+        "POST sprint-optimize 80h": {
+          "median": 132.9,
+          "p95": 208.3,
+          "n": 20,
+          "status": 200,
+          "responseKB": 201.2
+        },
+        "GET dashboard/summary": {
+          "median": 77.7,
+          "p95": 145.8,
+          "n": 20,
+          "status": 200,
+          "responseKB": 0.8
+        }
+      },
+      "inProcess": {
+        "graphReconcileMs": {
+          "cold": 626.3,
+          "warm": 49.2
+        },
+        "priorityRankMs": {
+          "median": 72.5,
+          "p95": 135.3,
+          "n": 5
+        },
+        "bmhSearchAllTitlesMs": {
+          "median": 0.1,
+          "p95": 0.2,
+          "n": 20
+        }
+      },
+      "rssMB": 255
+    },
+    {
+      "tasks": 5000,
+      "edges": 7651,
+      "http": {
+        "GET tasks": {
+          "median": 253.6,
+          "p95": 417,
+          "n": 20,
+          "status": 200,
+          "responseKB": 2032.5
+        },
+        "GET dependency-graph": {
+          "median": 374,
+          "p95": 501.6,
+          "n": 20,
+          "status": 200,
+          "responseKB": 2693.5
+        },
+        "GET execution-order": {
+          "median": 293.8,
+          "p95": 380.8,
+          "n": 20,
+          "status": 200,
+          "responseKB": 2622.6
+        },
+        "GET tasks/analytics": {
+          "median": 415.2,
+          "p95": 549.5,
+          "n": 20,
+          "status": 200,
+          "responseKB": 2114.8
+        },
+        "POST sprint-optimize 80h": {
+          "median": 439.3,
+          "p95": 584.4,
+          "n": 20,
+          "status": 200,
+          "responseKB": 980.1
+        },
+        "GET dashboard/summary": {
+          "median": 179.3,
+          "p95": 217.5,
+          "n": 20,
+          "status": 200,
+          "responseKB": 0.9
+        }
+      },
+      "inProcess": {
+        "graphReconcileMs": {
+          "cold": 4822.2,
+          "warm": 319.5
+        },
+        "priorityRankMs": {
+          "median": 321.2,
+          "p95": 398.1,
+          "n": 5
+        },
+        "bmhSearchAllTitlesMs": {
+          "median": 1.5,
+          "p95": 1.7,
+          "n": 20
+        }
+      },
+      "rssMB": 310
+    }
+  ]
+}
