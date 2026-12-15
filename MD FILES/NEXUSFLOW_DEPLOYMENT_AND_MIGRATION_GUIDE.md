@@ -211,6 +211,8 @@ Facts checked read-only on 2026-12-10: production database = Atlas `nexusflow` (
 | 14 | Hosted acceptance | synthetic accounts: signup/login/reload/logout, Google sign-in, deep link, sockets, CSP, AI notice, password-recovery state, Classic/Waterfall workspaces | — |
 | 15 | Report | final release and handover report | — |
 
+**Release incident 2026-12-16 (fixed).** Step 5 (`phase5IndexMigration.js --apply-create` on `5f181e7`) built the five coordination TTL indexes under default names (`expiresAt_1`). The new backend's startup requested the same keys as `ttl_expiresAt`, and MongoDB refused (code 85 `IndexOptionsConflict`), so Render restarted the service in a loop (`startup:coordination_failed`). Fix: one coordination index contract (`COORDINATION_INDEXES` in `services/coordination/sharedState.js`) used by both startup and the migration. Startup accepts an existing index with the same key and behaviour (unique / sparse / TTL / partial filter) whatever its name, so the production indexes are kept as they are and nothing is dropped or renamed. The same key with different options still fails startup and is now reported as a conflict by the migration plan and the preflight. The startup log now carries `step`, `code` and `codeName`.
+
 Later (not in this release): index `--apply-drop`, removal of `GITHUB_TOKEN_LEGACY_KEY` / `ENCRYPTION_KEY`, credential rotation (SECURITY.md).
 
 ### 6.5 Final production configuration (operator decisions, 2026-12-10)

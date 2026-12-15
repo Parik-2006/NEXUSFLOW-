@@ -78,12 +78,15 @@ if (!ok) {
 }
 // Phase 5: cross-instance Socket.IO (opt-in, SOCKET_ADAPTER=mongo) and shared
 // coordination indexes (auth limits, AI quotas, breakers, cache).
+let coordinationStep = "socket_adapter";
 try {
   await attachSocketAdapter(io);
+  coordinationStep = "coordination_indexes";
   const { coordinationMode, ensureCoordinationIndexes } = await import("./services/coordination/sharedState.js");
   if (coordinationMode() === "mongo") await ensureCoordinationIndexes();
 } catch (err) {
-  logger.error("startup:coordination_failed", { category: err?.name || "Error" });
+  // Sanitized: step, error class and MongoDB code/codeName only (no message, URI or data).
+  logger.error("startup:coordination_failed", { step: coordinationStep, category: err?.name || "Error", code: err?.code, codeName: err?.codeName });
   await gracefulShutdown({ server, io, timeoutMs: 3_000 });
   process.exit(1);
 }

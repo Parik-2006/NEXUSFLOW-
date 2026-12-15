@@ -63,16 +63,44 @@ function col(name) {
   return d.collection(COLLECTIONS[name]);
 }
 
-/** TTL indexes (storage reclamation only — expiry is always re-checked in queries). */
+/**
+ * Coordination index contract — the single source of truth, also used by
+ * scripts/migrations/phase5IndexMigration.js. TTL indexes reclaim storage only;
+ * expiry is always re-checked in queries.
+ */
+const TTL = { expireAfterSeconds: 0, name: "ttl_expiresAt" };
+export const COORDINATION_INDEXES = Object.freeze([
+  { collection: COLLECTIONS.windows, key: { expiresAt: 1 }, options: TTL },
+  { collection: COLLECTIONS.leases, key: { expiresAt: 1 }, options: TTL },
+  { collection: COLLECTIONS.breakers, key: { expiresAt: 1 }, options: TTL },
+  { collection: COLLECTIONS.cache, key: { expiresAt: 1 }, options: TTL },
+  { collection: COLLECTIONS.cache, key: { teamId: 1 }, options: { name: "teamId_1" } },
+  { collection: COLLECTIONS.inflight, key: { expiresAt: 1 }, options: TTL },
+].map((s) => Object.freeze(s)));
+
+const BEHAVIOUR = ["unique", "sparse", "expireAfterSeconds", "partialFilterExpression"];
+const norm = (o, v) => (o === "unique" || o === "sparse" ? Boolean(v) : JSON.stringify(v ?? null));
+/**
+ * An existing index satisfies a spec when key and behavioural options match,
+ * whatever its name: e.g. "expiresAt_1" built by the Phase 5 migration before
+ * 2026-12-16 is equivalent to "ttl_expiresAt". Same key with different options
+ * is NOT equivalent, so createIndex still fails loudly (IndexOptionsConflict).
+ */
+export function indexSatisfies(existing, spec) {
+  if (JSON.stringify(existing.key) !== JSON.stringify(spec.key)) return false;
+  return BEHAVIOUR.every((o) => norm(o, existing[o]) === norm(o, spec.options[o]));
+}
+
 export async function ensureCoordinationIndexes(d = db()) {
-  await Promise.all([
-    d.collection(COLLECTIONS.windows).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "ttl_expiresAt" }),
-    d.collection(COLLECTIONS.leases).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "ttl_expiresAt" }),
-    d.collection(COLLECTIONS.breakers).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "ttl_expiresAt" }),
-    d.collection(COLLECTIONS.cache).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "ttl_expiresAt" }),
-    d.collection(COLLECTIONS.cache).createIndex({ teamId: 1 }, { name: "teamId_1" }),
-    d.collection(COLLECTIONS.inflight).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "ttl_expiresAt" }),
-  ]);
+  const byCollection = new Map();
+  for (const s of COORDINATION_INDEXES) byCollection.set(s.collection, [...(byCollection.get(s.collection) || []), s]);
+  await Promise.all([...byCollection].map(async ([name, specs]) => {
+    const c = d.collection(name);
+    const have = await c.indexes().catch((err) => { if (err?.code === 26) return []; throw err; }); // 26 = NamespaceNotFound
+    for (const s of specs) {
+      if (!have.some((i) => indexSatisfies(i, s))) await c.createIndex(s.key, s.options);
+    }
+  }));
 }
 
 const isDup = (err) => err?.code === 11000;

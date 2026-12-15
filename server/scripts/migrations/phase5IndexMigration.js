@@ -61,16 +61,14 @@ export async function loadModels() {
 /** → { create: [...], drop: [...], extra: [...], conflicts: [...] } (read-only). */
 export async function planIndexMigration(db = mongoose.connection.db) {
   const plan = { create: [], drop: [], extra: [], conflicts: [] };
-  const { COORDINATION_COLLECTIONS } = await import("../../services/coordination/sharedState.js");
+  // Coordination indexes come from the runtime contract (same names and options
+  // as server startup builds them), so the two can never diverge again.
+  const { COORDINATION_INDEXES, indexSatisfies } = await import("../../services/coordination/sharedState.js");
   const desired = [];
   for (const m of await loadModels()) {
     for (const [key, opts] of m.schema.indexes()) desired.push({ collection: m.collection.collectionName, key, options: opts || {} });
   }
-  const ttl = { expireAfterSeconds: 0 };
-  for (const c of [COORDINATION_COLLECTIONS.windows, COORDINATION_COLLECTIONS.leases, COORDINATION_COLLECTIONS.breakers, COORDINATION_COLLECTIONS.cache, COORDINATION_COLLECTIONS.inflight]) {
-    desired.push({ collection: c, key: { expiresAt: 1 }, options: ttl });
-  }
-  desired.push({ collection: COORDINATION_COLLECTIONS.cache, key: { teamId: 1 }, options: {} });
+  for (const s of COORDINATION_INDEXES) desired.push({ collection: s.collection, key: { ...s.key }, options: { ...s.options }, contract: true });
 
   const existingByCol = new Map();
   const existing = async (c) => {
@@ -79,7 +77,13 @@ export async function planIndexMigration(db = mongoose.connection.db) {
   };
   for (const d of desired) {
     const have = await existing(d.collection);
-    if (have.some((i) => sameKey(i.key, d.key))) continue;
+    const sameKeyIdx = have.find((i) => sameKey(i.key, d.key));
+    if (sameKeyIdx && d.contract && !indexSatisfies(sameKeyIdx, d)) {
+      // Startup would fail on this (IndexOptionsConflict); never rebuilt automatically.
+      plan.conflicts.push({ collection: d.collection, key: d.key, options: d.options, existing: sameKeyIdx.name, reason: "existing index has the same key but different options than server startup requires" });
+      continue;
+    }
+    if (sameKeyIdx) continue;
     if (d.options.unique) {
       const groupKey = Object.fromEntries(Object.keys(d.key).map((k) => [k.replace(/\./g, "_"), `$${k}`]));
       const match = d.options.partialFilterExpression || {};
