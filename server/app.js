@@ -3,6 +3,7 @@
  * Imported by index.js for runtime and by the isolated test suite.
  */
 import express from "express";
+import { createHmac } from "crypto";
 import cors from "cors";
 import http from "http";
 import mongoose from "mongoose";
@@ -28,7 +29,7 @@ import { registerProjectSyncHandlers } from "./socket/projectSyncHandlers.js"; /
 import { registerChatHandlers } from "./socket/chatHandlers.js";
 import { isSocketClusterPending } from "./utils/socketCluster.js";
 import { safeErrorResponses, jsonBodyParser, rejectUnsafeInput, findUnsafeInput, apiSecurityHeaders } from "./utils/httpSafety.js";               // NEXUSFLOW 3.0 — Chat
-import User from "./models/User.js";
+import User, { equalizeLoginTiming } from "./models/User.js";
 import Team from "./models/Team.js";
 import { sign, verify, verifySession, requireAuth, formatUser } from "./auth.js";
 import { validatePassword } from "./utils/passwordPolicy.js";
@@ -165,10 +166,19 @@ const handleLogin = async (req, res) => {
       if (err instanceof CoordinationUnavailableError) return sendCoordinationUnavailable(res);
       throw err;
     }
-    if (!slot.allowed) return sendRateLimited(res, slot.retryAfterMs);
+    if (!slot.allowed) {
+      // Repeated failed authentication: account key is a keyed HMAC (not re-identifiable
+      // from logs without the server secret), never the address.
+      logger.warn("security:login_locked", {
+        requestId: req.requestId,
+        accountKey: createHmac("sha256", String(process.env.JWT_SECRET || "")).update(`login-locked:${normalizedEmail}`).digest("hex").slice(0, 16),
+        retryAfterMs: slot.retryAfterMs,
+      });
+      return sendRateLimited(res, slot.retryAfterMs);
+    }
 
     const user = await User.findOne({ email: normalizedEmail }).select("+password");
-    const isMatch = user ? await user.comparePassword(String(password)) : false;
+    const isMatch = user ? await user.comparePassword(String(password)) : await equalizeLoginTiming(password);
     if (!user || !isMatch) {
       return res.status(401).json({ error: "Invalid email or password." });
     }

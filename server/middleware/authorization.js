@@ -14,6 +14,7 @@ import {
   hasPermission,
   sendAccessError,
 } from "../services/accessControlService.js";
+import { logger } from "../utils/logger.js";
 
 /** Guard for routes carrying a team id param. Sets req.teamAccess. */
 export function requireTeamAccess({ param = "teamId", permission = "team:read" } = {}) {
@@ -62,6 +63,14 @@ export function requirePermission(permission) {
     const access = req.teamAccess || req.projectAccess;
     if (!access?.team) return res.status(403).json({ error: "Forbidden", code: "NO_SCOPE" });
     if (!hasPermission(access.team, access.userId, permission)) {
+      // Rejected privileged operation (member authenticated, role insufficient).
+      logger.warn("security:privileged_denied", {
+        requestId: req.requestId,
+        userId: String(access.userId),
+        teamId: String(access.team._id),
+        permission,
+        method: req.method,
+      });
       return res.status(403).json({
         error: "Forbidden: Your workspace role does not permit this action.",
         code: "INSUFFICIENT_ROLE",

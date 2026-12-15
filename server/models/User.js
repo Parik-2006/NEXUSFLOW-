@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
 
 const UserSchema = new mongoose.Schema(
   {
@@ -86,5 +87,16 @@ UserSchema.pre("save", async function () {
 UserSchema.methods.comparePassword = async function (candidatePassword) {
   return bcrypt.compare(candidatePassword, this.password);
 };
+
+// Release hardening (2026-12-15): when no account matches, the login handler
+// still performs one bcrypt comparison at the same cost against a random
+// per-process hash, so response time does not reveal whether an address is
+// registered (before: ~1 ms for unknown vs ~150 ms for known accounts).
+let dummyHash = null;
+export async function equalizeLoginTiming(candidatePassword) {
+  dummyHash ??= bcrypt.hash(randomBytes(18).toString("base64"), 10);
+  await bcrypt.compare(String(candidatePassword ?? ""), await dummyHash);
+  return false;
+}
 
 export default mongoose.model("User", UserSchema);

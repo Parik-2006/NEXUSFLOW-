@@ -508,6 +508,16 @@ function evaluateSprint(tasks, capacity, ctx, aiQualitative) {
     return { error: "No tasks available for sprint planning." };
   }
 
+  // Dependency readiness (same contract as the canonical sprint optimizer in
+  // planningRoutes and taskOptimiser): the knapsack chooses only among tasks
+  // whose known prerequisites are done. This is not a precedence-constrained
+  // knapsack; blocked tasks are reported, never silently selected.
+  const sid = (x) => String(x?._id ?? x);
+  const known = new Set(tasks.map(sid));
+  const doneIds = new Set(tasks.filter((t) => t.status === "done").map(sid));
+  const openPrereqs = (t) => [...new Set((t.dependencies ?? []).map(sid))]
+    .filter((d) => d !== sid(t) && known.has(d) && !doneIds.has(d));
+
   // Normalize tasks for knapsack (same logic as aiOrchestrator.js)
   const normalizedTasks = tasks
     .filter((t) => t.status !== "done")
@@ -525,12 +535,14 @@ function evaluateSprint(tasks, capacity, ctx, aiQualitative) {
         priority: priorityScore,
         value: hasValue ? t.businessValue : (priorityScore > 0 ? priorityScore : Math.max(1, urgency * impact)),
         effort: hasEffort ? t.estimatedHours : Math.min(8, Math.max(1, Math.round(priorityScore / 20) || 3)),
+        blockedBy: openPrereqs(t).length,
       };
     });
+  const readyTasks = normalizedTasks.filter((t) => t.blockedBy === 0);
 
   // Use existing knapsack — authoritative sprint selection
   const { selectedTasks, totalValue, effortUsed, capacityLeft } =
-    knapsackSprint(normalizedTasks, capacity);
+    knapsackSprint(readyTasks, capacity);
 
   // Tasks not selected
   const selectedIds = new Set(selectedTasks.map((t) => t._id?.toString()));
@@ -558,7 +570,9 @@ function evaluateSprint(tasks, capacity, ctx, aiQualitative) {
         title: t.title,
         effort: t.effort,
         value: t.value,
-        reason: `Excluded — would exceed capacity or provide lower marginal value.`,
+        reason: t.blockedBy > 0
+          ? `Excluded — waiting on ${t.blockedBy} unfinished prerequisite task${t.blockedBy === 1 ? "" : "s"}.`
+          : `Excluded — would exceed capacity or provide lower marginal value.`,
       })),
       capacity,
       effortUsed,

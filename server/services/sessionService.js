@@ -160,6 +160,7 @@ export async function revokeWebSession(req, reason = "logout") {
 
 export async function revokeAllWebSessions(userId, reason = "password_reset") {
   const r = await RefreshSession.updateMany({ userId, revokedAt: null }, { $set: { revokedAt: new Date(), revokedReason: reason } });
+  logger.info("security:sessions_revoked", { userId: String(userId), reason, count: r.modifiedCount });
   return r.modifiedCount;
 }
 
