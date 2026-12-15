@@ -12,7 +12,7 @@ const good = () => ({
   JWT_SECRET: crypto.randomBytes(48).toString("base64"), FRONTEND_URL: "https://nexusflow-eta.vercel.app",
   TRUST_PROXY: "1", MONGO_AUTO_INDEX: "false", SCRUM_PRODUCTION_ENABLED: "true",
   GITHUB_TOKEN_ENCRYPTION_KEY: crypto.randomBytes(32).toString("base64"), GITHUB_TOKEN_ENCRYPTION_KEY_ID: "k1",
-  GITHUB_TOKEN_LEGACY_KEY: "synthetic-legacy-key-0123456789abcdef", GOOGLE_CLIENT_ID: "x", GOOGLE_CLIENT_SECRET: "x",
+  GITHUB_TOKEN_LEGACY_KEY: crypto.randomBytes(24).toString("hex"), GOOGLE_CLIENT_ID: "x", GOOGLE_CLIENT_SECRET: "x",
   GOOGLE_REDIRECT_URI: "https://nexusflow-nxeg.onrender.com/api/auth/google/callback",
   GITHUB_CLIENT_ID: "x", GITHUB_CLIENT_SECRET: "x", GITHUB_REDIRECT_URI: "https://nexusflow-nxeg.onrender.com/api/github/auth/callback",
   GEMINI_API_KEY: "x", OPENROUTER_FREE_MODELS: "google/gemma-4-26b-a4b-it:free",
