@@ -73,6 +73,8 @@ keys and blocked outbound network — never your `MONGO_URI`.
 | `npm run test:all` / `npm run verify` | everything above (verify adds the syntax check) |
 | `npm run test:legacy:isolated` | 81 legacy scripts on isolated databases (`--mock-ai`, `--with-server`, `--experimental-methodologies` options in `tests/helpers/runLegacyIsolated.js`) |
 | `npm run bench`, `npm run bench:queries` | synthetic DAA and query-plan benchmarks |
+| `node benchmarks/httpWorkload.js` | synthetic HTTP median/p95 for 100–5,000-task workspaces (in-memory stack, this machine only) |
+| `node scripts/ops/releasePreflight.js [--env-file <file>]` | read-only release preflight (Git ancestry, workflow results, configuration names/formats, methodology gates, CSP, index inventory); deployment guide §6.6 |
 
 | Command (in `client/`) | Scope |
 |---|---|

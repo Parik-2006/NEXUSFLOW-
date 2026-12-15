@@ -172,3 +172,25 @@ Release candidate: `branch5.1` head (application code last changed in `ffd1f32`:
 | — | E-mail password recovery | NOT APPLICABLE (out of scope) | intentionally excluded; honest unavailable state |
 | — | Native Android/iOS | NOT APPLICABLE (out of scope) | — |
 | — | Multi-instance deployment | NOT APPLICABLE (out of scope) | architecture retained |
+
+## Final engineering hardening — independent re-verification (2026-12-15)
+
+Scope: re-verify the `bef1d46` candidate, fix genuine defects only, add the read-only release preflight. No production system was contacted, nothing was deployed, `main` was not changed.
+
+| Area | Result | Evidence |
+|---|---|---|
+| Candidate `bef1d46` workflows | PASS | CI 48592172629, Security 48592172863, Release validation 48592190986 (ledger 58) |
+| Password hashing | PASS (retained) | bcrypt cost 10 ≈ 153 ms/compare (ledger 59); 72-byte policy, hash never returned or logged (existing tests) |
+| Login account enumeration (timing) | **FIXED** | unknown address returned in ≈1 ms vs ≈150 ms; now one equal-cost comparison (`tests/security/release.loginTiming.test.js`, fails on the previous code) |
+| Security events | **FIXED (gaps)** | added `security:login_locked` (HMAC account key), `security:privileged_denied`, `security:sessions_revoked`; stdout only, no persistent growth |
+| DAA references (knapsack/B&B exhaustive, Kahn, waves, DFS 20k chain, BMH Unicode, seeded) | PASS (unchanged) | `tests/unit/phase3.daa.test.js` |
+| Sprint planning respects prerequisites | **FIXED** (Decision Intelligence path) | REST/socket paths already filtered; `decisionEngine.evaluateSprint` did not (`tests/unit/release.finalHardening.test.js`, 200 seeded DAGs) |
+| Performance 100–5,000 tasks | PASS (synthetic) | ≤ 4.2× growth for 5× tasks; 5,000-task p95 ≤ 584 ms (ledger 61); not production performance |
+| Readiness / liveness | PASS | ready 503 while MongoDB is down, 200 after reconnect, independent of AI; live always 200 (`tests/integration/release.readiness.test.js`) |
+| Index inventory | PASS | 45 models, 222 declared indexes, 12 unique, 7 TTL (ledger 62) |
+| Methodology gates under production env | PASS | real registry: Classic/Waterfall/Scrum on, Kanban/Hybrid off |
+| Client trust boundaries (`any`) | PASS | none in `utils/api.ts`, `webSession.ts`, `storage.ts`, `services/socket.ts`, `context/AuthContext.tsx` |
+| Exposed credentials | **OPEN RISK** | rotation procedure written (SECURITY.md); not rotated by operator decision — public-production security not certified |
+| Production operations (backup, migrations, merge, deploy, hosted acceptance) | NOT RUN | await operator authorisation (Checkpoint A) |
+
+Code readiness and public-production readiness are separate: the code candidate is ready once the new commit's CI, Security and Release validation are green; public production additionally needs the authorised operations above and credential rotation.

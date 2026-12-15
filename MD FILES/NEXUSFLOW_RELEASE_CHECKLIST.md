@@ -28,9 +28,11 @@ action. Detailed procedures: `NEXUSFLOW_DEPLOYMENT_AND_MIGRATION_GUIDE.md`.
 - [x] [verified] gitleaks full-history scan clean with the reviewed synthetic-fixture allowlist.
 - [ ] Re-run `npm audit` on release day (new advisories appear continuously — two critical MongoDB driver advisories were published the day before this checklist was written).
 - [ ] Production secrets generated fresh and stored only in Render settings (`JWT_SECRET` ≥ 32 random bytes, `GITHUB_TOKEN_ENCRYPTION_KEY`); none in `EXPO_PUBLIC_*`.
-- [ ] Credentials retained by operator decision (2026-12-10): residual exposure accepted and documented (SECURITY.md); rotation recommended after release.
+- [ ] Credentials retained by operator decision (2026-12-10): **unresolved operational risk** — treat previously shared values as potentially compromised; per-credential rotation procedure in SECURITY.md (8 credentials; the new AES-GCM key is separate). Public-production security is not certified until rotation.
 
 ## 3. Configuration requirements
+
+- [ ] `node scripts/ops/releasePreflight.js --env-file <intended Render values, outside the repo>` (from `server/`): 0 FAIL; every MANUAL VERIFICATION REQUIRED line confirmed in the dashboards (guide §6.6).
 
 - [ ] MongoDB server **≥ 4.4** (MongoDB Node driver 7 minimum) and a replica set.
 - [ ] Render: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `FRONTEND_URL` = exact web origin, `TRUST_PROXY=1`, `SESSION_ALLOWED_ORIGINS` only if more than one web origin, `MONGO_AUTO_INDEX=false` (recommended), health check `/health/ready`.
@@ -38,7 +40,7 @@ action. Detailed procedures: `NEXUSFLOW_DEPLOYMENT_AND_MIGRATION_GUIDE.md`.
 - [ ] Vercel web build: `EXPO_PUBLIC_API_URL` = the web origin (same-origin `/api` rewrite), `EXPO_PUBLIC_SOCKET_URL` = the Render origin; `client/vercel.json` rewrite destination and CSP `connect-src` match the Render host.
 - [ ] Methodology gates (decided 2026-12-10): `SCRUM_PRODUCTION_ENABLED=true` (Classic, Waterfall, Scrum on); `METHODOLOGY_RELEASE_CHANNEL` and `ENABLE_EXPERIMENTAL_METHODOLOGIES` unset (Kanban, Hybrid stay blocked — hard-blocked whenever `NODE_ENV=production`). Exact configuration tested (integration gate test; Scrum suites 14/14 under the release configuration).
 - [ ] AI keys: free-tier only, no billing linked to the provider accounts (operator responsibility; the code refuses non-registry/paid routes). Registry re-verified 2026-12-10: Gemini `gemini-2.5-flash-lite`, Groq `gpt-oss-20b/120b` routable; `gemini-2.5-flash` withdrawn. Optional `OPENROUTER_FREE_MODELS=google/gemma-4-26b-a4b-it:free`.
-- [ ] Google Cloud Console: authorised redirect URI `https://nexusflow-eta.vercel.app/api/auth/google/callback` **added** (currently rejected: redirect_uri_mismatch). Render `GOOGLE_REDIRECT_URI` switched to it **at the frontend release** (guide §6.2).
+- [x] [verified] Google Cloud Console: authorised redirect URI `https://nexusflow-eta.vercel.app/api/auth/google/callback` **added** (accepted by Google's authorisation endpoint, ledger 51). Render `GOOGLE_REDIRECT_URI` switched to it **at the frontend release** (guide §6.2).
 - [ ] GitHub OAuth App callback = `https://nexusflow-nxeg.onrender.com/api/github/auth/callback` (confirm in GitHub settings; not verifiable signed out).
 - [x] E-mail transport: **excluded from this release (operator decision 2026-12-10)**; no e-mail variables on Render; password recovery reports UNAVAILABLE honestly. Not a release blocker.
 - [ ] Local development isolated: `start.bat` uses the local dev database (guide §6.3); nobody runs local tools with `ALLOW_REMOTE_DB_IN_DEV=1` against production.

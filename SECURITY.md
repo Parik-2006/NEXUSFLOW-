@@ -52,6 +52,39 @@ during release work. Recommended order when rotating: database user →
 AES-256-GCM GitHub token migration (deployment guide §6 step 7) stays required
 and is what allows `ENCRYPTION_KEY` to be retired afterwards.
 
+**Status (2026-12-15): unresolved operational risk.** Code readiness does not
+cover it; public-production security is not certified until the operator has
+rotated these credentials. Treat every previously shared value as potentially
+compromised.
+
+### Credential rotation procedure (operator-run; nothing is rotated automatically)
+
+Generate new values on the operator machine, paste them only into the provider
+console and the Render/Vercel dashboards, never into chat, tickets or the
+repository. After each step: Render redeploys/restarts, then check
+`/health/ready` = 200 and the matching smoke check.
+
+| # | Credential | Rotate at | Update | Effect on users | Verify |
+|---|---|---|---|---|---|
+| 1 | MongoDB database user | Atlas → Database Access: create a new user (least privilege: readWrite on `nexusflow`), then delete the old user | Render `MONGO_URI` | none (brief restart) | `/health/ready` 200; old user absent in Atlas |
+| 2 | `JWT_SECRET` | `node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"` | Render | outstanding access JWTs (15 min web, longer native bearer tokens) stop verifying; web users renew silently through the refresh cookie (refresh tokens are random values stored as hashes, not JWTs); native users sign in again | sign in, reload, log out on the web app |
+| 3 | Google OAuth client secret | Google Cloud Console → Credentials → web client → add secret, then disable the old one | Render `GOOGLE_CLIENT_SECRET` | none | Google sign-in on the web app |
+| 4 | GitHub OAuth client secret | GitHub → Developer settings → OAuth Apps → Generate a new client secret, then delete the old one | Render `GITHUB_CLIENT_SECRET` | none; stored user tokens stay valid | connect a test repository |
+| 5 | Gemini API key | Google AI Studio → API keys: create, then delete the old key (keep the project without billing) | Render `GEMINI_API_KEY` | none | AI notice shows an answer or an honest unavailable reason |
+| 6 | Groq API key | Groq console → API Keys: create, then revoke the old key | Render `GROQ_API_KEY` | none | as above |
+| 7 | OpenRouter API key | OpenRouter → Keys: create (no credits), then delete the old key | Render `OPENROUTER_API_KEY` | none | as above (rate limits may still apply) |
+| 8 | Legacy `ENCRYPTION_KEY` / `GITHUB_TOKEN_LEGACY_KEY` (AES-CBC) | not rotated — **retired**: after the AES-GCM migration reports 0 legacy credentials (runbook step 9; production had 0 GitHub credentials on 2026-12-10), remove both variables from Render | Render | none once 0 legacy records remain; earlier removal marks legacy tokens "reconnect required" | `phase4GitHubTokenMigration.js` preview → 0 legacy |
+
+`GITHUB_TOKEN_ENCRYPTION_KEY` (AES-256-GCM) is **not** one of the exposed
+credentials: it is newly generated for this release, exists only in Render and
+the operator's secure copy, and must not be reused from any older value. Its
+own later rotation is non-destructive: set the new key and id, move the old one
+to `GITHUB_TOKEN_PREVIOUS_KEYS` (`id:key`, decrypt-only), and keep it there
+for as long as any stored token carries its key id (a token is re-encrypted
+under the active key only when its owner reconnects GitHub; this release has
+no bulk re-encryption tool for GCM-to-GCM rotation). Never delete a key that
+still decrypts stored tokens.
+
 ### AI data handling
 
 Only zero-priced models are routable (`server/services/ai/modelRegistry.js`,

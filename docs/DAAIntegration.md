@@ -64,9 +64,32 @@ output can only become data through validated schemas.
 Full results: `server/benchmarks/results/`. These are synthetic measurements on
 one machine, not production latency.
 
+**HTTP workload (2026-12-15, first measurement of this kind; `node benchmarks/httpWorkload.js`)** —
+real Express app + in-memory replica set on one Windows laptop, one workspace per
+size, seeded DAG (≈1.5 prerequisites per task), 20 measured requests each.
+Median / p95 in ms:
+
+| Endpoint | 100 tasks | 500 | 1,000 | 5,000 | 1k→5k |
+|---|---|---|---|---|---|
+| GET tasks | 34 / 66 | 66 / 99 | 87 / 143 | 254 / 417 | 2.9× |
+| GET dependency-graph | 35 / 54 | 78 / 120 | 127 / 209 | 374 / 502 | 3.0× |
+| GET execution-order | 31 / 50 | 72 / 95 | 97 / 174 | 294 / 381 | 3.0× |
+| GET tasks/analytics | 35 / 50 | 77 / 132 | 100 / 158 | 415 / 550 | 4.2× |
+| POST sprint-optimize (80 h) | 38 / 54 | 63 / 93 | 133 / 208 | 439 / 584 | 3.3× |
+| GET dashboard/summary ¹ | 41 / 75 | 62 / 82 | 78 / 146 | 179 / 218 | 2.3× |
+
+In-process at 5,000 tasks: priority ranking 321 ms (4.4× the 1,000-task time),
+Horspool over all titles 1.5 ms, graph reconcile 320 ms when counts are current
+(6.5×) and 4.8 s for the one-time full backfill that rewrites every task's counts
+(≈1 ms per changed document; DB-bound, not an algorithmic bottleneck). Process
+RSS 167 → 310 MB. Every endpoint grows at most linearly (≤ 4.2× for 5× tasks), so
+no code change was made for performance. ¹ The dashboard is per user, and the
+benchmark user owns every earlier workspace too, so the 5,000 column covers
+≈ 6,600 tasks. Results: `server/benchmarks/results/release-http-workload.json`.
+
 ## 5. Practical limitations
 
-- Knapsack is not precedence-constrained (readiness filter only).
+- Knapsack is not precedence-constrained (readiness filter only). The readiness filter (a task is a candidate only when every known prerequisite is done; references to archived/foreign tasks and self-references do not block) is applied by every sprint-selection path: REST `sprint-optimize`, socket `recommend` (`computeRecommendation`) and — since 2026-12-15 — the Decision Intelligence `sprint` decision (`decisionEngine.evaluateSprint`), which previously let a task be selected before its unfinished prerequisite (regression: `tests/unit/release.finalHardening.test.js`, 200 seeded DAGs). Blocked tasks are listed as rejected with the reason "waiting on N unfinished prerequisite tasks". The Hackathon roadmap slicer (`projectGuidanceEngine.sliceHackathonRoadmap`) plans generated guidance items that carry no dependency data; it is outside this contract and unchanged.
 - Assignment fairness cap is opt-in; tasks without estimates use a disclosed assumption.
 - Derived graph counts (`dependencyCount`, `dependentCount`, `priorityScore`) are recomputed after each mutation under a per-workspace **MongoDB lease with fencing** (`services/graphReconciler.js`, collection `coord_graph_state`: `revision`, `reconciledRevision`, lease token/expiry). Every mutation bumps `revision`; the lease holder recomputes until `reconciledRevision` catches up; a stale holder's writes are rejected by the fence. A periodic sweep (`GRAPH_RECONCILE_INTERVAL_MS`, default 60 s) re-marks workspaces whose tasks changed (`updatedAt`) — covering a crash between a mutation and its recompute — and takes over abandoned leases after `GRAPH_LEASE_MS`. **Guarantee: bounded eventual consistency** (≈ one interval + one lease after the last mutation), verified with two real server processes (`tests/distributed`). `GET /api/teams/:teamId/dependency-graph` reports `graphConsistency` (`{ consistent: true|false|null, revision, reconciledRevision, reconciledAt }`; `null` when the database is unavailable).
 - Re-running the backfill / a recompute on an unchanged graph writes nothing (Phase 5.1), so it never re-triggers the sweep.

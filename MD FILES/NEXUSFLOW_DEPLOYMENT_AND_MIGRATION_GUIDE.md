@@ -194,7 +194,7 @@ Facts checked read-only on 2026-12-10: production database = Atlas `nexusflow` (
 
 | # | Step | Command / action | Gate |
 |---|---|---|---|
-| 0 | Prerequisites | Render variables (§6.5); Google Vercel callback **registered (verified 2026-12-10)**; **automatic deployment controlled** (§6.5): Vercel production must not build `main` on push until step 13; Render auto-deploy noted (if on, the merge in step 6 *is* the backend deploy) | operator |
+| 0 | Prerequisites | `node scripts/ops/releasePreflight.js --env-file <intended Render values, outside the repo>` → 0 FAIL (§6.6); Render variables (§6.5); Google Vercel callback **registered (verified 2026-12-10)**; **automatic deployment controlled** (§6.5): Vercel production must not build `main` on push until step 13; Render auto-deploy noted (if on, the merge in step 6 *is* the backend deploy) | operator |
 | 1 | Write pause | maintenance notice; Render service suspended (or scaled to 0) so the dump is consistent | operator |
 | 2 | Backup | `BACKUP_SOURCE_URI=… node scripts/ops/backupDatabase.js --out <outside repo>` → manifest `consistent: true` | must pass |
 | 3 | Restore check | `node scripts/devLocalDb.js`; `node scripts/ops/restoreVerify.js --backup <dir>` → all PASS, then drop `nexusflow_restore_check` | must pass, else STOP |
@@ -250,6 +250,21 @@ Later (not in this release): index `--apply-drop`, removal of `GITHUB_TOKEN_LEGA
 
 **Users after cutover.** The old build kept a JWT in browser storage; the new build purges it and uses the HttpOnly refresh cookie, so every existing web user signs in once more.
 
+### 6.6 Release preflight (read-only, added 2026-12-15)
+
+`server/scripts/ops/releasePreflight.js` collects every check that can be made without a dashboard and labels the rest **MANUAL VERIFICATION REQUIRED**. It never deploys, migrates, writes to a database, changes Git refs or prints a secret value (names, byte lengths, format verdicts and masked hosts only). Exit 1 if any check FAILs.
+
+| Option | Effect |
+|---|---|
+| (none) | repository/branch/candidate SHA, `origin/main` fast-forward ancestry (live `git ls-remote`, cached refs if offline), preservation branch, CI / Security / Release validation conclusions for the candidate (public GitHub API, no token), Node engines, methodology gates evaluated by the real registry under `NODE_ENV=production` + `SCRUM_PRODUCTION_ENABLED=true`, local launcher resolves to a local database, `client/vercel.json` rewrite / SPA fallback / CSP, no secret-like `EXPO_PUBLIC_*` names, declared index inventory |
+| `--env-file <file>` | validates an operator-prepared dotenv file with the **intended** Render values: required names, `NODE_ENV`, `SCRUM_PRODUCTION_ENABLED`, channel, `MONGO_AUTO_INDEX=false`, `TRUST_PROXY=1`, exact `FRONTEND_URL`, `JWT_SECRET` ≥ 32 bytes, AES-GCM key decodes to 32 bytes and differs from the legacy key, key id format, OAuth callbacks for the stage, `:free` OpenRouter ids, e-mail / local-dev / experimental variables unset, remote `MONGO_URI` naming database `nexusflow`. A file is not proof of the dashboard: "Render variables match --env-file" stays MANUAL |
+| `--stage post-cutover` | expects the Vercel Google callback (runbook step 12) |
+| `--backup-dir <dir>` | backup outside the repository and manifest `consistent: true` |
+| `--production-db-read` | only with `PREFLIGHT_ALLOW_PRODUCTION_READ=1` and `PREFLIGHT_MONGO_URI` (remote, database `nexusflow`): server version, replica set, collection/document counts, GitHub credential counts, Phase 5 index plan (read-only). `autoIndex`/`autoCreate` forced off; a test snapshots every collection, option, index and count before/after and finds no change |
+| `--offline`, `--json` | skip network checks; machine-readable output |
+
+First run on `bef1d46` (2026-12-15): CI 48592172629, Security 48592172863, Release validation 48592190986 — success; 45 models, 222 declared indexes (12 unique, 7 TTL); Classic/Waterfall/Scrum enabled, Kanban/Hybrid disabled.
+
 ## 7. Render (backend) preparation — no live change made
 
 - Root directory `server`; build `npm ci`; start `node index.js`; Node 24.x (from `engines`, or set `NODE_VERSION`).
@@ -287,7 +302,7 @@ Later (not in this release): index `--apply-drop`, removal of `GITHUB_TOKEN_LEGA
 
 ## 10. Monitoring
 
-Watch `/health`, Render logs for `db:disconnected`, `ai:coordination_unavailable`, `http:error_sanitized`, `http:unsafe_input`, rate-limit 429 rates, Atlas index build and replication metrics.
+Watch `/health`, Render logs for `db:disconnected`, security events (`security:login_locked`, `security:privileged_denied`, `security:sessions_revoked`, `security:ownership_transferred`, `security:member_role_changed`, `security:member_removed`, `session:refresh_replay`, `session:csrf_rejected` — stdout only, no database growth; account keys are HMACs, never addresses), `ai:coordination_unavailable`, `http:error_sanitized`, `http:unsafe_input`, rate-limit 429 rates, Atlas index build and replication metrics.
 
 ## 11. Rollback
 
