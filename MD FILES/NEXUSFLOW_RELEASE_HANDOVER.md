@@ -56,7 +56,7 @@ Database changes are additive and no GitHub credential was converted, so the old
 
 | Area | Result | How |
 |---|---|---|
-| Google sign-in → dashboard | **pass** | operator, real Google account, hosted browser |
+| Google sign-in → dashboard | **pass** (confirmed again by the operator on `07bcd7b`, ledger 80) | operator, real Google account, hosted browser |
 | Google session: reload, sign-out | **not yet reported** by the operator for a Google account | the same session mechanism passed in the hosted browser with an e-mail account (row below) |
 | E-mail login, reload, logout, signed out after reload | pass | Chrome (Playwright) on production, synthetic account |
 | Signup, CSRF, 401 without token, refresh-cookie flags | pass | hosted API checks |
@@ -64,7 +64,8 @@ Database changes are additive and no GitHub credential was converted, so the old
 | DAA dependency graph | pass (`graphConsistency.consistent`) | hosted API checks |
 | Socket.IO | pass; foreign origin refused | hosted |
 | Free-tier AI | pass: Gemini `gemini-2.5-flash-lite` | one hosted request |
-| GitHub connect | start redirect verified; **interactive connect not yet reported** | operator |
+| GitHub integration (server side) | pass: configuration valid; authorize redirect with state, `redirect_uri` = Render callback, scope `repo read:user`; 401 without token; forged state 400; unconnected account reports `connected:false` | hosted API checks (ledger 80) |
+| GitHub connect (interactive) | **not yet reported** by the operator | operator, own GitHub account |
 | Password recovery | reported unavailable (no e-mail transport, by design) | hosted |
 | Security headers / CSP | pass, 0 violations | hosted browser |
 
