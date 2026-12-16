@@ -31,7 +31,7 @@ const GOOGLE_ERRORS: Record<string, string> = {
 };
 
 export default function Login() {
-  const { signIn, startGoogleSignIn } = useAuth();
+  const { signIn, startGoogleSignIn, authError, clearAuthError } = useAuth();
   const router = useRouter();
   // Responsive brand-mark size: compact on phones, larger on desktop.
   const { width: winWidth } = useWindowDimensions();
@@ -56,6 +56,15 @@ export default function Login() {
       window.history.replaceState({}, "", window.location.pathname);
     }
   }, [toast]);
+
+  // A Google code exchange that failed during app initialisation (web).
+  useEffect(() => {
+    if (!authError) return;
+    const msg = GOOGLE_ERRORS[authError] ?? "Google sign-in could not be completed. Please try again.";
+    setErrorMsg(msg);
+    toast(msg, "error");
+    clearAuthError();
+  }, [authError, clearAuthError, toast]);
 
   const onSubmit = async () => {
     if (!email.trim()) {

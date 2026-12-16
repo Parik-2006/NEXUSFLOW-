@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
+import { takeWebAuthCode } from "../utils/webOAuthCode";
 import { Platform } from "react-native";
 import { getItem, setItem, deleteItem } from "../utils/storage";
 import { API_BASE_URL } from "../utils/api";
@@ -45,6 +46,11 @@ export type AuthState = {
   startGoogleSignIn: (redirectPath?: string) => Promise<void>;
   /** Completes Google sign-in by exchanging the one-time code (never a JWT in the URL). */
   completeGoogleSignIn: (code: string) => Promise<string>;
+  /** Web: where to go after a Google sign-in completed during initialisation (validated relative path). */
+  postLoginPath: string | null;
+  /** Web: error code of a Google sign-in that failed during initialisation (shown by the login screen). */
+  authError: string | null;
+  clearAuthError: () => void;
   forgotPassword: (email: string) => Promise<void>;
   resetPassword: (token: string, password: string, confirmPassword: string) => Promise<void>;
 };
@@ -55,12 +61,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [postLoginPath, setPostLoginPath] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const clearAuthError = useCallback(() => setAuthError(null), []);
+  // Initialisation runs once per page load (also under a double-invoked effect).
+  const initRef = useRef<Promise<void> | null>(null);
 
   // Restore authenticated session on app launch / page reload
   const restoreSession = useCallback(async () => {
     try {
       if (IS_WEB) {
         purgeLegacyWebCredentials(); // earlier versions kept a 7-day JWT in localStorage
+        // Google sign-in landing (/?auth_code=…): redeem the one-time code HERE,
+        // while `loading` is still true, so no route guard can navigate away
+        // before the session exists (2026-12-16 production fix).
+        const code = typeof window !== "undefined" ? takeWebAuthCode(window.location, window.history) : null;
+        if (code) {
+          try {
+            const next = await completeGoogleSignIn(code);
+            setPostLoginPath(next && next !== "/" ? next : null);
+          } catch {
+            setAuthError("exchange_failed");
+          }
+          return;
+        }
         const session = await refreshWebSession();
         if (session) {
           setToken(session.token);
@@ -92,7 +116,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    restoreSession();
+    initRef.current ??= restoreSession();
   }, [restoreSession]);
 
   // Phase 5.1 (web): renew the short-lived access token at ~60 % of its lifetime
@@ -276,7 +300,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ token, user, loading, signIn, signUp, signOut, updateProfile, refreshProfile, startGoogleSignIn, completeGoogleSignIn, forgotPassword, resetPassword }}>
+    <AuthContext.Provider value={{ token, user, loading, signIn, signUp, signOut, updateProfile, refreshProfile, startGoogleSignIn, completeGoogleSignIn, postLoginPath, authError, clearAuthError, forgotPassword, resetPassword }}>
       {children}
     </AuthContext.Provider>
   );
