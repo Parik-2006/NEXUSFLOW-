@@ -1,10 +1,12 @@
 /**
- * NexusFlowLogo — the official NEXUSFLOW brand mark (icon + wordmark).
+ * NexusFlowLogo — the official NEXUSFLOW brand marks (icon + wordmark).
  *
- * Source asset: assets/branding/nexusflow-logo.png (1254×1254, transparent).
- * Rendered asset: assets/branding/nexusflow-logo-512.png (optimized derivative).
+ * Two variants (branding update 2026-12-16), one place for asset references:
+ *  - "primary": landing / login only  (source: assets/branding/nexusflow-logo-primary.webp, 2048×2048)
+ *  - "app":     every other screen    (source: assets/branding/nexusflow-logo-app.webp, 2048×2048)
+ * Rendered assets are 512×512 derivatives (resize only: same artwork, alpha kept).
  *
- * - Square, transparent PNG → fixed 1:1 box + resizeMode "contain": never
+ * - Square, transparent image → fixed 1:1 box + resizeMode "contain": never
  *   distorted or cropped, no background, no layout shift (size is reserved).
  * - The wordmark is part of the image, so screens should not repeat a
  *   "NexusFlow" text title next to it.
@@ -12,21 +14,28 @@
 import React from "react";
 import { Image, StyleSheet, View, ViewStyle } from "react-native";
 
-const LOGO = require("../../assets/branding/nexusflow-logo-512.png");
+export const LOGO_ASSETS = {
+  primary: require("../../assets/branding/nexusflow-logo-primary-512.webp"),
+  app: require("../../assets/branding/nexusflow-logo-app-512.webp"),
+} as const;
+
+export type LogoVariant = keyof typeof LOGO_ASSETS;
 
 type Props = {
   /** Rendered width/height in px (the logo is square). */
   size?: number;
   style?: ViewStyle;
+  /** "primary" on the landing / login screen only; "app" everywhere else. */
+  variant?: LogoVariant;
   /** Accessible name; the image contains the "NEXUSFLOW" wordmark. */
   accessibilityLabel?: string;
 };
 
-export default function NexusFlowLogo({ size = 120, style, accessibilityLabel = "NexusFlow logo" }: Props) {
+export default function NexusFlowLogo({ size = 120, style, variant = "app", accessibilityLabel = "NexusFlow logo" }: Props) {
   return (
     <View style={[{ width: size, height: size }, style]}>
       <Image
-        source={LOGO}
+        source={LOGO_ASSETS[variant]}
         style={styles.image}
         resizeMode="contain"
         accessible

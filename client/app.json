@@ -16,7 +16,8 @@
       "typedRoutes": true
     },
     "web": {
-      "output": "single"
+      "output": "single",
+      "favicon": "./assets/branding/nexusflow-favicon.png"
     }
   }
 }
