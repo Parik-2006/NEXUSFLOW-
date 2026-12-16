@@ -1,4 +1,4 @@
-<p align="center"><img src="client/assets/branding/nexusflow-logo-512.png" width="160" alt="NEXUSFLOW logo"></p>
+<p align="center"><img src="client/assets/branding/nexusflow-logo-app-512.webp" width="160" alt="NEXUSFLOW logo"></p>
 
 # 🚀 NexusFlow – AI Powered Agile Project Management System
 
@@ -65,7 +65,7 @@ Formulas, complexity, guarantees and benchmarks: [`docs/DAAIntegration.md`](docs
 |---|---|
 | Classic | Available |
 | Waterfall | Available (phase gates, artifact approval, plan lifecycle) |
-| Scrum | Available; production requires `SCRUM_PRODUCTION_ENABLED=true` |
+| Scrum | Available (enabled in production with `SCRUM_PRODUCTION_ENABLED=true`) |
 | Kanban | Feature-gated (development channel only) |
 | Hybrid | Experimental, hidden in production |
 
@@ -85,7 +85,7 @@ Formulas, complexity, guarantees and benchmarks: [`docs/DAAIntegration.md`](docs
 ### 👥 Team & Collaboration
 - Google OAuth authentication
 - Email/password authentication
-- Forgot-password flow
+- Forgot-password flow (needs an e-mail transport; not configured in the free-tier production deployment)
 - Team invitations
 - Role-based team management
 - Verified member skills
@@ -97,6 +97,7 @@ Formulas, complexity, guarantees and benchmarks: [`docs/DAAIntegration.md`](docs
 
 ### 📋 Project Management
 - Workspace creation and management
+- Interactive step-by-step tutorials for Classic, Waterfall and Scrum workspaces (opened after project creation, reopen with **Guide**)
 - Task creation and tracking
 - Task priority scoring
 - Sprint planning
@@ -138,6 +139,8 @@ See [`RUN.md`](RUN.md). In short: `cd server && npm ci && npm run verify` and `c
 
 | Document | Content |
 |---|---|
+| [`MD FILES/NEXUSFLOW_RELEASE_HANDOVER.md`](MD%20FILES/NEXUSFLOW_RELEASE_HANDOVER.md) | **Final release status**: production commit, deployment, migrations, acceptance, open risks, repository layout |
+| [`MD FILES/NEXUSFLOW_PHASE_5_1_VERIFICATION_LEDGER.md`](MD%20FILES/NEXUSFLOW_PHASE_5_1_VERIFICATION_LEDGER.md) | Every verification command, commit and result |
 | [`docs/Architecture.md`](docs/Architecture.md) | Current architecture, modules, distributed coordination |
 | [`docs/DAAIntegration.md`](docs/DAAIntegration.md) | DAA formulas, complexity, guarantees, benchmarks |
 | [`SECURITY.md`](SECURITY.md) | Security controls, vulnerability status, reporting |
@@ -147,13 +150,24 @@ See [`RUN.md`](RUN.md). In short: `cd server && npm ci && npm run verify` and `c
 | [`MD FILES/NEXUSFLOW_FINAL_ENGINEERING_AUDIT.md`](MD%20FILES/NEXUSFLOW_FINAL_ENGINEERING_AUDIT.md) | Phase 5 feature status and D-1…D-36 baseline |
 | [`MD FILES/README.md`](MD%20FILES/README.md) | Index of current documents; historical material in `MD FILES/archive/` |
 
-# ⚠️ Deployment Status & Limitations
+# 🚀 Deployment Status & Limitations
 
-- Suitable for academic demonstration, local development and internal testing; **not yet declared public-production ready** (live AI/OAuth/SMTP smoke tests, native-device sign-in and production migrations are pending operator action).
-- AI features depend on free-tier provider availability; deterministic features never do.
-- `npm audit` (2026-12-09): 0 vulnerabilities in the client and in server production dependencies (Expo SDK 58, Mongoose 9 / MongoDB driver 7). The server's dev-only test harness (`mongodb-memory-server`) still reports 3.
-- Web sign-in uses an HttpOnly refresh cookie through a same-origin `/api` proxy (`client/vercel.json`); this has been verified locally only, not on a live deployment.
-- Kanban is experimental and Hybrid is backend-only; both stay disabled in production. Scrum is gated by `SCRUM_PRODUCTION_ENABLED`.
+- **Live:** frontend on Vercel (`nexusflow-eta.vercel.app`, `/api` proxied to the backend), backend on a single Render instance, database on MongoDB Atlas, all on free tiers. Phase 5.1 functional production acceptance is complete (Google and e-mail sign-in, GitHub connection, Classic / Waterfall / Scrum, DAA planning, real-time collaboration, free-tier AI).
+- **Open security items** (see [`SECURITY.md`](SECURITY.md)): previously shared credentials have not yet been rotated, and the application's database user has broader privileges than it needs. Public-production security is therefore **not certified** until both are resolved.
+- AI features depend on free-tier provider availability; deterministic features never do. No paid AI is ever called.
+- The free Render instance sleeps when idle, so the first request after a pause is slow.
+- Password recovery by e-mail is unavailable (no e-mail transport). Native Android/iOS Google sign-in has not been verified on devices.
+- Kanban and Hybrid stay disabled in production.
+
+# 🌿 Repository Layout
+
+| Branch | Content |
+|---|---|
+| `main` | Final production code (deployed automatically by Vercel and Render) |
+| `version4.0` | Identical to `main` (final release line) |
+| `version3.0`, `version2.0` | Earlier releases, unchanged |
+
+Earlier working branches were retired after a verified backup; their tips are preserved as `archive/*` tags. Release tags: `phase5.1-final-07bcd7b` (Phase 5.1 freeze) and `rv-*` (release-validation runs).
 
 # 📜 License
 

@@ -36,3 +36,6 @@ Thumbs.db
 
 # Local development database (server/scripts/devLocalDb.js)
 server/.local-db/
+
+# Local Claude Code agent settings (per machine)
+.claude/settings.local.json

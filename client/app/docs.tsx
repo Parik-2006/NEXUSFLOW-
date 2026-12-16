@@ -587,7 +587,7 @@ function MethodologiesSection({ initialGuide }: { initialGuide?: string }) {
             </View>
           </Card>
 
-          {/* Section C: Interactive Tab Inspector (All 7 Workspace Tabs) */}
+          {/* Section C: Interactive Tab Inspector (All 8 Workspace Tabs) */}
           <Card style={{ gap: spacing.md }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <Ionicons name="layers-outline" size={20} color={colors.primary} />

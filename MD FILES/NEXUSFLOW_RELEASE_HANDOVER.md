@@ -4,12 +4,12 @@
 
 | Item | Value |
 |---|---|
-| Production code | `main` = **`07bcd7b`** |
+| Production code | `main` (= `version4.0`): Phase 5.1 release `07bcd7b` plus the post-acceptance updates below |
 | Freeze tag | **`phase5.1-final-07bcd7b`** → `07bcd7b`. The earlier tag `phase5.1-final` (→ `142b285`, before both authentication fixes) is superseded. It was left in place, not moved, because moving a published tag would need a force-push |
-| `branch5.1` | `07bcd7b` + documentation-only commits (ledger, this report). Not merged to `main`, to avoid production redeploys for documentation |
-| Pre-release `main` | `69a5f9a`, kept as `preserve/main-before-release` |
-| Other branches | unchanged (branch1–5, version1.0–4.0, sparkling-felidae); no force-push at any point |
-| Backup | `C:\Users\DELL\NexusFlowBackups\2026-12-16\nexusflow-2026-12-15T19-40-27-924Z` (outside the repository; keep) |
+| Branches | `main`, `version4.0` (identical to `main`), `version3.0` and `version2.0` (unchanged). Every other branch was retired after a verified backup (see *Repository cleanup*); no force-push at any point |
+| Pre-release `main` | `69a5f9a`, tag `archive/preserve/main-before-release` |
+| Database backup | `C:\Users\DELL\NexusFlowBackups\2026-12-16\nexusflow-2026-12-15T19-40-27-924Z` (outside the repository; keep) |
+| Git backup | `C:\Users\DELL\NexusFlowBackups\2026-12-16\git\nexusflow-all-refs-2026-12-16.bundle` (every branch, tag, remote ref and the stash before cleanup; SHA-256 alongside) |
 
 ### Releases during cutover
 
@@ -34,7 +34,7 @@
 
 | Platform | Previous production | Identifier |
 |---|---|---|
-| Git | `69a5f9a` | `preserve/main-before-release` |
+| Git | `69a5f9a` | tag `archive/preserve/main-before-release` |
 | Render | build of `69a5f9a` | deploy ID **not recorded** (no Render access from the release session): Render → Events |
 | Vercel | bundle `entry-036250f8…` | deployment ID **not recorded** (connector refused for the `parikshith18` scope): Vercel → Deployments |
 
@@ -95,6 +95,21 @@ Database changes are additive and no GitHub credential was converted, so the old
 2. Assign owners to the 5 owner-less teams (human decision only).
 3. Keep or remove the synthetic accounts `release-acceptance-mxpm7tv3@example.org` and `release-acceptance-mxpm92f3@example.org` (3 workspaces, 2 tasks, 1 AI conversation). Nothing was deleted without approval.
 4. Rotate the credentials and reduce the database user to `readWrite@nexusflow`.
+
+## Post-acceptance updates (on `main`)
+
+| Commit | Change | CI | Security | Release validation |
+|---|---|---|---|---|
+| `8d696b9` | branding: new logos and favicon | 49727969262 ✓ | 49727969278 ✓ | 49727976819 ✓ |
+| `872203f` | login logo alignment; Classic / Waterfall / Scrum tutorials restored (auto-open once after creation, header Guide button) | 49733063931 ✓ | 49733063950 ✓ | 49733075154 ✓ |
+| final cleanup | Waterfall guide "8 tabs"; 12 unreferenced workspace components removed; docs consolidated | ledger 84 | | |
+
+## Repository cleanup (2026-12-16)
+
+1. Full backup first: `git bundle create --all`, `git bundle verify` OK, mirror-restored into a scratch clone (53 refs, `fsck` 0 errors). Ref list before cleanup saved next to the bundle.
+2. Every retired branch tip kept as an annotated tag `archive/<branch>` (only `sparkling-felidae` had a commit not already in `main`; the local stash is tagged `archive/stash-version3.0-wip`).
+3. Retained branches: `main`, `version4.0` (fast-forwarded to `main`, identical SHA), `version3.0` and `version2.0` (unchanged).
+4. Release tags kept: `phase5.1-final`, `phase5.1-final-07bcd7b`, `v3.0-pre-integration`, all `rv-*`.
 
 ## Closure
 
