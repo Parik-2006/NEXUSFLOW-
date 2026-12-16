@@ -57,6 +57,30 @@ cover it; public-production security is not certified until the operator has
 rotated these credentials. Treat every previously shared value as potentially
 compromised.
 
+**Status at release (2026-12-16): still open.** Production went live on
+`b05c9c7` with these credentials retained by explicit operator decision.
+Exposure has not been reduced. Only the GitHub token storage changed: the new
+AES-256-GCM key is in place and no legacy-encrypted token exists, because the
+collections were empty.
+
+### Excessive database privileges (found 2026-12-16, separate risk)
+
+The MongoDB user in the production `MONGO_URI` (the same value as the local
+`server/.env`) authenticates with the built-in role **`atlasAdmin`**
+(`connectionStatus`, read-only check during the release). That is
+cluster-administrator scope: it can manage every database on the cluster,
+users and indexes. The application needs only `readWrite` on `nexusflow` (plus
+`listIndexes` / `createIndex`, which `readWrite` includes). Combined with the
+retained, possibly exposed credentials above, a leaked URI grants full control
+of the cluster rather than of one database.
+
+Remedy (operator, free tier, no code change): Atlas → Database Access → add a
+new user with `readWrite@nexusflow` only → set it in Render `MONGO_URI` →
+restart → `/health/ready` 200 → delete or downgrade the old user (procedure
+row 1 below). Keep an administrator user for migrations and backups, outside
+the application environment. Not done in this release: the operator retained
+the existing credentials.
+
 ### Credential rotation procedure (operator-run; nothing is rotated automatically)
 
 Generate new values on the operator machine, paste them only into the provider
