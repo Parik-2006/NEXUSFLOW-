@@ -57,7 +57,7 @@ Database changes are additive and no GitHub credential was converted, so the old
 | Area | Result | How |
 |---|---|---|
 | Google sign-in → dashboard | **pass** (confirmed again by the operator on `07bcd7b`, ledger 80) | operator, real Google account, hosted browser |
-| Google session: reload, sign-out | **not yet reported** by the operator for a Google account | the same session mechanism passed in the hosted browser with an e-mail account (row below) |
+| Google session: reload, sign-out | **pass** | operator, hosted browser (ledger 81) |
 | E-mail login, reload, logout, signed out after reload | pass | Chrome (Playwright) on production, synthetic account |
 | Signup, CSRF, 401 without token, refresh-cookie flags | pass | hosted API checks |
 | Classic / Waterfall / Scrum; Kanban / Hybrid blocked | pass / pass (403 `METHODOLOGY_UNAVAILABLE`) | hosted API checks |
@@ -65,7 +65,7 @@ Database changes are additive and no GitHub credential was converted, so the old
 | Socket.IO | pass; foreign origin refused | hosted |
 | Free-tier AI | pass: Gemini `gemini-2.5-flash-lite` | one hosted request |
 | GitHub integration (server side) | pass: configuration valid; authorize redirect with state, `redirect_uri` = Render callback, scope `repo read:user`; 401 without token; forged state 400; unconnected account reports `connected:false` | hosted API checks (ledger 80) |
-| GitHub connect (interactive) | **not yet reported** by the operator | operator, own GitHub account |
+| GitHub connect (interactive) | **pass** | operator, own GitHub account (ledger 81) |
 | Password recovery | reported unavailable (no e-mail transport, by design) | hosted |
 | Security headers / CSP | pass, 0 violations | hosted browser |
 
@@ -91,10 +91,11 @@ Database changes are additive and no GitHub credential was converted, so the old
 
 ## Operator follow-ups
 
-1. Report the Google-account reload / sign-out result and one GitHub connect.
-2. Record the previous Render deploy and Vercel deployment IDs for rollback.
-3. Assign owners to the 5 owner-less teams (human decision only).
-4. Keep or remove the synthetic accounts `release-acceptance-mxpm7tv3@example.org` and `release-acceptance-mxpm92f3@example.org` (3 workspaces, 2 tasks, 1 AI conversation). Nothing was deleted without approval.
-5. Rotate the credentials and reduce the database user to `readWrite@nexusflow`.
+1. Record the previous Render deploy and Vercel deployment IDs for rollback.
+2. Assign owners to the 5 owner-less teams (human decision only).
+3. Keep or remove the synthetic accounts `release-acceptance-mxpm7tv3@example.org` and `release-acceptance-mxpm92f3@example.org` (3 workspaces, 2 tasks, 1 AI conversation). Nothing was deleted without approval.
+4. Rotate the credentials and reduce the database user to `readWrite@nexusflow`.
 
-Phase 5.1 is frozen. No Phase 6 work has started.
+## Closure
+
+**Phase 5.1 functional production acceptance is complete** (ledger 81): every interactive check passed in the hosted browser (Google sign-in, Google session after reload, Google logout, GitHub connection). The application is frozen at `07bcd7b` (`phase5.1-final-07bcd7b`). The security risks and operator follow-ups above remain **open**; they are not resolved by this acceptance. Phase 5.1 is concluded. No Phase 6 work has started.
