@@ -47,6 +47,9 @@ export default function WaterfallGuideModal({
 
   const activeTabGuide =
     WATERFALL_TAB_GUIDES.find((t) => t.tabKey === selectedTabKey) || WATERFALL_TAB_GUIDES[0];
+  const tabIndex = Math.max(0, WATERFALL_TAB_GUIDES.indexOf(activeTabGuide));
+  const tabCount = WATERFALL_TAB_GUIDES.length;
+  const goTab = (i: number) => setSelectedTabKey(WATERFALL_TAB_GUIDES[Math.min(tabCount - 1, Math.max(0, i))].tabKey);
 
   const handleJumpToTab = (navKey: string) => {
     onClose();
@@ -338,9 +341,39 @@ export default function WaterfallGuideModal({
               <Ionicons name="book-outline" size={16} color={colors.primary} />
               <Text style={s.fullDocsBtnTxt}>Open Full Documentation</Text>
             </Pressable>
-            <Pressable onPress={onClose} style={s.doneBtn}>
-              <Text style={s.doneBtnTxt}>Got it, Close Guide</Text>
-            </Pressable>
+            {viewMode === "tabs" && (
+              <View style={s.stepNav}>
+                <Pressable
+                  onPress={() => goTab(tabIndex - 1)}
+                  disabled={tabIndex === 0}
+                  style={[s.navBtn, tabIndex === 0 && s.navBtnOff]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Previous tab"
+                >
+                  <Ionicons name="chevron-back" size={14} color={colors.text} />
+                  <Text style={s.navBtnTxt}>Previous</Text>
+                </Pressable>
+                <Text style={s.progressTxt}>Tab {tabIndex + 1} of {tabCount}</Text>
+                <Pressable
+                  onPress={() => goTab(tabIndex + 1)}
+                  disabled={tabIndex === tabCount - 1}
+                  style={[s.navBtn, tabIndex === tabCount - 1 && s.navBtnOff]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Next tab"
+                >
+                  <Text style={s.navBtnTxt}>Next</Text>
+                  <Ionicons name="chevron-forward" size={14} color={colors.text} />
+                </Pressable>
+              </View>
+            )}
+            <View style={s.stepNav}>
+              <Pressable onPress={onClose} style={s.skipBtn} accessibilityRole="button" accessibilityLabel="Skip tutorial">
+                <Text style={s.skipTxt}>Skip</Text>
+              </Pressable>
+              <Pressable onPress={onClose} style={s.doneBtn}>
+                <Text style={s.doneBtnTxt}>Got it, Close Guide</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       </View>
@@ -863,4 +896,21 @@ const s = StyleSheet.create({
     fontSize: 12,
     fontWeight: "800",
   },
+  stepNav: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  navBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: "#E5DECE",
+    backgroundColor: colors.surface,
+  },
+  navBtnOff: { opacity: 0.45 },
+  navBtnTxt: { fontSize: 12, fontWeight: "700", color: colors.text },
+  progressTxt: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
+  skipBtn: { paddingVertical: 8, paddingHorizontal: 8 },
+  skipTxt: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
 });

@@ -8,6 +8,7 @@ import { useInvitations } from "@/hooks/useInvitations";
 import { useAuth } from "@/context/AuthContext";
 import { Avatar, AvatarStack } from "@/components/ui";
 import NotificationCenter from "@/components/NotificationCenter";
+import WorkspaceGuide from "@/components/workspace/WorkspaceGuide";
 import FloatingBackground from "@/components/FloatingBackground";
 
 // Waterfall Panels
@@ -228,6 +229,18 @@ export default function Workspace() {
   const showBrand = windowWidth >= 768;
   const showAvatarStack = windowWidth >= 420;
 
+  // Methodology tutorial (Classic, Waterfall, Scrum): header "Guide" button,
+  // opened automatically once after project creation.
+  const guideMethodology = isClassic ? "CLASSIC" : isScrum ? "SCRUM" : isWaterfall ? "WATERFALL" : null;
+  const navigateFromGuide = (tabKey: string, section?: string) => {
+    if (!isClassic && (tabKey === "plan" || section === "plan")) {
+      setActive("overview");
+      setOverviewSection("plan");
+    } else {
+      setActive(normalizeTab(tabKey, isScrum, isKanban, isClassic));
+    }
+  };
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <FloatingBackground />
@@ -291,6 +304,14 @@ export default function Workspace() {
             maps to a 0% basis on web and collapses the region, so use an auto basis. */}
         <View style={[s.headerRight, !showBrand && { flexGrow: 0, flexShrink: 0, flexBasis: "auto" }]}>
           {showAvatarStack && otherNames.length > 0 && <AvatarStack names={otherNames} images={otherImages} max={3} />}
+          {teamId && team && guideMethodology && (
+            <WorkspaceGuide
+              teamId={teamId}
+              methodology={guideMethodology}
+              onNavigateTab={navigateFromGuide}
+              compact={windowWidth < 420}
+            />
+          )}
           {teamId && (
             <NotificationCenter
               teamId={teamId}

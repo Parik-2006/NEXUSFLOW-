@@ -138,11 +138,11 @@ export default function ScrumGuideModal({ visible, onClose, onNavigateTab }: Scr
         <View style={s.modalCard}>
           {/* Header */}
           <View style={s.headerRow}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
               <View style={s.badgeIcon}>
                 <Ionicons name="rocket" size={20} color="#4F46E5" />
               </View>
-              <View>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={s.headerTitle}>NexusFlow Scrum Guide</Text>
                 <Text style={s.headerSub}>End-to-end workflow from project setup to continuous delivery</Text>
               </View>
@@ -153,7 +153,7 @@ export default function ScrumGuideModal({ visible, onClose, onNavigateTab }: Scr
           </View>
 
           {/* Stepper Tabs */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.stepperRow}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.stepperScroll} contentContainerStyle={s.stepperRow}>
             {SCRUM_STEPS.map((step) => {
               const isCurrent = step.step === selectedStep;
               return (
@@ -204,19 +204,28 @@ export default function ScrumGuideModal({ visible, onClose, onNavigateTab }: Scr
 
             {/* Footer Navigation */}
             <View style={s.footerRow}>
-              <View style={{ flexDirection: "row", gap: 8 }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                 {selectedStep > 1 && (
                   <Pressable onPress={() => setSelectedStep(selectedStep - 1)} style={s.prevBtn}>
                     <Ionicons name="arrow-back" size={14} color={colors.text} />
                     <Text style={s.prevBtnTxt}>Previous</Text>
                   </Pressable>
                 )}
-                {selectedStep < SCRUM_STEPS.length && (
+                {selectedStep < SCRUM_STEPS.length ? (
                   <Pressable onPress={() => setSelectedStep(selectedStep + 1)} style={s.nextBtn}>
                     <Text style={s.nextBtnTxt}>Next Step</Text>
                     <Ionicons name="arrow-forward" size={14} color="#fff" />
                   </Pressable>
+                ) : (
+                  <Pressable onPress={onClose} style={s.nextBtn} accessibilityRole="button" accessibilityLabel="Finish tutorial">
+                    <Text style={s.nextBtnTxt}>Finish</Text>
+                    <Ionicons name="checkmark" size={14} color="#fff" />
+                  </Pressable>
                 )}
+                <Text style={s.progressTxt}>Step {selectedStep} of {SCRUM_STEPS.length}</Text>
+                <Pressable onPress={onClose} style={s.skipBtn} accessibilityRole="button" accessibilityLabel="Skip tutorial">
+                  <Text style={s.skipTxt}>Skip</Text>
+                </Pressable>
               </View>
 
               <Pressable
@@ -289,6 +298,11 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  // A horizontal ScrollView grows to fill a flex column on web; keep it content-high.
+  stepperScroll: { flexGrow: 0, flexShrink: 0 },
+  progressTxt: { fontSize: 12, fontWeight: "700", color: colors.textMuted, alignSelf: "center" },
+  skipBtn: { paddingVertical: 8, paddingHorizontal: 6, alignSelf: "center" },
+  skipTxt: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
   stepperRow: {
     flexDirection: "row",
     gap: 8,
@@ -375,6 +389,8 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
+    rowGap: 8,
     paddingTop: spacing.md,
     borderTopWidth: 1,
     borderTopColor: colors.border,

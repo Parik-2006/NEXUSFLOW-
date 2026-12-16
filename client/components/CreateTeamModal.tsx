@@ -30,8 +30,10 @@ import { Field, Button, Avatar, Chip, Badge } from "@/components/ui";
 import ImageUploader from "@/components/ImageUploader";
 import SkillVerificationModal from "@/components/SkillVerificationModal";
 import DatePicker from "@/components/DatePicker";
+import { useRouter, type Href } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
 import { getItem } from "@/utils/storage";
+import { markGuidePending } from "@/utils/workspaceGuide";
 import { API_BASE_URL } from "@/utils/api";
 import { colors, radius, spacing, font } from "@/theme";
 import type { NewTeamInput } from "@/hooks/useTeams";
@@ -177,9 +179,10 @@ type CapabilityAttempt = {
 
 export default function CreateTeamModal({ visible, onClose, onCreate }: {
   visible: boolean; onClose: () => void;
-  onCreate: (input: NewTeamInput) => Promise<{ error?: string }>;
+  onCreate: (input: NewTeamInput) => Promise<{ team?: { _id?: string }; error?: string }>;
 }) {
   const toast = useToast();
+  const router = useRouter();
   const { user, token: tokenStr, refreshProfile } = useAuth();
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
@@ -496,7 +499,7 @@ export default function CreateTeamModal({ visible, onClose, onCreate }: {
       })) as any,
       tasks: [],
     };
-    const { error } = await onCreate(input);
+    const { error, team: created } = await onCreate(input);
     setBusy(false);
     if (error) { toast(error, "error"); return; }
     if (members.length > 0) {
@@ -505,6 +508,11 @@ export default function CreateTeamModal({ visible, onClose, onCreate }: {
       toast("Workspace created", "success");
     }
     close();
+    // Open the new workspace with its methodology tutorial (shown once).
+    if (created?._id) {
+      await markGuidePending(created._id).catch(() => {});
+      router.push(`/team/${created._id}` as Href);
+    }
   };
 
   const currentCategory = SKILL_CATEGORIES.find((c) => c.key === pickedCategory) || SKILL_CATEGORIES[0];

@@ -112,9 +112,9 @@ export default function Login() {
           <View style={s.split}>
             {/* Brand / value panel */}
             <View style={s.brandPane}>
-              {/* Official brand mark (contains the NEXUSFLOW wordmark). Centered on
-                  narrow screens where the brand pane stacks above the form. */}
-              <NexusFlowLogo variant="primary" size={logoSize} style={{ alignSelf: isNarrow ? "center" : "flex-start", marginBottom: spacing.md }} />
+              {/* Official brand mark (contains the NEXUSFLOW wordmark), horizontally
+                  centred within the brand panel on every layout; the text below stays left-aligned. */}
+              <NexusFlowLogo variant="primary" size={logoSize} style={{ alignSelf: "center", marginBottom: spacing.md }} />
               <Text style={s.heroTitle}>Plan less. Ship more.</Text>
               <Text style={s.heroSub}>
                 The AI project workspace that plans your sprints, untangles

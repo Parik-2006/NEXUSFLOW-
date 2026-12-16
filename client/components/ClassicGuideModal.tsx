@@ -40,9 +40,12 @@ export default function ClassicGuideModal({
     }
   };
 
+  const isLastStep = currentStepIndex === CLASSIC_GUIDE_STEPS.length - 1;
   const handleNext = () => {
     if (currentStepIndex < CLASSIC_GUIDE_STEPS.length - 1) {
       setCurrentStepIndex(currentStepIndex + 1);
+    } else {
+      onClose(); // Finish on the last step
     }
   };
 
@@ -249,17 +252,12 @@ export default function ClassicGuideModal({
 
                   <Pressable
                     onPress={handleNext}
-                    disabled={currentStepIndex === CLASSIC_GUIDE_STEPS.length - 1}
-                    style={[s.navBtn, currentStepIndex === CLASSIC_GUIDE_STEPS.length - 1 && s.navBtnDisabled]}
+                    style={s.navBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={isLastStep ? "Finish tutorial" : "Next step"}
                   >
-                    <Text style={[s.navBtnTxt, currentStepIndex === CLASSIC_GUIDE_STEPS.length - 1 && { color: colors.textMuted }]}>
-                      Next
-                    </Text>
-                    <Ionicons
-                      name="chevron-forward"
-                      size={16}
-                      color={currentStepIndex === CLASSIC_GUIDE_STEPS.length - 1 ? colors.textMuted : colors.text}
-                    />
+                    <Text style={s.navBtnTxt}>{isLastStep ? "Finish" : "Next"}</Text>
+                    <Ionicons name={isLastStep ? "checkmark" : "chevron-forward"} size={16} color={colors.text} />
                   </Pressable>
 
                   <Text style={s.stepCounter}>
@@ -267,7 +265,10 @@ export default function ClassicGuideModal({
                   </Text>
                 </View>
 
-                <View style={{ flexDirection: "row", gap: 8 }}>
+                <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+                  <Pressable onPress={onClose} style={s.skipBtn} accessibilityRole="button" accessibilityLabel="Skip tutorial">
+                    <Text style={s.skipTxt}>Skip</Text>
+                  </Pressable>
                   <Pressable
                     onPress={handleJumpToTab}
                     style={[s.jumpBtn, { backgroundColor: step.color }]}
@@ -296,6 +297,8 @@ export default function ClassicGuideModal({
 }
 
 const s = StyleSheet.create({
+  skipBtn: { paddingVertical: 8, paddingHorizontal: 6 },
+  skipTxt: { fontSize: 12, fontWeight: "700", color: colors.textMuted },
   overlay: {
     flex: 1,
     backgroundColor: "rgba(15, 23, 42, 0.65)",
